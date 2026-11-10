@@ -43,6 +43,10 @@ npm run build
   picker, using libphonenumber-js. Both load on demand, so email sign-in stays light.
 - `src/components/admin`: the dashboard's pieces, including dependency-free SVG charts
   in `admin/charts` (their colors are checked for color-blind safety and contrast).
+- Profile photos: `settings/PhotoEditorDialog.tsx` opens when a picture is picked, to drag
+  it into place and zoom (mouse, touch with pinch, or keyboard). `lib/cropImage.ts` does
+  the arithmetic and draws the chosen square, at most 512 pixels across, so what's uploaded
+  is small whatever the size of the original.
 - `src/components/settings`: one page per settings category. To add a category, build
   its page, add it to `settingsCategories.ts` and give it a title and description under
   `settings.categories` in the translations; it gets a menu entry and a URL.

@@ -16,7 +16,8 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
 - Contact info for each chat (select the name at the top): a larger photo, their about
   text and status, and blocking. Close a chat with the X button or Esc, and hide the chat
   list for more room.
-- Settings, one page per category: Profile (photo, name, about), Account (email or phone,
+- Settings, one page per category: Profile (photo, name, about; a new photo can be zoomed
+  and positioned before it's saved), Account (email or phone,
   password), Privacy (read receipts, online status, blocked people), Language, Appearance
   (light, dark or device theme) and Devices (where you're signed in, with remote sign-out).
 - Roles decide what everyone can do (see [Roles](#roles)), including whether they see

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,8 +16,11 @@ import { useAuthStore } from "../../stores/authStore";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/TextField";
+import { PhotoEditorDialog, type PickedPhoto } from "./PhotoEditorDialog";
 
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+// The picture someone picks is cropped and scaled down before it's uploaded, so it can be
+// much larger than what the server accepts (2 MB); this only keeps out the absurd.
+const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 const ABOUT_MAX = 160;
 
 const schema = z.object({
@@ -41,6 +44,29 @@ export function ProfileSettings() {
   const updateUser = useUpdateCurrentUser();
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
+  /** A picture that was just picked, open in the editor until it's saved or cancelled. */
+  const [picked, setPicked] = useState<PickedPhoto | null>(null);
+  const pickedUrl = useRef<string | null>(null);
+
+  const openEditor = (file: File) => {
+    const url = URL.createObjectURL(file);
+    pickedUrl.current = url;
+    setPicked({ file, url });
+  };
+
+  const closeEditor = () => {
+    if (pickedUrl.current) URL.revokeObjectURL(pickedUrl.current);
+    pickedUrl.current = null;
+    setPicked(null);
+  };
+
+  // Leaving the page with the editor open: let go of the picture.
+  useEffect(
+    () => () => {
+      if (pickedUrl.current) URL.revokeObjectURL(pickedUrl.current);
+    },
+    [],
+  );
 
   const {
     register,
@@ -80,6 +106,7 @@ export function ProfileSettings() {
     onSuccess: (updated) => {
       updateUser(updated);
       refreshConversations();
+      closeEditor();
       toast.success(t("settings.profile.photoUpdated"));
     },
     onError: (error) => toast.error(getErrorMessage(error, t("settings.profile.uploadFailed"))),
@@ -139,11 +166,12 @@ export function ProfileSettings() {
             const file = event.target.files?.[0];
             event.target.value = ""; // choosing the same file again should still upload
             if (!file) return;
-            if (file.size > MAX_PHOTO_BYTES) {
+            if (file.size > MAX_SOURCE_BYTES) {
               toast.error(t("settings.profile.photoTooBig"));
               return;
             }
-            upload.mutate(file);
+            // Position and zoom it first; the editor hands back the square to upload.
+            openEditor(file);
           }}
         />
       </div>
@@ -180,6 +208,14 @@ export function ProfileSettings() {
         </div>
       </form>
       </div>
+
+      <PhotoEditorDialog
+        photo={picked}
+        saving={upload.isPending}
+        onCancel={closeEditor}
+        onSave={(photo) => upload.mutate(photo)}
+        onError={() => toast.error(t("settings.profile.editor.exportFailed"))}
+      />
     </section>
   );
 }
