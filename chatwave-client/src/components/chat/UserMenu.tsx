@@ -9,7 +9,14 @@ import { cn } from "../../lib/utils";
 import { Avatar } from "../ui/Avatar";
 import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menuStyles";
 
-export function UserMenu() {
+interface UserMenuProps {
+  /** The size of your photo, which opens the menu. */
+  size?: "sm" | "md";
+  side?: "top" | "bottom";
+  align?: "start" | "end";
+}
+
+export function UserMenu({ size = "sm", side = "bottom", align = "end" }: UserMenuProps) {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const canAdmin = useAuthStore(selectCanAccessAdmin);
@@ -20,17 +27,19 @@ export function UserMenu() {
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         aria-label={t("chat.menu.label")}
-        className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        className="rounded-full outline-none transition-transform duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface data-[state=open]:ring-2 data-[state=open]:ring-primary/60 data-[state=open]:ring-offset-2 data-[state=open]:ring-offset-surface"
       >
-        <Avatar name={user?.name} src={user?.avatar} size="sm" />
+        <Avatar name={user?.name} src={user?.avatar} size={size} />
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={8} className={cn(menuContent, "w-64")}>
-          <div className="flex items-center gap-3 px-2.5 py-2.5">
-            <Avatar name={user?.name} src={user?.avatar} />
+        <DropdownMenu.Content side={side} align={align} sideOffset={10} collisionPadding={12} className={cn(menuContent, "w-68")}>
+          <div className="flex items-center gap-3 rounded-xl bg-fg/4 px-3 py-3">
+            <Avatar name={user?.name} src={user?.avatar} size="lg" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{user?.name}</p>
+              <p dir="auto" className="truncate text-[0.9375rem] font-bold">
+                {user?.name}
+              </p>
               <p className="truncate text-xs text-fg-subtle">
                 <span dir="ltr">{signInIdentifier(user)}</span>
               </p>

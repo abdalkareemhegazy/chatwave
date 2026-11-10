@@ -9,7 +9,8 @@ import { useAuthStore } from "../../stores/authStore";
 import type { Permission } from "../../types/user";
 import { Avatar } from "../../components/ui/Avatar";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
-import { Logo } from "../../components/ui/Logo";
+import { Logo, LogoMark } from "../../components/ui/Logo";
+import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import ActivityPage from "./ActivityPage";
 import OverviewPage from "./OverviewPage";
 import PeoplePage from "./PeoplePage";
@@ -65,13 +66,14 @@ function AdminLayout() {
   useSession();
 
   return (
-    <div className="min-h-dvh bg-canvas lg:flex">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-line bg-surface lg:flex">
-        <div className="flex h-16 items-center gap-2.5 px-5">
+    <div className="min-h-dvh lg:flex lg:gap-3 lg:p-3">
+      {/* Wide screens: a floating glass sidebar. */}
+      <aside className="panel sticky top-3 hidden h-[calc(100dvh-1.5rem)] w-[17rem] shrink-0 flex-col rounded-panel lg:flex">
+        <div className="flex h-[4.5rem] items-center gap-2.5 px-5">
           <Logo />
           <AdminPill />
         </div>
-        <nav aria-label={t("admin.nav.label")} className="flex-1 space-y-0.5 px-3 pt-2">
+        <nav aria-label={t("admin.nav.label")} className="flex-1 space-y-1 px-3 pt-2">
           {allowed.map(({ id, to, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -79,8 +81,8 @@ function AdminLayout() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  isActive ? "bg-primary-soft text-primary-soft-fg" : "text-fg-muted hover:bg-surface-2 hover:text-fg",
+                  "flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-ring",
+                  isActive ? "bg-action text-white shadow-glow" : "text-fg-muted hover:bg-fg/6 hover:text-fg",
                 )
               }
             >
@@ -89,19 +91,22 @@ function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="space-y-1 border-t border-line p-3">
-          <LanguageToggle className="mb-1 w-full justify-center ring-0 hover:ring-1" />
+        <div className="space-y-2 p-3">
           <Link
             to="/chat"
-            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-fg-muted outline-none hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-fg-muted outline-none transition-colors hover:bg-fg/6 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ArrowLeft className="size-[1.125rem] rtl:rotate-180" aria-hidden="true" />
             {t("admin.nav.backToChats")}
           </Link>
-          <div className="flex items-center gap-3 px-3 py-2">
-            <Avatar name={user?.name} src={user?.avatar} size="sm" />
+          <div className="flex items-center gap-2">
+            <LanguageToggle className="flex-1 justify-center" />
+            <ThemeToggle />
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl bg-fg/4 px-3 py-2.5">
+            <Avatar name={user?.name} src={user?.avatar} />
             <div className="min-w-0">
-              <p dir="auto" className="truncate text-sm font-medium text-fg">
+              <p dir="auto" className="truncate text-sm font-bold text-fg">
                 {user?.name}
               </p>
               <p className="truncate text-xs text-fg-subtle">
@@ -114,24 +119,26 @@ function AdminLayout() {
 
       <div className="min-w-0 flex-1">
         {/* Phones and tablets: a top bar with tabs. */}
-        <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 border-b border-line/70 bg-surface/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
           <div className="flex h-14 items-center justify-between gap-3 px-4">
             <div className="flex items-center gap-2.5">
-              <Logo />
+              <LogoMark className="sm:hidden" />
+              <Logo className="hidden sm:inline-flex" />
               <AdminPill />
             </div>
             <div className="flex items-center gap-1">
-              <LanguageToggle compact className="h-9 gap-1.5 px-2.5 ring-0" />
+              <LanguageToggle compact className="h-9 gap-1.5 bg-transparent px-2.5 shadow-none ring-0 backdrop-blur-none hover:bg-fg/6" />
+              <ThemeToggle className="size-9 hover:bg-fg/6" />
               <Link
                 to="/chat"
-                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-fg-muted hover:bg-surface-2 hover:text-fg"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-semibold text-fg-muted outline-none hover:bg-fg/6 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
                 {t("admin.nav.chats")}
               </Link>
             </div>
           </div>
-          <nav aria-label={t("admin.nav.label")} className="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-2">
+          <nav aria-label={t("admin.nav.label")} className="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-2.5">
             {allowed.map(({ id, to, icon: Icon, end }) => (
               <NavLink
                 key={to}
@@ -139,8 +146,8 @@ function AdminLayout() {
                 end={end}
                 className={({ isActive }) =>
                   cn(
-                    "inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium",
-                    isActive ? "bg-primary-soft text-primary-soft-fg" : "text-fg-muted hover:bg-surface-2",
+                    "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isActive ? "bg-action text-white shadow-glow" : "text-fg-muted hover:bg-fg/6",
                   )
                 }
               >
@@ -151,7 +158,7 @@ function AdminLayout() {
           </nav>
         </header>
 
-        <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        <main className="mx-auto w-full max-w-[1240px] animate-fade-in px-4 py-6 sm:px-6 lg:px-7 lg:py-7">
           <Outlet />
         </main>
       </div>
@@ -162,7 +169,7 @@ function AdminLayout() {
 function AdminPill() {
   const { t } = useTranslation();
   return (
-    <span className="rounded-md bg-primary-soft px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-primary-soft-fg uppercase">
+    <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[0.625rem] font-bold tracking-wider text-primary-soft-fg uppercase ring-1 ring-primary/20">
       {t("admin.badge")}
     </span>
   );

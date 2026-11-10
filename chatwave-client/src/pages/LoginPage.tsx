@@ -200,7 +200,7 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      <p className="mt-7 border-t border-line pt-6 text-center text-sm text-fg-muted">
+      <p className="mt-7 border-t border-line/80 pt-6 text-center text-sm text-fg-muted">
         {t("auth.login.noAccount")} <TextLink to="/register">{t("auth.login.createAccount")}</TextLink>
       </p>
     </AuthLayout>

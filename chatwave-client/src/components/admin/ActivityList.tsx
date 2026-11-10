@@ -41,7 +41,7 @@ function describe(entry: AdminActionEntry, t: ReturnType<typeof useTranslation>[
       const to = loggedRoleName(details.to, details.to_key);
       return {
         icon: toAdmin ? ShieldCheck : ShieldOff,
-        tone: toAdmin ? "bg-primary-soft text-primary-soft-fg" : "bg-surface-2 text-fg-muted",
+        tone: toAdmin ? "bg-primary-soft text-primary-soft-fg" : "bg-fg/6 text-fg-muted",
         sentence: "roleChanged",
         // "Member → Admin" (the arrow points the way the language reads).
         details: from && to ? [`${from} ${document.dir === "rtl" ? "←" : "→"} ${to}`] : [],
@@ -50,7 +50,7 @@ function describe(entry: AdminActionEntry, t: ReturnType<typeof useTranslation>[
     case "user.signed_out":
       return {
         icon: LogOut,
-        tone: "bg-surface-2 text-fg-muted",
+        tone: "bg-fg/6 text-fg-muted",
         sentence: "signedOut",
         details: details.devices !== undefined ? [t("admin.activity.devices", { count: details.devices })] : [],
       };
@@ -62,10 +62,10 @@ function describe(entry: AdminActionEntry, t: ReturnType<typeof useTranslation>[
       if (details.removed?.length) extra.push(t("admin.activity.removed", { list: list(details.removed.map(permissionLabel)) }));
       if (details.moved) extra.push(t("admin.activity.moved", { count: details.moved }));
       const sentence = entry.action === "role.created" ? "roleCreated" : entry.action === "role.updated" ? "roleUpdated" : "roleDeleted";
-      return { icon: KeyRound, tone: "bg-surface-2 text-fg-muted", sentence, details: extra };
+      return { icon: KeyRound, tone: "bg-warning-soft text-warning", sentence, details: extra };
     }
     default:
-      return { icon: History, tone: "bg-surface-2 text-fg-muted", sentence: "other", details: [] };
+      return { icon: History, tone: "bg-fg/6 text-fg-muted", sentence: "other", details: [] };
   }
 }
 
@@ -83,14 +83,14 @@ export function ActivityList({ entries, empty }: { entries: AdminActionEntry[]; 
       {entries.map((entry) => {
         const { icon: Icon, tone, sentence, details } = describe(entry, t);
         const target: ReactElement = entry.target ? (
-          <Link to={`/admin/people/${entry.target.id}`} className="font-medium text-primary hover:underline" />
+          <Link to={`/admin/people/${entry.target.id}`} className="font-semibold text-primary hover:underline" />
         ) : (
-          <span className="font-medium" />
+          <span className="font-semibold" />
         );
 
         return (
-          <li key={entry.id} className="flex items-start gap-3 rounded-xl px-2 py-2.5">
-            <span className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`}>
+          <li key={entry.id} className="flex items-start gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-fg/4">
+            <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${tone}`}>
               <Icon className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1 text-sm">
@@ -103,7 +103,7 @@ export function ActivityList({ entries, empty }: { entries: AdminActionEntry[]; 
                     role: loggedRoleName(entry.details.role, entry.details.role_key),
                     action: entry.action,
                   }}
-                  components={{ admin: <span className="font-medium" />, target, role: <span className="font-medium" /> }}
+                  components={{ admin: <span className="font-semibold" />, target, role: <span className="font-semibold" /> }}
                 />
               </p>
               <p className="mt-0.5 text-xs text-fg-subtle">

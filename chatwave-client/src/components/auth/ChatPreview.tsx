@@ -31,22 +31,33 @@ export function ChatPreview({ className }: { className?: string }) {
   const at = (minutesAgo: number) => formatTime(new Date(now.getTime() - minutesAgo * 60_000).toISOString());
 
   return (
-    <figure
-      aria-label={t("auth.intro.preview.label")}
-      className={cn("rounded-3xl bg-white p-5 text-[#0e1a22] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.5)] ring-1 ring-black/5", className)}
-    >
-      <div className="flex items-center gap-3 border-b border-[#e3e8ed] pb-4">
-        <span className="relative grid size-10 place-items-center rounded-full bg-amber-100 text-sm font-semibold text-amber-900">
+    <figure aria-label={t("auth.intro.preview.label")} className={cn("panel rounded-[2rem] p-5", className)}>
+      <div className="flex items-center gap-3 border-b border-line pb-4">
+        <span className="relative grid size-11 place-items-center rounded-full bg-linear-to-br from-orange-500 to-rose-600 text-sm font-bold text-white">
           {t("auth.intro.preview.contact").slice(0, 1)}
-          <span className="absolute end-0 bottom-0 size-3 rounded-full border-2 border-white bg-emerald-500" />
+          <span className="absolute end-0 bottom-0 size-3 rounded-full border-2 border-surface bg-emerald-500 shadow-[0_0_10px_rgb(16_185_129/0.7)]" />
         </span>
-        <div>
-          <p className="text-sm font-semibold">{t("auth.intro.preview.contact")}</p>
-          <p className="text-xs font-medium text-emerald-600">{t("auth.intro.preview.online")}</p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-fg">{t("auth.intro.preview.contact")}</p>
+          <p className="text-xs font-semibold text-success">{t("auth.intro.preview.online")}</p>
         </div>
+        {/* The status, spelled out, so the ticks explain themselves. */}
+        <figcaption
+          className="flex h-7 items-center gap-1.5 rounded-full bg-fg/5 px-2.5 text-xs font-semibold text-fg-muted empty:hidden"
+          aria-live="polite"
+        >
+          {step >= 2 && (
+            <>
+              <MessageStatusIcon status={status} />
+              <span key={status} className="animate-fade-in">
+                {t(`status.${status}`)}
+              </span>
+            </>
+          )}
+        </figcaption>
       </div>
 
-      <div className="flex min-h-[15.5rem] flex-col justify-end gap-2.5 pt-4" aria-hidden="true">
+      <div className="flex min-h-[14.5rem] flex-col justify-end gap-2.5 pt-4" aria-hidden="true">
         {step >= 1 && (
           <Bubble side="in" time={at(4)}>
             {t("auth.intro.preview.incoming")}
@@ -58,9 +69,9 @@ export function ChatPreview({ className }: { className?: string }) {
           </Bubble>
         )}
         {step === 5 && (
-          <div className="flex w-fit animate-rise items-center gap-1 rounded-2xl rounded-es-md bg-[#f0f3f6] px-3.5 py-3">
+          <div className="flex w-fit animate-rise items-center gap-1 rounded-3xl rounded-es-lg bg-surface px-4 py-3.5 shadow-soft ring-1 ring-line">
             {[0, 1, 2].map((i) => (
-              <span key={i} className="size-1.5 rounded-full bg-[#66737f] motion-safe:animate-typing" style={{ animationDelay: `${i * 150}ms` }} />
+              <span key={i} className="size-1.5 rounded-full bg-fg-subtle motion-safe:animate-typing" style={{ animationDelay: `${i * 150}ms` }} />
             ))}
           </div>
         )}
@@ -70,18 +81,6 @@ export function ChatPreview({ className }: { className?: string }) {
           </Bubble>
         )}
       </div>
-
-      {/* The status, spelled out, so the ticks explain themselves. */}
-      <figcaption className="mt-4 flex items-center justify-end gap-1.5 text-xs font-medium text-[#4e5d6a]" aria-live="polite">
-        {step >= 2 && (
-          <>
-            <MessageStatusIcon status={status} />
-            <span key={status} className="animate-fade-in">
-              {t(`status.${status}`)}
-            </span>
-          </>
-        )}
-      </figcaption>
     </figure>
   );
 }
@@ -100,12 +99,12 @@ function Bubble({
   return (
     <div
       className={cn(
-        "max-w-[85%] animate-rise rounded-2xl px-3.5 py-2.5 text-[0.9375rem] leading-snug",
-        side === "in" ? "rounded-es-md bg-[#f0f3f6] text-[#0e1a22]" : "ms-auto rounded-ee-md bg-[#0f7f7c] text-white",
+        "max-w-[85%] animate-bubble-in rounded-3xl px-4 py-2.5 text-[0.9375rem] leading-snug",
+        side === "in" ? "rounded-es-lg bg-surface text-fg shadow-soft ring-1 ring-line" : "bubble-out ms-auto rounded-ee-lg",
       )}
     >
       <p>{children}</p>
-      <p className={cn("mt-1 flex items-center justify-end gap-1 text-[0.6875rem]", side === "in" ? "text-[#66737f]" : "text-white/75")}>
+      <p className={cn("mt-1 flex items-center justify-end gap-1 text-[0.6875rem]", side === "in" ? "text-fg-subtle" : "text-white/95")}>
         {time}
         {status && <MessageStatusIcon status={status} onBubble />}
       </p>

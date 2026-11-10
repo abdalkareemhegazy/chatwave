@@ -46,7 +46,7 @@ export function DevicesSettings() {
         <div className="space-y-4" aria-label={t("settings.devices.loading")}>
           {[0, 1].map((i) => (
             <div key={i} className="flex items-center gap-4">
-              <Skeleton className="size-10 rounded-xl" />
+              <Skeleton className="size-11 rounded-2xl" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-3.5 w-40" />
                 <Skeleton className="h-3 w-56" />
@@ -57,7 +57,7 @@ export function DevicesSettings() {
       ) : isError || !sessions ? (
         <p className="text-sm text-fg-muted">{t("settings.devices.loadFailed")}</p>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line/80">
           {sessions.map((session) => {
             const device = describeDevice(session.user_agent);
             const Icon = device.mobile ? Smartphone : Monitor;
@@ -68,15 +68,21 @@ export function DevicesSettings() {
                 : t("settings.devices.notUsed");
 
             return (
-              <li key={session.id} className="flex items-center gap-4 py-3.5 first:pt-0 last:pb-0">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg-muted">
+              <li key={session.id} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
+                <span
+                  className={
+                    session.current
+                      ? "bg-action grid size-11 shrink-0 place-items-center rounded-2xl text-white shadow-glow"
+                      : "grid size-11 shrink-0 place-items-center rounded-2xl bg-fg/6 text-fg-muted"
+                  }
+                >
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
                     {device.label}
                     {session.current && (
-                      <span className="rounded-full bg-success-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-success">
+                      <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[0.6875rem] font-bold text-success">
                         {t("settings.devices.thisDevice")}
                       </span>
                     )}
@@ -104,7 +110,7 @@ export function DevicesSettings() {
       )}
 
       {others > 0 && (
-        <div className="mt-5 border-t border-line pt-5">
+        <div className="mt-5 border-t border-line/80 pt-5">
           <Button variant="secondary" size="sm" loading={revokeOthers.isPending} onClick={() => revokeOthers.mutate()}>
             {t("settings.devices.signOutOthers")}
           </Button>

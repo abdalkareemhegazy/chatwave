@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Mail, Smartphone, UsersRound } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Mail, Smartphone, UsersRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { usePeople, useRoles } from "../../hooks/useAdmin";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -15,12 +15,13 @@ import { formatCount } from "../../components/admin/charts/chartUtils";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
 import { SearchInput } from "../../components/ui/SearchInput";
+import { segmentedItem, segmentedRoot } from "../../components/ui/segmentedStyles";
 import { Skeleton } from "../../components/ui/Skeleton";
 
 const STATUSES = ["all", "active", "online", "suspended"] as const;
 
 const select =
-  "h-10 rounded-xl border border-line-strong bg-surface ps-3 pe-8 text-sm text-fg shadow-soft outline-none focus:border-primary focus:ring-4 focus:ring-primary/15";
+  "h-11 w-full appearance-none rounded-full border border-transparent bg-surface ps-4 pe-10 text-sm font-semibold text-fg shadow-soft ring-1 ring-line outline-none transition-[border-color,box-shadow] duration-200 focus:border-primary focus:ring-4 focus:ring-primary/15";
 
 /** Everyone with an account: search, filter, sort, and open a person. */
 export default function PeoplePage() {
@@ -66,7 +67,7 @@ export default function PeoplePage() {
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="w-full sm:w-72">
+        <div className="w-full sm:w-80 [&_input]:bg-surface [&_input]:shadow-soft [&_input]:ring-1 [&_input]:ring-line">
           <SearchInput
             value={search}
             onChange={(value) => {
@@ -76,7 +77,7 @@ export default function PeoplePage() {
             label={t("admin.people.search")}
           />
         </div>
-        <div role="radiogroup" aria-label={t("admin.people.statusLabel")} className="inline-flex rounded-xl bg-surface p-1 shadow-soft ring-1 ring-line">
+        <div role="radiogroup" aria-label={t("admin.people.statusLabel")} className={cn(segmentedRoot, "scrollbar-thin max-w-full overflow-x-auto")}>
           {STATUSES.map((status) => (
             <button
               key={status}
@@ -84,31 +85,32 @@ export default function PeoplePage() {
               role="radio"
               aria-checked={query.status === status}
               onClick={() => update({ status })}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                query.status === status ? "bg-primary text-primary-fg shadow-soft" : "text-fg-muted hover:text-fg",
-              )}
+              className={segmentedItem(query.status === status)}
             >
               {t(`admin.people.statuses.${status}`)}
             </button>
           ))}
         </div>
-        <select aria-label={t("admin.people.roleLabel")} value={query.role} onChange={(event) => update({ role: event.target.value })} className={select}>
-          <option value="all">{t("admin.people.anyRole")}</option>
-          {roles.data?.roles.map((role) => (
-            <option key={role.id} value={String(role.id)}>
-              {roleName(role)}
-            </option>
-          ))}
-        </select>
-        <select aria-label={t("admin.people.methodLabel")} value={query.method} onChange={(event) => update({ method: event.target.value })} className={select}>
-          <option value="all">{t("admin.people.methods.all")}</option>
-          <option value="email">{t("admin.people.methods.email")}</option>
-          <option value="phone">{t("admin.people.methods.phone")}</option>
-        </select>
+        <SelectPill>
+          <select aria-label={t("admin.people.roleLabel")} value={query.role} onChange={(event) => update({ role: event.target.value })} className={select}>
+            <option value="all">{t("admin.people.anyRole")}</option>
+            {roles.data?.roles.map((role) => (
+              <option key={role.id} value={String(role.id)}>
+                {roleName(role)}
+              </option>
+            ))}
+          </select>
+        </SelectPill>
+        <SelectPill>
+          <select aria-label={t("admin.people.methodLabel")} value={query.method} onChange={(event) => update({ method: event.target.value })} className={select}>
+            <option value="all">{t("admin.people.methods.all")}</option>
+            <option value="email">{t("admin.people.methods.email")}</option>
+            <option value="phone">{t("admin.people.methods.phone")}</option>
+          </select>
+        </SelectPill>
       </div>
 
-      <div className={cn("overflow-hidden rounded-2xl bg-surface shadow-soft ring-1 ring-line transition-opacity", isPlaceholderData && "opacity-60")}>
+      <div className={cn("card overflow-hidden transition-opacity", isPlaceholderData && "opacity-60")}>
         {isPending ? (
           <TableSkeleton />
         ) : isError || !data ? (
@@ -120,8 +122,10 @@ export default function PeoplePage() {
           </div>
         ) : data.data.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-14 text-center">
-            <UsersRound className="size-7 text-fg-subtle" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium text-fg">{t("admin.people.noMatch")}</p>
+            <span className="grid size-14 place-items-center rounded-2xl bg-fg/5 text-fg-subtle">
+              <UsersRound className="size-7" aria-hidden="true" />
+            </span>
+            <p className="mt-4 text-sm font-semibold text-fg">{t("admin.people.noMatch")}</p>
             <Button
               variant="secondary"
               size="sm"
@@ -136,13 +140,13 @@ export default function PeoplePage() {
           </div>
         ) : (
           <table className="w-full text-sm">
-            <thead className="border-b border-line bg-surface-2/60 text-xs text-fg-muted">
+            <thead className="border-b border-line bg-fg/3 text-xs text-fg-muted">
               <tr>
                 <SortHeader label={t("admin.people.columns.person")} column="name" sort={query.sort!} onSort={(sort) => update({ sort })} />
-                <th scope="col" className="hidden px-4 py-3 text-start font-medium md:table-cell">
+                <th scope="col" className="hidden px-5 py-3.5 text-start font-bold md:table-cell">
                   {t("admin.people.columns.role")}
                 </th>
-                <th scope="col" className="hidden px-4 py-3 text-start font-medium sm:table-cell">
+                <th scope="col" className="hidden px-5 py-3.5 text-start font-bold sm:table-cell">
                   {t("admin.people.columns.status")}
                 </th>
                 <SortHeader label={t("admin.people.columns.messages")} column="messages_count" sort={query.sort!} onSort={(sort) => update({ sort })} align="end" className="hidden lg:table-cell" />
@@ -150,7 +154,7 @@ export default function PeoplePage() {
                 <SortHeader label={t("admin.people.columns.lastActive")} column="last_seen_at" sort={query.sort!} onSort={(sort) => update({ sort })} className="hidden md:table-cell" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-line/80">
               {data.data.map((person) => (
                 <PersonRow key={person.id} person={person} now={now} onOpen={() => navigate(`/admin/people/${person.id}`)} />
               ))}
@@ -184,6 +188,16 @@ export default function PeoplePage() {
   );
 }
 
+/** A native select dressed as a pill, with its own chevron. */
+function SelectPill({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <ChevronDown className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
+    </div>
+  );
+}
+
 function SortHeader({
   label,
   column,
@@ -208,7 +222,7 @@ function SortHeader({
     <th
       scope="col"
       aria-sort={active ? (descending ? "descending" : "ascending") : "none"}
-      className={cn("px-4 py-3 font-medium", align === "end" ? "text-end" : "text-start", className)}
+      className={cn("px-5 py-3.5 font-bold", align === "end" ? "text-end" : "text-start", className)}
     >
       <button
         type="button"
@@ -227,15 +241,15 @@ function PersonRow({ person, now, onOpen }: { person: AdminUser; now: number; on
   const MethodIcon = person.sign_up_method === "phone" ? Smartphone : Mail;
 
   return (
-    <tr onClick={onOpen} className="cursor-pointer transition-colors hover:bg-surface-2/70">
-      <td className="px-4 py-3">
+    <tr onClick={onOpen} className="cursor-pointer transition-colors hover:bg-primary-soft/60">
+      <td className="px-5 py-3">
         <div className="flex items-center gap-3">
           <Avatar name={person.name} src={person.avatar} online={person.is_online} />
           <div className="min-w-0">
             <Link
               to={`/admin/people/${person.id}`}
               onClick={(event) => event.stopPropagation()}
-              className="block truncate font-medium text-fg outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              className="block truncate font-semibold text-fg outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
             >
               {person.name}
             </Link>
@@ -248,15 +262,15 @@ function PersonRow({ person, now, onOpen }: { person: AdminUser; now: number; on
           </div>
         </div>
       </td>
-      <td className="hidden px-4 py-3 md:table-cell">
+      <td className="hidden px-5 py-3 md:table-cell">
         <RoleBadge role={person.role} adminAccess={person.has_admin_access} />
       </td>
-      <td className="hidden px-4 py-3 sm:table-cell">
+      <td className="hidden px-5 py-3 sm:table-cell">
         <StatusBadge user={person} />
       </td>
-      <td className="hidden px-4 py-3 text-end font-medium text-fg tabular-nums lg:table-cell">{formatCount(person.messages_count ?? 0)}</td>
-      <td className="hidden px-4 py-3 text-fg-muted lg:table-cell">{formatShortDate(person.created_at)}</td>
-      <td className="hidden px-4 py-3 text-fg-muted md:table-cell">
+      <td className="hidden px-5 py-3 text-end font-semibold text-fg tabular-nums lg:table-cell">{formatCount(person.messages_count ?? 0)}</td>
+      <td className="hidden px-5 py-3 text-fg-muted lg:table-cell">{formatShortDate(person.created_at)}</td>
+      <td className="hidden px-5 py-3 text-fg-muted md:table-cell">
         {person.last_seen_at ? formatMoment(person.last_seen_at, now, "plain") : t("admin.people.never")}
       </td>
     </tr>
@@ -266,9 +280,9 @@ function PersonRow({ person, now, onOpen }: { person: AdminUser; now: number; on
 function TableSkeleton() {
   const { t } = useTranslation();
   return (
-    <div className="divide-y divide-line" aria-label={t("admin.people.loading")}>
+    <div className="divide-y divide-line/80" aria-label={t("admin.people.loading")}>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+        <div key={i} className="flex items-center gap-3 px-5 py-3.5">
           <Skeleton className="size-10 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-3.5 w-40" />

@@ -1,7 +1,18 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
 import dayjs from "dayjs";
 import i18n, { formatLocale } from "../i18n";
+
+// The design system's own names (src/index.css), so "shadow-none" replaces "shadow-soft"
+// and "rounded-2xl" replaces "rounded-panel" when classes are merged.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: {
+      shadow: ["soft", "card", "pop", "glow", "glow-lg"],
+      radius: ["panel"],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

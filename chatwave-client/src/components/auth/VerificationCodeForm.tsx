@@ -102,7 +102,7 @@ export function VerificationCodeForm({
       </div>
 
       {devCode && (
-        <div className="flex items-center gap-3 rounded-xl border border-dashed border-line-strong bg-surface-2/60 px-3.5 py-3 text-[0.8125rem] text-fg-muted">
+        <div className="flex items-center gap-3 rounded-2xl border border-dashed border-primary/35 bg-primary-soft/60 px-4 py-3 text-[0.8125rem] text-fg-muted">
           <FlaskConical className="size-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <Trans
@@ -128,7 +128,7 @@ export function VerificationCodeForm({
         {submitting ? submittingLabel : submitLabel}
       </Button>
 
-      <p className="text-sm text-fg-muted" aria-live="polite">
+      <p className="text-center text-sm text-fg-muted" aria-live="polite">
         {resendHint}{" "}
         {secondsLeft > 0 ? (
           <span className="font-medium text-fg-subtle tabular-nums">

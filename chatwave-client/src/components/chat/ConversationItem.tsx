@@ -21,27 +21,29 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
         to={`/chat/${conversation.id}`}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex items-center gap-3 rounded-xl px-3 py-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-          active ? "bg-primary-soft" : "hover:bg-surface-2",
+          "relative flex items-center gap-3 rounded-[1.25rem] px-3 py-2.5 outline-none transition-[background-color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-ring",
+          active ? "bg-primary-soft shadow-[inset_0_0_0_1px_rgb(106_68_245/0.14)]" : "hover:bg-fg/5",
         )}
       >
+        {/* The open chat: a short bar on its start edge, in the action gradient. */}
+        {active && <span aria-hidden="true" className="bg-action absolute start-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-e-full" />}
         <Avatar name={name} src={conversation.avatar} online={conversation.is_online} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <p dir="auto" className={cn("truncate text-[0.9375rem] text-fg", unread ? "font-semibold" : "font-medium")}>
+            <p dir="auto" className={cn("truncate text-[0.9375rem] text-fg", unread ? "font-bold" : "font-semibold")}>
               {name}
             </p>
             {last && (
               <time
                 dateTime={last.created_at}
-                className={cn("shrink-0 text-xs", unread ? "font-semibold text-primary" : "text-fg-subtle")}
+                className={cn("shrink-0 text-xs", unread ? "font-bold text-primary" : "font-medium text-fg-subtle")}
               >
                 {formatListTime(last.created_at)}
               </time>
             )}
           </div>
           <div className="mt-0.5 flex items-center justify-between gap-3">
-            <p className={cn("flex min-w-0 items-center gap-1 text-sm", unread ? "text-fg" : "text-fg-muted", !last && "text-fg-subtle italic")}>
+            <p className={cn("flex min-w-0 items-center gap-1 text-sm", unread ? "font-medium text-fg" : "text-fg-muted", !last && "text-fg-subtle italic")}>
               {last ? (
                 <>
                   {/* Your own last message: its ticks, or "You:" where status isn't shown. */}
@@ -55,7 +57,7 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
               )}
             </p>
             {unread > 0 && (
-              <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-[0.6875rem] font-semibold text-primary-fg">
+              <span className="bg-action grid h-[1.375rem] min-w-[1.375rem] shrink-0 place-items-center rounded-full px-1.5 text-[0.6875rem] leading-none font-bold text-white shadow-glow">
                 {unread > 99 ? `${formatNumber(99)}+` : formatNumber(unread)}
                 <span className="sr-only"> {t("chat.item.unread")}</span>
               </span>

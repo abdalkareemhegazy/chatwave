@@ -36,16 +36,16 @@ export function TextField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={inputId} className="text-sm font-medium text-fg">
+        <label htmlFor={inputId} className="text-[0.8125rem] font-semibold text-fg">
           {label}
         </label>
         {labelAction}
       </div>
-      <div className="relative" dir={dir}>
+      <div className="group relative" dir={dir}>
         {Icon && (
           <Icon
             aria-hidden="true"
-            className="pointer-events-none absolute start-3.5 top-1/2 size-[1.125rem] -translate-y-1/2 text-fg-subtle"
+            className="pointer-events-none absolute start-4 top-1/2 size-[1.125rem] -translate-y-1/2 text-fg-subtle transition-colors group-focus-within:text-primary"
           />
         )}
         <input
@@ -53,18 +53,18 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
           className={cn(
-            "h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-fg shadow-soft",
-            "placeholder:text-fg-subtle/80 outline-none transition-[border-color,box-shadow] duration-150",
-            "hover:border-fg-subtle/50 focus:border-primary focus:ring-4 focus:ring-primary/15",
-            "aria-invalid:border-danger aria-invalid:focus:ring-danger/15",
+            "h-12 w-full rounded-2xl border border-line bg-surface-2/70 px-4 text-base text-fg",
+            "placeholder:text-fg-subtle/85 outline-none transition-[border-color,box-shadow,background-color] duration-200",
+            "hover:border-line-strong focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15",
+            "aria-invalid:border-danger aria-invalid:bg-danger-soft/50 aria-invalid:focus:ring-danger/15",
             "disabled:cursor-not-allowed disabled:opacity-60",
-            Icon && "ps-10",
+            Icon && "ps-11",
             trailing && "pe-12",
             className,
           )}
           {...props}
         />
-        {trailing && <div className="absolute end-1 top-1/2 -translate-y-1/2">{trailing}</div>}
+        {trailing && <div className="absolute end-1.5 top-1/2 -translate-y-1/2">{trailing}</div>}
       </div>
       {error ? (
         <p id={errorId} className="flex items-start gap-1.5 text-[0.8125rem] font-medium text-danger">

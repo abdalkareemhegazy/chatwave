@@ -97,16 +97,16 @@ export function PhoneField({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={inputId} className="text-sm font-medium text-fg">
+      <label htmlFor={inputId} className="text-[0.8125rem] font-semibold text-fg">
         {label}
       </label>
       {/* Phone numbers read left to right in every language, country code first. */}
       <div
         dir="ltr"
         className={cn(
-          "flex h-12 rounded-xl border bg-surface shadow-soft transition-[border-color,box-shadow] duration-150",
-          "border-line-strong hover:border-fg-subtle/50 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15",
-          error && "border-danger hover:border-danger focus-within:border-danger focus-within:ring-danger/15",
+          "flex h-12 rounded-2xl border bg-surface-2/70 transition-[border-color,box-shadow,background-color] duration-200",
+          "border-line hover:border-line-strong focus-within:border-primary focus-within:bg-surface focus-within:ring-4 focus-within:ring-primary/15",
+          error && "border-danger bg-danger-soft/50 hover:border-danger focus-within:border-danger focus-within:ring-danger/15",
           disabled && "pointer-events-none opacity-60",
         )}
       >
@@ -129,7 +129,7 @@ export function PhoneField({
           placeholder={examplePhone(country) || t("auth.phone.placeholder")}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className="h-full min-w-0 flex-1 rounded-e-xl bg-transparent px-3.5 text-base text-fg tabular-nums outline-none placeholder:text-fg-subtle/80"
+          className="h-full min-w-0 flex-1 rounded-e-2xl bg-transparent px-3.5 text-base text-fg tabular-nums outline-none placeholder:text-fg-subtle/85"
         />
       </div>
       {error ? (
@@ -153,7 +153,7 @@ function CountryTile({ code }: { code: CountryCode }) {
   return (
     <span
       aria-hidden="true"
-      className="grid h-[1.125rem] w-[1.625rem] shrink-0 place-items-center rounded-[5px] bg-surface-3 text-[0.625rem] font-bold tracking-wide text-fg-muted"
+      className="grid h-5 w-7 shrink-0 place-items-center rounded-md bg-primary-soft text-[0.625rem] font-bold tracking-wide text-primary-soft-fg"
     >
       {code}
     </span>
@@ -237,7 +237,7 @@ function CountryPicker({
         type="button"
         disabled={disabled}
         aria-label={t("auth.phone.country", { country: current.name, code: current.dialCode })}
-        className="flex h-full shrink-0 items-center gap-2 rounded-s-[11px] border-e border-line ps-3 pe-2.5 text-fg outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 data-[state=open]:bg-surface-2"
+        className="flex h-full shrink-0 items-center gap-2 rounded-s-[15px] border-e border-line ps-3.5 pe-2.5 text-fg outline-none transition-colors hover:bg-fg/5 focus-visible:bg-fg/5 data-[state=open]:bg-fg/5"
       >
         <CountryTile code={value} />
         <span className="text-[0.9375rem] tabular-nums">{current.dialCode}</span>
@@ -254,7 +254,7 @@ function CountryPicker({
             (event.currentTarget as HTMLElement).querySelector("input")?.focus();
           }}
           dir={i18n.dir(language)}
-          className="z-50 w-[min(21rem,calc(100vw-2rem))] animate-pop rounded-2xl bg-surface p-1.5 shadow-pop ring-1 ring-line outline-none"
+          className="z-50 w-[min(21rem,calc(100vw-2rem))] animate-pop rounded-3xl border border-line bg-surface/95 p-2 shadow-pop outline-none backdrop-blur-xl"
         >
           <div className="relative p-1">
             <Search
@@ -277,7 +277,7 @@ function CountryPicker({
               placeholder={t("auth.phone.searchPlaceholder")}
               autoComplete="off"
               spellCheck={false}
-              className="h-10 w-full rounded-xl bg-surface-2 ps-9 pe-3 text-base text-fg outline-none placeholder:text-fg-subtle focus:ring-2 focus:ring-primary/30 md:text-sm"
+              className="h-10 w-full rounded-full bg-fg/5 ps-9 pe-3 text-base text-fg outline-none placeholder:text-fg-subtle focus:ring-2 focus:ring-primary/35 md:text-sm"
             />
           </div>
           <ul
@@ -298,7 +298,7 @@ function CountryPicker({
                 onClick={() => select(country.code)}
                 className={cn(
                   "flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-sm",
-                  index === active && "bg-surface-2",
+                  index === active && "bg-fg/6",
                 )}
               >
                 <CountryTile code={country.code} />

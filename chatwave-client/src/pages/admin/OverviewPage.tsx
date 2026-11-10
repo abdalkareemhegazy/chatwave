@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, RefreshCw } from "lucide-react";
+import { Activity, ArrowRight, MessagesSquare, RefreshCw, UserPlus, UsersRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { useOverview } from "../../hooks/useAdmin";
@@ -18,6 +18,7 @@ import { SegmentedBar } from "../../components/admin/charts/SegmentedBar";
 import { formatCount, formatDay, formatPercent } from "../../components/admin/charts/chartUtils";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
+import { segmentedItem, segmentedRoot } from "../../components/ui/segmentedStyles";
 import { Skeleton } from "../../components/ui/Skeleton";
 
 const RANGES: RangeDays[] = [7, 30, 90];
@@ -38,7 +39,7 @@ export default function OverviewPage() {
 
       {/* One filter row above everything it scopes. */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label={t("admin.overview.rangeLabel")} className="inline-flex rounded-xl bg-surface p-1 shadow-soft ring-1 ring-line">
+        <div role="radiogroup" aria-label={t("admin.overview.rangeLabel")} className={segmentedRoot}>
           {RANGES.map((range) => (
             <button
               key={range}
@@ -46,10 +47,7 @@ export default function OverviewPage() {
               role="radio"
               aria-checked={days === range}
               onClick={() => setDays(range)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                days === range ? "bg-primary text-primary-fg shadow-soft" : "text-fg-muted hover:text-fg",
-              )}
+              className={segmentedItem(days === range)}
             >
               {t("admin.overview.last", { period: period(range) })}
             </button>
@@ -69,7 +67,7 @@ export default function OverviewPage() {
       {isPending ? (
         <OverviewSkeleton />
       ) : isError || !data ? (
-        <div className="rounded-2xl bg-surface p-10 text-center shadow-soft ring-1 ring-line">
+        <div className="card p-10 text-center">
           <p className="text-sm text-fg-muted">{t("admin.overview.loadFailed")}</p>
           <Button variant="secondary" size="sm" className="mt-4" onClick={() => void refetch()}>
             {t("common.retry")}
@@ -88,7 +86,7 @@ export default function OverviewPage() {
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
             <RecentSignUps data={data} />
-            <section className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6">
+            <section className="card p-5 sm:p-6">
               <ListHeader title={t("admin.overview.recentActivity")} to="/admin/activity" linkLabel={t("admin.overview.allActivity")} />
               <ActivityList entries={data.recent_activity} empty={t("admin.overview.noActions")} />
             </section>
@@ -109,21 +107,27 @@ function Totals({ data }: { data: Overview }) {
       <StatTile
         label={t("admin.overview.messagesLast", { period: period(range.days) })}
         value={totals.messages}
+        icon={MessagesSquare}
+        tone="brand"
         delta={{ current: totals.messages, previous: totals.messages_previous, period: vs }}
         trend={series.map((day) => day.messages)}
       />
       <StatTile
         label={t("admin.overview.signUpsLast", { period: period(range.days) })}
         value={totals.sign_ups}
+        icon={UserPlus}
+        tone="sky"
         delta={{ current: totals.sign_ups, previous: totals.sign_ups_previous, period: vs }}
         trend={series.map((day) => day.sign_ups)}
       />
       <StatTile
         label={t("admin.overview.activeToday")}
         value={totals.active_today}
+        icon={Activity}
+        tone="emerald"
         footnote={
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-success" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-success shadow-[0_0_8px_var(--success)]" aria-hidden="true" />
             {t("admin.overview.onlineNow", { count: formatCount(totals.online_now) })}
           </span>
         }
@@ -131,6 +135,8 @@ function Totals({ data }: { data: Overview }) {
       <StatTile
         label={t("admin.overview.people")}
         value={totals.people}
+        icon={UsersRound}
+        tone="amber"
         footnote={t("admin.overview.peopleFootnote", { admins: formatCount(totals.admins), suspended: formatCount(totals.suspended) })}
       />
     </div>
@@ -204,7 +210,7 @@ function AccountsCard({ data }: { data: Overview }) {
       chart={
         <div className="flex h-full flex-col">
           <SegmentedBar parts={parts} label={t("admin.overview.byMethod")} />
-          <dl className="mt-6 grid grid-cols-2 gap-3 border-t border-line pt-5">
+          <dl className="mt-6 grid grid-cols-2 gap-2.5">
             <Figure label={t("admin.overview.figures.conversations")} value={totals.conversations} />
             <Figure label={t("admin.overview.figures.online")} value={totals.online_now} />
             <Figure label={t("admin.overview.figures.admins")} value={totals.admins} />
@@ -224,9 +230,9 @@ function AccountsCard({ data }: { data: Overview }) {
 
 function Figure({ label, value }: { label: string; value: number }) {
   return (
-    <div>
-      <dt className="text-xs text-fg-muted">{label}</dt>
-      <dd className="mt-0.5 text-lg font-semibold text-fg">{formatCount(value)}</dd>
+    <div className="rounded-2xl bg-fg/4 px-3.5 py-3">
+      <dt className="text-xs font-medium text-fg-muted">{label}</dt>
+      <dd className="mt-1 font-display text-xl font-extrabold tracking-[-0.02em] text-fg tabular-nums">{formatCount(value)}</dd>
     </div>
   );
 }
@@ -236,18 +242,18 @@ function RecentSignUps({ data }: { data: Overview }) {
   const now = useNow(60_000);
 
   return (
-    <section className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6">
+    <section className="card p-5 sm:p-6">
       <ListHeader title={t("admin.overview.newest")} to="/admin/people" linkLabel={t("admin.overview.everyone")} />
       <ul className="space-y-0.5">
         {data.recent_sign_ups.map((person) => (
           <li key={person.id}>
             <Link
               to={`/admin/people/${person.id}`}
-              className="flex items-center gap-3 rounded-xl px-2 py-2 outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex items-center gap-3 rounded-2xl px-2 py-2 outline-none transition-colors hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Avatar name={person.name} src={person.avatar} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-fg">{person.name}</p>
+                <p className="truncate text-sm font-semibold text-fg">{person.name}</p>
                 <p className="truncate text-xs text-fg-subtle">
                   <span dir="ltr">{signInIdentifier(person)}</span>
                 </p>
@@ -264,10 +270,10 @@ function RecentSignUps({ data }: { data: Overview }) {
 function ListHeader({ title, to, linkLabel }: { title: string; to: string; linkLabel: string }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-[0.9375rem] font-semibold text-fg">{title}</h2>
-      <Link to={to} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+      <h2 className="font-display text-base font-bold tracking-[-0.01em] text-fg">{title}</h2>
+      <Link to={to} className="group inline-flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-soft-fg outline-none transition-colors hover:bg-primary/18 focus-visible:ring-2 focus-visible:ring-ring">
         {linkLabel}
-        <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
       </Link>
     </div>
   );
@@ -279,12 +285,12 @@ function OverviewSkeleton() {
     <div className="space-y-5" aria-label={t("admin.overview.loading")}>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[8.5rem] rounded-2xl" />
+          <Skeleton key={i} className="h-[9.5rem] rounded-3xl" />
         ))}
       </div>
       <div className="grid gap-5 xl:grid-cols-3">
-        <Skeleton className="h-[22rem] rounded-2xl xl:col-span-2" />
-        <Skeleton className="h-[22rem] rounded-2xl" />
+        <Skeleton className="h-[22rem] rounded-3xl xl:col-span-2" />
+        <Skeleton className="h-[22rem] rounded-3xl" />
       </div>
     </div>
   );

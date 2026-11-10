@@ -86,7 +86,7 @@ export function OtpInput({
       aria-label={t("auth.code.label")}
       dir="ltr"
       aria-describedby={describedBy}
-      className={cn("flex gap-2 sm:gap-2.5", invalid && "animate-shake")}
+      className={cn("flex gap-2 sm:gap-3", invalid && "animate-shake")}
     >
       {digits.map((digit, index) => (
         <input
@@ -122,11 +122,11 @@ export function OtpInput({
           aria-label={t("auth.code.digit", { n: index + 1, total: length })}
           aria-invalid={invalid || undefined}
           className={cn(
-            "h-14 w-full min-w-0 rounded-xl border border-line-strong bg-surface text-center font-display text-2xl font-semibold text-fg shadow-soft",
-            "outline-none transition-[border-color,box-shadow] duration-150 caret-primary",
-            "focus:border-primary focus:ring-4 focus:ring-primary/15",
-            digit && "border-fg-subtle/60",
-            invalid && "border-danger focus:border-danger focus:ring-danger/15",
+            "h-14 w-full min-w-0 rounded-2xl border border-line bg-surface-2/80 text-center font-display text-2xl font-bold text-fg tabular-nums",
+            "outline-none transition-[border-color,box-shadow,background-color,transform] duration-200 caret-primary",
+            "focus:-translate-y-0.5 focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15",
+            digit && "border-primary/45 bg-primary-soft",
+            invalid && "border-danger bg-danger-soft focus:border-danger focus:ring-danger/15",
             "disabled:opacity-60",
           )}
         />

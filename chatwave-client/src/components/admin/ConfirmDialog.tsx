@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { AlertDialog } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/Button";
+import { alertContent, dialogDescription, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
 
 /**
  * Asks before an admin action. With `reasonLabel`, also asks for an optional reason, which
@@ -40,14 +41,14 @@ export function ConfirmDialog({
       }}
     >
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-[#04121a]/45 backdrop-blur-[2px]" />
-        <AlertDialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 animate-pop rounded-2xl border border-line bg-surface p-6 shadow-pop outline-none">
-          <AlertDialog.Title className="font-display text-lg font-semibold">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-fg-muted">{description}</AlertDialog.Description>
+        <AlertDialog.Overlay className={dialogOverlay} />
+        <AlertDialog.Content className={`${alertContent} max-w-md`}>
+          <AlertDialog.Title className={dialogTitle}>{title}</AlertDialog.Title>
+          <AlertDialog.Description className={dialogDescription}>{description}</AlertDialog.Description>
 
           {reasonLabel && (
-            <div className="mt-4 space-y-1.5">
-              <label htmlFor="admin-reason" className="text-sm font-medium text-fg">
+            <div className="mt-5 space-y-1.5">
+              <label htmlFor="admin-reason" className="text-[0.8125rem] font-semibold text-fg">
                 {reasonLabel} <span className="font-normal text-fg-subtle">{t("admin.confirm.optional")}</span>
               </label>
               <textarea
@@ -57,12 +58,12 @@ export function ConfirmDialog({
                 maxLength={255}
                 rows={3}
                 placeholder={t("admin.confirm.adminsOnly")}
-                className="w-full resize-none rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-base text-fg shadow-soft outline-none placeholder:text-fg-subtle/80 focus:border-primary focus:ring-4 focus:ring-primary/15 md:text-sm"
+                className="w-full resize-none rounded-2xl border border-line bg-surface-2/70 px-4 py-3 text-base text-fg outline-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-fg-subtle/85 hover:border-line-strong focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15 md:text-sm"
               />
             </div>
           )}
 
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="mt-7 flex justify-end gap-2">
             <AlertDialog.Cancel asChild>
               <Button variant="secondary">{t("common.cancel")}</Button>
             </AlertDialog.Cancel>

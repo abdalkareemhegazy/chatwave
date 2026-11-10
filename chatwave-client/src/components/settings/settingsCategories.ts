@@ -13,21 +13,23 @@ export interface SettingsCategory {
   /** Part of the URL (/settings/<id>), and where its title and description live in the translations. */
   id: SettingsCategoryId;
   icon: LucideIcon;
+  /** The gradient of its icon tile (full class names, so Tailwind can see them). */
+  tint: string;
   page: ComponentType;
 }
 
 /**
  * Every settings page, in menu order. Each one has its own URL.
  * To add a category, build its page component, add it here, and add
- * "settings.categories.<id>" (title, description) to the translations.
+ * "settings.categories.<id>" (title, description) to the translations. Give it a tint too.
  */
 export const settingsCategories: SettingsCategory[] = [
-  { id: "profile", icon: UserRound, page: ProfileSettings },
-  { id: "account", icon: KeyRound, page: AccountSettings },
-  { id: "privacy", icon: ShieldCheck, page: PrivacySettings },
-  { id: "language", icon: Languages, page: LanguageSettings },
-  { id: "appearance", icon: Palette, page: AppearanceSettings },
-  { id: "devices", icon: MonitorSmartphone, page: DevicesSettings },
+  { id: "profile", icon: UserRound, tint: "from-violet-500 to-indigo-600", page: ProfileSettings },
+  { id: "account", icon: KeyRound, tint: "from-amber-600 to-orange-600", page: AccountSettings },
+  { id: "privacy", icon: ShieldCheck, tint: "from-emerald-600 to-teal-700", page: PrivacySettings },
+  { id: "language", icon: Languages, tint: "from-sky-600 to-blue-700", page: LanguageSettings },
+  { id: "appearance", icon: Palette, tint: "from-pink-500 to-rose-600", page: AppearanceSettings },
+  { id: "devices", icon: MonitorSmartphone, tint: "from-slate-500 to-slate-700", page: DevicesSettings },
 ];
 
 export function findSettingsCategory(id: string | undefined): SettingsCategory | undefined {

@@ -143,9 +143,9 @@ export function MessageList({
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className="scrollbar-thin flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain"
+        className="scrollbar-thin fade-bottom flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain"
       >
-        <div role="log" aria-label={t("chat.messages.label")} className="w-full px-3 pt-4 pb-3 md:px-6 lg:px-8">
+        <div role="log" aria-label={t("chat.messages.label")} className="w-full px-3 pt-4 pb-6 md:px-6 lg:px-8">
           <div ref={topRef} />
 
           {isLoading ? (
@@ -163,7 +163,7 @@ export function MessageList({
               {days.map((day) => (
                 <section key={day.key} aria-label={day.label}>
                   <div className="sticky top-2 z-10 my-4 flex justify-center">
-                    <span className="rounded-full bg-surface/90 px-3 py-1 text-xs font-medium text-fg-muted shadow-soft ring-1 ring-line backdrop-blur">
+                    <span className="rounded-full bg-surface/80 px-3.5 py-1 text-xs font-semibold text-fg-muted shadow-soft ring-1 ring-line backdrop-blur-md">
                       {day.label}
                     </span>
                   </div>
@@ -207,8 +207,8 @@ export function MessageList({
           type="button"
           onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
           className={cn(
-            "absolute end-5 bottom-4 inline-flex h-10 animate-pop items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm font-medium text-fg shadow-pop outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring",
-            !hasUnseen && "w-10 justify-center px-0",
+            "absolute end-5 bottom-5 inline-flex h-11 animate-pop items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-pop outline-none transition-[transform,filter] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring active:scale-95",
+            hasUnseen ? "bg-action text-white" : "w-11 justify-center border border-line bg-surface/90 px-0 text-fg backdrop-blur-md",
           )}
           aria-label={hasUnseen ? t("chat.messages.jumpNew") : t("chat.messages.jumpLatest")}
         >
@@ -226,12 +226,15 @@ function ConversationStart({ conversation }: { conversation: Conversation }) {
   const firstName = name.split(" ")[0];
 
   return (
-    <div className="flex flex-col items-center px-4 pt-8 pb-2 text-center">
-      <Avatar name={name} src={conversation.avatar} size="xl" />
-      <h3 dir="auto" className="mt-3 font-display text-lg font-semibold">
+    <div className="flex flex-col items-center px-4 pt-10 pb-2 text-center">
+      <span className="relative grid place-items-center">
+        <span aria-hidden="true" className="absolute size-24 rounded-full bg-primary/25 blur-2xl" />
+        <Avatar name={name} src={conversation.avatar} size="xl" className="relative rounded-full ring-4 ring-surface/80" />
+      </span>
+      <h3 dir="auto" className="mt-4 font-display text-xl font-extrabold tracking-[-0.02em]">
         {name}
       </h3>
-      <p className="mt-1 max-w-xs text-sm text-fg-muted">
+      <p className="mt-2.5 max-w-xs rounded-2xl bg-surface/75 px-4 py-2 text-[0.8125rem] leading-snug font-medium text-fg-muted shadow-soft ring-1 ring-line">
         {conversation.type === "group"
           ? t("chat.messages.groupStart")
           : t("chat.messages.privateStart", { name: firstName })}
@@ -254,7 +257,7 @@ function MessagesSkeleton() {
     <div aria-label={t("chat.messages.loading")} className="space-y-2 pt-6">
       {rows.map((row, i) => (
         <div key={i} className={cn("flex", row.mine ? "justify-end" : "justify-start")}>
-          <Skeleton className={cn("h-10 rounded-2xl", row.width)} />
+          <Skeleton className={cn("h-11 rounded-[1.375rem]", row.width)} />
         </div>
       ))}
     </div>

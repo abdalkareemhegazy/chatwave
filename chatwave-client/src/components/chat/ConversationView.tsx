@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowLeft, Ban, Info, PanelLeftOpen, X } from "lucide-react";
+import { ArrowLeft, Ban, Info, MessageCircleOff, PanelLeftOpen, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useBlockActions } from "../../hooks/useBlocks";
 import { useConversation } from "../../hooks/useConversations";
@@ -152,8 +152,11 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
 
   if (notFound) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-        <h1 className="font-display text-xl font-semibold">{t("chat.thread.notFound")}</h1>
+      <div className="stagger-rise flex flex-1 flex-col items-center justify-center p-8 text-center">
+        <span className="grid size-16 place-items-center rounded-3xl bg-fg/5 text-fg-subtle">
+          <MessageCircleOff className="size-8" aria-hidden="true" />
+        </span>
+        <h1 className="mt-6 font-display text-2xl font-extrabold tracking-[-0.03em]">{t("chat.thread.notFound")}</h1>
         <p className="mt-2 max-w-xs text-sm text-fg-muted">{t("chat.thread.notFoundBody")}</p>
         <Link to="/chat" className={buttonStyles({ variant: "secondary", className: "mt-6" })}>
           {t("chat.thread.backToChats")}
@@ -167,8 +170,8 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   const showInfo = infoOpen && conversation?.type === "private";
 
   return (
-    <div className="relative flex min-h-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 animate-fade-in">
+      <div className="thread-wallpaper flex min-w-0 flex-1 flex-col">
         <ThreadHeader conversation={conversation} onOpenInfo={openInfo} onClose={closeChat} />
 
         <MessageList
@@ -255,11 +258,11 @@ function ThreadHeader({
   }
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:gap-2 md:px-4">
+    <header className="flex h-[4.5rem] shrink-0 items-center gap-1 border-b border-line/70 bg-surface/65 px-2 md:gap-2 md:px-4">
       <Link
         to="/chat"
         aria-label={t("chat.thread.backToChats")}
-        className="grid size-10 shrink-0 place-items-center rounded-full text-fg-muted outline-none hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+        className="grid size-10 shrink-0 place-items-center rounded-full text-fg-muted outline-none transition-colors hover:bg-fg/7 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring md:hidden"
       >
         <ArrowLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
       </Link>
@@ -277,17 +280,17 @@ function ThreadHeader({
           type="button"
           onClick={onOpenInfo}
           disabled={!isPrivate}
-          className="flex min-w-0 items-center gap-3 rounded-xl py-1.5 ps-1.5 pe-3 text-start transition-colors outline-none hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+          className="flex min-w-0 items-center gap-3 rounded-full py-1.5 ps-1.5 pe-5 text-start transition-colors outline-none hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
         >
-          <Avatar name={conversation.name} src={conversation.avatar} online={conversation.is_online} />
+          <Avatar name={conversation.name} src={conversation.avatar} online={conversation.is_online} size="lg" />
           <span className="min-w-0">
-            <span dir="auto" className="block truncate text-[0.9375rem] font-semibold">
+            <span dir="auto" className="block truncate font-display text-base font-bold tracking-[-0.01em]">
               {conversation.name ?? t("chat.thread.conversation")}
             </span>
             {subtitle && (
               <span
                 dir="auto"
-                className={cn("block truncate text-xs", online ? "font-medium text-success" : "text-fg-subtle")}
+                className={cn("block truncate text-xs", online ? "font-semibold text-success" : "font-medium text-fg-subtle")}
               >
                 {subtitle}
               </span>
@@ -297,7 +300,7 @@ function ThreadHeader({
         </button>
       ) : (
         <div className="flex flex-1 items-center gap-3 px-2" aria-label={t("chat.thread.loading")}>
-          <Skeleton className="size-10 rounded-full" />
+          <Skeleton className="size-12 rounded-full" />
           <div className="space-y-1.5">
             <Skeleton className="h-3.5 w-32" />
             <Skeleton className="h-3 w-48" />
@@ -322,9 +325,9 @@ function BlockedNotice({ conversation }: { conversation: Conversation }) {
   const person = conversation.participant;
 
   return (
-    <div className="shrink-0 border-t border-line bg-surface px-3 py-3 md:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-fg-muted">
-        <Ban className="size-4 shrink-0" aria-hidden="true" />
+    <div className="shrink-0 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-5 md:pb-4 lg:px-7">
+      <div className="flex min-h-14 flex-wrap items-center gap-3 rounded-[1.75rem] bg-surface px-5 py-2.5 text-sm font-medium text-fg-muted shadow-pop ring-1 ring-line">
+        <Ban className="size-4 shrink-0 text-danger" aria-hidden="true" />
         {conversation.is_blocked ? (
           <>
             <span className="min-w-0 flex-1">{t("chat.blocked.youBlocked", { name: firstName })}</span>

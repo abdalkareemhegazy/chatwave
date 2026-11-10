@@ -73,10 +73,10 @@ export function AccountSettings() {
         description={user?.email ? t("settings.account.emailDescription") : t("settings.account.phoneDescription")}
       >
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg-muted">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary-soft-fg">
             {user?.email ? <Mail className="size-5" aria-hidden="true" /> : <Smartphone className="size-5" aria-hidden="true" />}
           </span>
-          <p dir="ltr" className="min-w-0 truncate text-[0.9375rem] font-medium text-fg tabular-nums">
+          <p dir="ltr" className="min-w-0 truncate text-base font-semibold text-fg tabular-nums">
             {signInIdentifier(user)}
           </p>
         </div>

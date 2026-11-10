@@ -16,7 +16,6 @@ import { useAuthStore } from "../../stores/authStore";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/TextField";
-import { SettingsCard } from "./SettingsCard";
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const ABOUT_MAX = 160;
@@ -97,17 +96,22 @@ export function ProfileSettings() {
   });
 
   return (
-    <SettingsCard>
-      <div className="flex items-center gap-5">
-        <div className="relative">
-          <Avatar name={user?.name} src={user?.avatar} size="xl" />
+    <section className="card overflow-hidden">
+      <div aria-hidden="true" className="bg-action relative h-28 overflow-hidden">
+        <div className="absolute -end-16 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.55),transparent)]" />
+        <div className="absolute -start-10 -bottom-28 size-64 rounded-full bg-[radial-gradient(closest-side,rgb(244_114_182/0.4),transparent)]" />
+      </div>
+      <div className="px-5 pb-6 sm:px-7 sm:pb-7">
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
+        <div className="relative -mt-12 rounded-full ring-4 ring-surface">
+          <Avatar name={user?.name} src={user?.avatar} size="hero" />
           {upload.isPending && (
-            <span className="absolute inset-0 grid place-items-center rounded-full bg-black/45">
-              <Loader2 className="size-5 animate-spin text-white" aria-label={t("settings.profile.uploading")} />
+            <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 backdrop-blur-[2px]">
+              <Loader2 className="size-6 animate-spin text-white" aria-label={t("settings.profile.uploading")} />
             </span>
           )}
         </div>
-        <div>
+        <div className="pt-4">
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
@@ -146,7 +150,7 @@ export function ProfileSettings() {
 
       <form
         noValidate
-        className="mt-6 space-y-5 border-t border-line pt-6"
+        className="mt-6 space-y-5 border-t border-line/80 pt-6"
         onSubmit={handleSubmit((values) => save.mutate(values))}
       >
         <TextField
@@ -175,6 +179,7 @@ export function ProfileSettings() {
           )}
         </div>
       </form>
-    </SettingsCard>
+      </div>
+    </section>
   );
 }

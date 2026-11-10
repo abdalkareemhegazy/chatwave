@@ -14,7 +14,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       icon={dark ? Sun : Moon}
       label={dark ? t("theme.toLight") : t("theme.toDark")}
       onClick={() => setTheme(dark ? "light" : "dark")}
-      className={className ?? "ring-1 ring-line"}
+      className={className ?? "bg-surface/70 shadow-soft ring-1 ring-line backdrop-blur-md hover:bg-surface"}
     />
   );
 }

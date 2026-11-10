@@ -12,7 +12,7 @@ import { requestPasswordOtp, resetPasswordWithOtp, verifyPasswordOtp, type Conta
 import { getErrorMessage, getFieldErrors, getRetryAfter } from "../lib/errors";
 import { guessCountry } from "../lib/phoneCountry";
 import { cn, formatNumber } from "../lib/utils";
-import { AuthHeading, AuthLayout } from "../components/auth/AuthLayout";
+import { AuthHeading, AuthIcon, AuthLayout } from "../components/auth/AuthLayout";
 import { MethodSwitch } from "../components/auth/MethodSwitch";
 import { PasswordStrength } from "../components/auth/PasswordStrength";
 import { VerificationCodeForm } from "../components/auth/VerificationCodeForm";
@@ -116,13 +116,17 @@ function Progress({ step }: { step: Exclude<Step, "done"> }) {
     <div className="mb-7 flex items-center gap-3">
       <div className="flex flex-1 gap-1.5" aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className={cn("h-1 flex-1 rounded-full transition-colors duration-500", i <= index ? "bg-primary" : "bg-surface-3")}
-          />
+          <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
+            <span
+              className={cn(
+                "bg-action block h-full origin-left rounded-full transition-transform duration-700 ease-(--ease-out-expo) rtl:origin-right",
+                i <= index ? "scale-x-100" : "scale-x-0",
+              )}
+            />
+          </span>
         ))}
       </div>
-      <span className="text-xs font-medium text-fg-subtle">{t("auth.forgot.step", { n: formatNumber(index + 1), total: formatNumber(3) })}</span>
+      <span className="text-xs font-semibold text-fg-subtle">{t("auth.forgot.step", { n: formatNumber(index + 1), total: formatNumber(3) })}</span>
     </div>
   );
 }
@@ -317,9 +321,9 @@ function CodeStep({
           </>
         }
       >
-        <span className="mb-5 grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary-soft-fg">
+        <AuthIcon>
           <Icon className="size-6" aria-hidden="true" />
-        </span>
+        </AuthIcon>
       </AuthHeading>
 
       <VerificationCodeForm
@@ -442,10 +446,10 @@ function DoneStep({ values }: { values: ContactValues }) {
 
   return (
     <div>
-      <span className="mb-6 grid size-14 animate-pop place-items-center rounded-2xl bg-success-soft text-success">
+      <AuthIcon tone="success">
         <CircleCheck className="size-7" aria-hidden="true" />
-      </span>
-      <h1 className="font-display text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[2rem]">
+      </AuthIcon>
+      <h1 className="font-display text-[1.75rem] leading-[1.12] font-extrabold tracking-[-0.035em] sm:text-[2rem]">
         {t("auth.forgot.done.title")}
       </h1>
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">{t("auth.forgot.done.description")}</p>
@@ -464,7 +468,7 @@ function DoneStep({ values }: { values: ContactValues }) {
 function BackToSignIn() {
   const { t } = useTranslation();
   return (
-    <p className="mt-7 border-t border-line pt-6 text-center text-sm">
+    <p className="mt-7 border-t border-line/80 pt-6 text-center text-sm">
       <TextLink to="/login" className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
         <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("auth.forgot.backToSignIn")}

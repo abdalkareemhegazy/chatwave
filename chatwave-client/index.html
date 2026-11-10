@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="ChatWave: private conversations for your team." />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f1f0fa" />
     <title>ChatWave</title>
     <script>
       // Apply the language (and its direction) before first paint, so Arabic doesn't flash
@@ -34,6 +34,11 @@
         } catch (e) {}
       })();
     </script>
+    <style>
+      /* The canvas color before the stylesheet arrives, so dark mode never flashes white. */
+      html { background: #f1f0fa; }
+      html.dark { background: #07070e; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

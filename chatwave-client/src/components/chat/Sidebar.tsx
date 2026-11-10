@@ -30,13 +30,15 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
     return term ? list.filter((c) => (c.name ?? "").toLowerCase().includes(term)) : list;
   }, [conversations, search]);
 
+  const newChatLabel = t("chat.list.newChat", { shortcut: shortcutLabel("K") });
+
   return (
-    <aside aria-label={t("chat.list.label")} className={cn("min-h-0 flex-col border-e border-line bg-surface", className)}>
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 ps-5 pe-3">
-        <Logo />
-        <div className="flex items-center gap-1">
-          <IconButton icon={SquarePen} label={t("chat.list.newChat", { shortcut: shortcutLabel("K") })} onClick={onNewChat} />
-          <UserMenu />
+    <aside aria-label={t("chat.list.label")} className={cn("min-h-0 flex-col", className)}>
+      <div className="flex h-[4.5rem] shrink-0 items-center justify-between gap-2 ps-5 pe-4">
+        {/* Phones have no rail, so the logo and the account menu live here. */}
+        <Logo className="md:hidden" />
+        <h2 className="hidden font-display text-[1.625rem] font-extrabold tracking-[-0.035em] text-fg md:block">{t("chat.list.nav")}</h2>
+        <div className="flex items-center gap-1.5">
           {/* Hiding the list only makes sense while a chat is open next to it. */}
           {activeId !== null && (
             <IconButton
@@ -46,6 +48,18 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
               onClick={() => setChatListHidden(true)}
             />
           )}
+          <span className="flex md:hidden">
+            <UserMenu />
+          </span>
+          <button
+            type="button"
+            onClick={onNewChat}
+            aria-label={newChatLabel}
+            title={newChatLabel}
+            className="bg-action grid size-10 shrink-0 place-items-center rounded-full text-white shadow-glow transition-[box-shadow,transform,filter] duration-200 outline-none hover:-translate-y-px hover:shadow-glow-lg hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:translate-y-0 active:scale-95"
+          >
+            <SquarePen className="size-[1.125rem]" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
@@ -53,7 +67,7 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
         <SearchInput value={search} onChange={setSearch} label={t("chat.list.search")} />
       </div>
 
-      <nav aria-label={t("chat.list.nav")} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      <nav aria-label={t("chat.list.nav")} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
         {isPending ? (
           <ListSkeleton />
         ) : isError && !conversations ? (
@@ -65,30 +79,34 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
             </Button>
           </div>
         ) : filtered.length > 0 ? (
-          <ul className="space-y-0.5">
+          <ul className="space-y-1">
             {filtered.map((conversation) => (
               <ConversationItem key={conversation.id} conversation={conversation} active={conversation.id === activeId} />
             ))}
           </ul>
         ) : search ? (
-          <div className="flex flex-col items-center px-6 py-12 text-center">
-            <SearchX className="size-6 text-fg-subtle" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium">{t("chat.list.noMatch", { query: search.trim() })}</p>
-            <button type="button" onClick={onNewChat} className="mt-1 text-sm font-medium text-primary hover:underline">
+          <div className="flex animate-fade-in flex-col items-center px-6 py-12 text-center">
+            <span className="grid size-12 place-items-center rounded-2xl bg-fg/5 text-fg-subtle">
+              <SearchX className="size-6" aria-hidden="true" />
+            </span>
+            <p className="mt-4 text-sm font-semibold">{t("chat.list.noMatch", { query: search.trim() })}</p>
+            <button type="button" onClick={onNewChat} className="mt-1.5 rounded-sm text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
               {t("chat.list.startInstead")}
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center px-6 py-14 text-center">
-            <span className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary-soft-fg">
-              <MessageSquarePlus className="size-6" aria-hidden="true" />
+          <div className="stagger-rise flex flex-col items-center px-6 py-14 text-center">
+            <span className="bg-action grid size-14 place-items-center rounded-2xl text-white shadow-glow">
+              <MessageSquarePlus className="size-7" aria-hidden="true" />
             </span>
-            <p className="mt-4 font-display text-base font-semibold">{t("chat.list.emptyTitle")}</p>
-            <p className="mt-1 text-sm text-fg-muted">{t("chat.list.emptyBody")}</p>
-            <Button size="sm" className="mt-5" onClick={onNewChat}>
-              <SquarePen className="size-3.5" aria-hidden="true" />
-              {t("chat.list.startChat")}
-            </Button>
+            <p className="mt-5 font-display text-lg font-extrabold tracking-tight">{t("chat.list.emptyTitle")}</p>
+            <p className="mt-1.5 text-sm text-fg-muted">{t("chat.list.emptyBody")}</p>
+            <div>
+              <Button size="sm" variant="secondary" className="mt-5" onClick={onNewChat}>
+                <SquarePen className="size-3.5" aria-hidden="true" />
+                {t("chat.list.startChat")}
+              </Button>
+            </div>
           </div>
         )}
       </nav>
@@ -99,7 +117,7 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
 function ListSkeleton() {
   const { t } = useTranslation();
   return (
-    <ul aria-label={t("chat.list.loading")} className="space-y-0.5">
+    <ul aria-label={t("chat.list.loading")} className="space-y-1">
       {Array.from({ length: 7 }, (_, i) => (
         <li key={i} className="flex items-center gap-3 px-3 py-2.5">
           <Skeleton className="size-12 shrink-0 rounded-full" />

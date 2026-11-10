@@ -27,17 +27,17 @@ export function ChartCard({
   const [showTable, setShowTable] = useState(false);
 
   return (
-    <section className={cn("rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6", className)}>
+    <section className={cn("card p-5 sm:p-6", className)}>
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-[0.9375rem] font-semibold text-fg">{title}</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-fg">{title}</h2>
           {subtitle && <p className="mt-0.5 text-sm text-fg-muted">{subtitle}</p>}
         </div>
         <button
           type="button"
           onClick={() => setShowTable((value) => !value)}
           aria-pressed={showTable}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-fg-muted outline-none hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-fg/5 px-3 py-1.5 text-xs font-semibold text-fg-muted outline-none transition-colors hover:bg-fg/8 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
         >
           {showTable ? <BarChart3 className="size-3.5" aria-hidden="true" /> : <Table2 className="size-3.5" aria-hidden="true" />}
           {showTable ? t("admin.chart.chart") : t("admin.chart.table")}
@@ -51,7 +51,7 @@ export function ChartCard({
 /** A compact table of values for a chart's table view. */
 export function ValueTable({ columns, rows }: { columns: string[]; rows: (string | number)[][] }) {
   return (
-    <div className="scrollbar-thin max-h-64 overflow-y-auto rounded-xl ring-1 ring-line">
+    <div className="scrollbar-thin max-h-64 overflow-y-auto rounded-2xl ring-1 ring-line">
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-surface-2 text-xs text-fg-muted">
           <tr>

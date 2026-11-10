@@ -27,13 +27,13 @@ export function MessageStatusIcon({
         strokeWidth={status === "seen" ? 2.5 : 2.25}
         className={cn(
           "size-[0.9375rem] transition-colors duration-300",
-          // On the teal bubble, "seen" needs a clearly blue tick next to the dimmer gray ones.
+          // On the violet bubble, "seen" is a bright cyan next to the dimmer white ticks.
           status === "seen"
             ? onBubble
-              ? "text-sky-300"
+              ? "text-cyan-300 drop-shadow-[0_0_4px_rgb(103_232_249/0.6)]"
               : "text-sky-500 dark:text-sky-400"
             : onBubble
-              ? "text-bubble-out-fg/60"
+              ? "text-bubble-out-fg/65"
               : "text-fg-subtle",
         )}
       />

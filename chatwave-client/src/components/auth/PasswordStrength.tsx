@@ -5,7 +5,7 @@ const levels = [
   { label: "tooShort", bar: "bg-danger", text: "text-danger" },
   { label: "weak", bar: "bg-danger", text: "text-danger" },
   { label: "fair", bar: "bg-amber-500", text: "text-amber-600 dark:text-amber-400" },
-  { label: "good", bar: "bg-primary", text: "text-primary" },
+  { label: "good", bar: "bg-sky-500", text: "text-sky-600 dark:text-sky-400" },
   { label: "strong", bar: "bg-success", text: "text-success" },
 ] as const;
 
@@ -32,13 +32,13 @@ export function PasswordStrength({ password }: { password: string }) {
           <span
             key={step}
             className={cn(
-              "h-1 flex-1 rounded-full transition-colors duration-300",
-              score >= step ? level.bar : "bg-surface-3",
+              "h-1.5 flex-1 rounded-full transition-colors duration-300",
+              score >= step ? level.bar : "bg-fg/10",
             )}
           />
         ))}
       </div>
-      <span className={cn("min-w-16 text-end text-xs font-medium", level.text)}>
+      <span className={cn("min-w-16 text-end text-xs font-semibold", level.text)}>
         <span className="sr-only">{t("auth.strength.label")} </span>
         {t(`auth.strength.${level.label}`)}
       </span>

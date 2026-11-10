@@ -1,15 +1,15 @@
 import { RadioGroup } from "radix-ui";
-import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../../hooks/useLanguage";
 import { LANGUAGES, type Language } from "../../i18n/languages";
-import { cn } from "../../lib/utils";
+import { ChoiceCheck } from "./ChoiceCheck";
+import { choiceCard } from "./choiceStyles";
 import { SettingsCard } from "./SettingsCard";
 
-/** A line in each language, shown in its own script and direction. */
-const samples: Record<Language, string> = {
-  en: "Hi! The slides are ready.",
-  ar: "مرحبًا! العرض جاهز.",
+/** A short exchange in each language, shown in its own script and direction. */
+const samples: Record<Language, { incoming: string; outgoing: string }> = {
+  en: { incoming: "Are the slides ready?", outgoing: "Hi! The slides are ready." },
+  ar: { incoming: "هل العرض جاهز؟", outgoing: "مرحبًا! العرض جاهز." },
 };
 
 /** Settings › Language: English or Arabic. Saved to the account, so emails and texts match. */
@@ -26,34 +26,29 @@ export function LanguageSettings() {
         className="grid gap-3 sm:grid-cols-2"
       >
         {(Object.keys(LANGUAGES) as Language[]).map((code) => (
-          <RadioGroup.Item
-            key={code}
-            value={code}
-            className={cn(
-              "group rounded-xl p-2 text-start ring-1 ring-line transition outline-none",
-              "hover:ring-line-strong focus-visible:ring-2 focus-visible:ring-ring",
-              "data-[state=checked]:ring-2 data-[state=checked]:ring-primary",
-            )}
-          >
-            {/* A message bubble in that language, laid out the way it reads. */}
+          <RadioGroup.Item key={code} value={code} className={choiceCard}>
+            {/* Two bubbles in that language, laid out the way it reads. */}
             <span
               aria-hidden="true"
               dir={LANGUAGES[code].dir}
               lang={code}
-              className="flex h-16 items-end rounded-lg bg-surface-2 p-2.5"
+              className="thread-wallpaper flex h-28 flex-col justify-end gap-1.5 rounded-2xl bg-surface p-3 ring-1 ring-line"
             >
-              <span className="max-w-full truncate rounded-2xl rounded-ee-md bg-bubble-out px-3 py-1.5 text-sm text-bubble-out-fg ms-auto">
-                {samples[code]}
+              <span className="w-fit max-w-full truncate rounded-2xl rounded-es-md bg-bubble-in px-3 py-1.5 text-[0.8125rem] text-bubble-in-fg shadow-soft ring-1 ring-line">
+                {samples[code].incoming}
+              </span>
+              <span className="bubble-out ms-auto w-fit max-w-full truncate rounded-2xl rounded-ee-md px-3 py-1.5 text-[0.8125rem]">
+                {samples[code].outgoing}
               </span>
             </span>
-            <span className="mt-2 flex items-center justify-between gap-2 px-1">
+            <span className="mt-2.5 flex items-center justify-between gap-2 px-1.5 pb-0.5">
               <span>
-                <span lang={code} className="block text-sm font-medium text-fg">
+                <span lang={code} className="block text-[0.9375rem] font-bold text-fg">
                   {LANGUAGES[code].name}
                 </span>
-                <span className="block text-xs text-fg-subtle">{t(`settings.language.${LANGUAGES[code].dir}`)}</span>
+                <span className="block text-xs text-fg-muted">{t(`settings.language.${LANGUAGES[code].dir}`)}</span>
               </span>
-              <Check className="size-4 shrink-0 text-primary opacity-0 group-data-[state=checked]:opacity-100" aria-hidden="true" />
+              <ChoiceCheck />
             </span>
           </RadioGroup.Item>
         ))}

@@ -16,11 +16,21 @@ npm run build
 
 - `src/pages`: sign-in, sign-up, password reset, the chat page and `admin/` (the
   dashboard); the chat and the dashboard load on demand.
-- `src/components/ui`: design-system primitives (buttons, fields, OTP input, avatar…).
-  Colors are semantic tokens defined in `src/index.css`, with light and dark values.
+- `src/index.css`: the "Aurora" design system. Semantic color tokens with light and dark
+  values (text pairs are checked for 4.5:1 contrast), elevation, motion, and a few
+  utilities: `panel` and `panel-dim` (the frosted glass columns), `card`, `bg-action`
+  (the violet-to-indigo gradient for the main action), `bubble-out`, `text-gradient`,
+  `thread-wallpaper` and `shimmer`. The lights behind every page are drawn once on
+  `body::before`. Type is Plus Jakarta Sans, with Readex Pro for Arabic.
+- `src/components/ui`: design-system primitives (buttons, fields, OTP input, avatar…),
+  plus shared class strings for menus, dialogs and segmented controls. `cn()` in
+  `lib/utils.ts` knows the system's own shadow and radius names; add new ones there too.
 - `src/components/auth`, `src/components/chat`: page-level pieces. The sign-in pages
   share `auth/AuthLayout.tsx`: an introduction (with `ChatPreview`, a short animated
-  example of message status) beside the form, which fills its own column.
+  example of message status) beside the form in a glass card, over slowly drifting lights.
+- The signed-in app (`pages/ChatPage.tsx`) is three floating panels on tablets and wider:
+  `chat/NavRail.tsx` (chats, settings, admin, language, theme, account), a list, and what
+  is open from it. Phones show one panel at a time, edge to edge, without the rail.
 - `src/i18n` and `src/locales`: translations with i18next. Only the language in use is
   downloaded. Keys are type-checked against `en.json`, plurals follow each language's
   rules (Arabic has six forms), and `lib/utils.ts` formats dates and numbers for the

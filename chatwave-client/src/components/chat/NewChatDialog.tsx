@@ -3,7 +3,7 @@ import { Dialog } from "radix-ui";
 import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ChevronRight, Loader2, UserRoundSearch, X } from "lucide-react";
+import { ArrowRight, Loader2, UserRoundSearch, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { createConversation } from "../../api/conversations";
 import { searchUsers } from "../../api/users";
@@ -12,6 +12,7 @@ import { upsertConversation } from "../../hooks/useConversations";
 import { getErrorMessage } from "../../lib/errors";
 import type { PublicUser } from "../../types/user";
 import { Avatar } from "../ui/Avatar";
+import { dialogContent, dialogDescription, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
 import { IconButton } from "../ui/IconButton";
 import { SearchInput } from "../ui/SearchInput";
 import { Skeleton } from "../ui/Skeleton";
@@ -57,23 +58,23 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-[#04121a]/45 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed inset-x-3 top-[10vh] z-50 mx-auto flex max-h-[80vh] max-w-md animate-pop flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop outline-none">
-          <div className="flex items-start justify-between gap-4 px-5 pt-5">
+        <Dialog.Overlay className={dialogOverlay} />
+        <Dialog.Content className={`${dialogContent} top-[10vh] max-h-[80vh] max-w-md`}>
+          <div className="flex items-start justify-between gap-4 px-6 pt-6">
             <div>
-              <Dialog.Title className="font-display text-lg font-semibold">{t("chat.newChat.title")}</Dialog.Title>
-              <Dialog.Description className="mt-1 text-sm text-fg-muted">{t("chat.newChat.description")}</Dialog.Description>
+              <Dialog.Title className={dialogTitle}>{t("chat.newChat.title")}</Dialog.Title>
+              <Dialog.Description className={dialogDescription}>{t("chat.newChat.description")}</Dialog.Description>
             </div>
             <Dialog.Close asChild>
-              <IconButton icon={X} label={t("common.close")} size="sm" className="-me-1.5" />
+              <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" />
             </Dialog.Close>
           </div>
 
-          <div className="px-5 pt-4 pb-3">
+          <div className="px-6 pt-5 pb-4">
             <SearchInput value={search} onChange={setSearch} label={t("chat.newChat.search")} autoFocus />
           </div>
 
-          <div className="scrollbar-thin min-h-40 overflow-y-auto border-t border-line p-2" aria-live="polite">
+          <div className="scrollbar-thin min-h-44 overflow-y-auto border-t border-line/70 p-2.5" aria-live="polite">
             {!ready ? (
               <Hint>{t("chat.newChat.minChars")}</Hint>
             ) : results.isPending ? (
@@ -81,18 +82,18 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
             ) : results.isError ? (
               <Hint>{getErrorMessage(results.error, t("chat.newChat.searchFailed"))}</Hint>
             ) : people && people.length > 0 ? (
-              <ul className="space-y-0.5">
+              <ul className="space-y-1">
                 {people.map((person) => (
                   <li key={person.id}>
                     <button
                       type="button"
                       onClick={() => start.mutate(person)}
                       disabled={start.isPending}
-                      className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                      className="group flex w-full items-center gap-3 rounded-[1.125rem] px-3 py-2.5 text-start outline-none transition-colors hover:bg-fg/5 focus-visible:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
                     >
-                      <Avatar name={person.name} src={person.avatar} online={person.is_online} />
+                      <Avatar name={person.name} src={person.avatar} online={person.is_online} size="lg" />
                       <span className="min-w-0 flex-1">
-                        <span dir="auto" className="block truncate text-sm font-medium">
+                        <span dir="auto" className="block truncate text-[0.9375rem] font-semibold">
                           {person.name}
                         </span>
                         <span dir="auto" className="block truncate text-xs text-fg-subtle">
@@ -102,10 +103,12 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
                       {start.isPending && start.variables?.id === person.id ? (
                         <Loader2 className="size-4 animate-spin text-fg-subtle" aria-label={t("chat.newChat.opening")} />
                       ) : (
-                        <ChevronRight
+                        <span
                           aria-hidden="true"
-                          className="size-4 text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 rtl:rotate-180"
-                        />
+                          className="bg-action grid size-8 shrink-0 -translate-x-1 place-items-center rounded-full text-white opacity-0 shadow-glow transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 rtl:translate-x-1"
+                        >
+                          <ArrowRight className="size-4 rtl:rotate-180" />
+                        </span>
                       )}
                     </button>
                   </li>
@@ -128,8 +131,10 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
 function Hint({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-8 text-center">
-      <UserRoundSearch className="size-6 text-fg-subtle" aria-hidden="true" />
-      <p className="mt-3 text-sm text-fg-muted">{children}</p>
+      <span className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary-soft-fg">
+        <UserRoundSearch className="size-6" aria-hidden="true" />
+      </span>
+      <p className="mt-4 text-sm text-fg-muted">{children}</p>
     </div>
   );
 }
@@ -137,10 +142,10 @@ function Hint({ children }: { children: ReactNode }) {
 function ResultsSkeleton() {
   const { t } = useTranslation();
   return (
-    <ul aria-label={t("chat.newChat.searching")} className="space-y-0.5">
+    <ul aria-label={t("chat.newChat.searching")} className="space-y-1">
       {[0, 1, 2].map((i) => (
         <li key={i} className="flex items-center gap-3 px-3 py-2.5">
-          <Skeleton className="size-10 rounded-full" />
+          <Skeleton className="size-12 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-3.5 w-1/2" />
             <Skeleton className="h-3 w-3/4" />

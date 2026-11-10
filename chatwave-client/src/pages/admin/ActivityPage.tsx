@@ -20,11 +20,11 @@ export default function ActivityPage() {
     <>
       <PageHeader title={t("admin.activityPage.title")} description={t("admin.activityPage.description")} />
 
-      <section className={cn("rounded-2xl bg-surface p-3 shadow-soft ring-1 ring-line transition-opacity sm:p-4", isPlaceholderData && "opacity-60")}>
+      <section className={cn("card p-3 transition-opacity sm:p-4", isPlaceholderData && "opacity-60")}>
         {isPending ? (
           <div className="space-y-3 p-2" aria-label={t("admin.activityPage.loading")}>
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-11 rounded-xl" />
+              <Skeleton key={i} className="h-12 rounded-2xl" />
             ))}
           </div>
         ) : isError || !data ? (

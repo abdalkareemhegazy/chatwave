@@ -4,12 +4,12 @@ import { roleName } from "../../lib/roles";
 import { cn } from "../../lib/utils";
 import type { AdminUser } from "../../types/admin";
 
-const badge = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap";
+const badge = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.6875rem] leading-none font-bold whitespace-nowrap";
 
 /** The person's role; roles that open this dashboard get the shield. */
 export function RoleBadge({ role, adminAccess }: { role: AdminUser["role"]; adminAccess: boolean }) {
   return (
-    <span className={cn(badge, adminAccess ? "bg-primary-soft text-primary-soft-fg" : "bg-surface-2 text-fg-muted")}>
+    <span className={cn(badge, adminAccess ? "bg-primary-soft text-primary-soft-fg" : "bg-fg/6 text-fg-muted")}>
       {adminAccess && <ShieldCheck className="size-3" aria-hidden="true" />}
       <bdi>{roleName(role)}</bdi>
     </span>
@@ -35,5 +35,5 @@ export function StatusBadge({ user }: { user: Pick<AdminUser, "suspended_at" | "
       </span>
     );
   }
-  return <span className={cn(badge, "bg-surface-2 text-fg-muted")}>{t("admin.status.active")}</span>;
+  return <span className={cn(badge, "bg-fg/6 text-fg-muted")}>{t("admin.status.active")}</span>;
 }

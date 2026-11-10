@@ -15,14 +15,14 @@ export function SettingsCard({
   return (
     <section
       aria-labelledby={title ? titleId : undefined}
-      className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6"
+      className="card p-5 sm:p-7"
     >
       {title && (
         <div className="mb-5">
-          <h2 id={titleId} className="text-[0.9375rem] font-semibold text-fg">
+          <h2 id={titleId} className="font-display text-lg font-bold tracking-[-0.015em] text-fg">
             {title}
           </h2>
-          {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
+          {description && <p className="mt-1 text-sm leading-relaxed text-fg-muted">{description}</p>}
         </div>
       )}
       {children}

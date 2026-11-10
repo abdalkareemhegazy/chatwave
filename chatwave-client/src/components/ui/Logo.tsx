@@ -1,27 +1,27 @@
 import { useId } from "react";
 import { cn } from "../../lib/utils";
 
-/** The ChatWave mark: a speech bubble carrying a wave. */
+/** The ChatWave mark: a speech bubble carrying a wave (public/favicon.svg is the same drawing). */
 export function LogoMark({ className }: { className?: string }) {
   const gradientId = `cw-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   return (
     <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={cn("size-8 shrink-0", className)}>
       <defs>
-        <linearGradient id={gradientId} x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#2dd4bf" />
-          <stop offset="0.55" stopColor="#0f7f7c" />
-          <stop offset="1" stopColor="#0b4f6c" />
+        <linearGradient id={gradientId} x1="4" y1="3" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#9b7bff" />
+          <stop offset="0.5" stopColor="#6a44f5" />
+          <stop offset="1" stopColor="#22b8e6" />
         </linearGradient>
       </defs>
       <path
-        d="M16 3C8.82 3 3 8.37 3 15c0 3.1 1.27 5.92 3.36 8.05l-1.13 4.9a.8.8 0 0 0 1.1.91l5.17-2.3A14.1 14.1 0 0 0 16 27c7.18 0 13-5.37 13-12S23.18 3 16 3Z"
+        d="M11 3h10a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8h-6.1l-5.2 3.7a1 1 0 0 1-1.6-.8v-3.4A8 8 0 0 1 3 17v-6a8 8 0 0 1 8-8Z"
         fill={`url(#${gradientId})`}
       />
       <path
-        d="M9.25 15.5c1.5-2.5 3-2.5 4.5 0s3 2.5 4.5 0 3-2.5 4.5 0"
+        d="M9.25 14c1.5-2.5 3-2.5 4.5 0s3 2.5 4.5 0 3-2.5 4.5 0"
         stroke="#fff"
-        strokeWidth="2.2"
+        strokeWidth="2.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -29,13 +29,13 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-/** The mark and the name. `inverted` is for dark brand surfaces (white name). */
-export function Logo({ className, inverted = false }: { className?: string; inverted?: boolean }) {
+/** The mark and the name. */
+export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)} dir="ltr">
-      <LogoMark />
-      <span className={cn("font-display text-[1.15rem] font-semibold tracking-tight", inverted ? "text-white" : "text-fg")}>
-        ChatWave
+      <LogoMark className="drop-shadow-[0_6px_12px_rgb(106_68_245/0.35)]" />
+      <span className="font-display text-[1.2rem] font-extrabold tracking-[-0.035em] text-fg">
+        Chat<span className="text-primary">Wave</span>
       </span>
     </span>
   );

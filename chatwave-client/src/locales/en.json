@@ -87,7 +87,7 @@
   "auth": {
     "intro": {
       "eyebrow": "Messaging for teams",
-      "headline": "Conversations your team can count on.",
+      "headline": "Conversations your team can <hl>count on.</hl>",
       "body": "Know the moment a message is delivered and seen, sign in with your email or phone number, and use ChatWave in English or Arabic.",
       "preview": {
         "contact": "Lina Haddad",

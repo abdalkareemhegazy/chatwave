@@ -24,6 +24,7 @@ interface ComposerProps {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
+/** The message box: an island floating over the conversation, lit up while you type. */
 export function Composer({
   value,
   onChange,
@@ -41,8 +42,8 @@ export function Composer({
   const remaining = MAX_MESSAGE_LENGTH - value.length;
   const context = editing ?? replyTo;
 
-  // Grow with the text. scrollHeight leaves out the borders, so add them back; without
-  // that the box is 2px short and Windows shows a scrollbar even when it's empty.
+  // Grow with the text. scrollHeight leaves out any borders, so add them back; without
+  // that the box could be a little short and Windows would show a scrollbar when empty.
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -68,17 +69,22 @@ export function Composer({
   };
 
   return (
-    <div className="shrink-0 border-t border-line bg-surface px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6 lg:px-8">
-      <div>
+    <div className="shrink-0 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-5 md:pb-4 lg:px-7">
+      <div
+        className={cn(
+          "rounded-[1.75rem] bg-surface p-1.5 shadow-pop ring-1 ring-line transition-shadow duration-300",
+          remaining < 0 ? "ring-2 ring-danger/70" : "focus-within:ring-2 focus-within:ring-primary/50",
+        )}
+      >
         {context && (
-          <div className="mb-2 flex animate-rise items-center gap-3 rounded-xl bg-surface-2 py-2 ps-3 pe-1.5">
+          <div className="mb-1 flex animate-rise items-center gap-3 rounded-[1.375rem] bg-primary-soft py-2 ps-3.5 pe-1.5">
             {editing ? (
               <Pencil className="size-4 shrink-0 text-primary" aria-hidden="true" />
             ) : (
               <Reply className="size-4 shrink-0 text-primary rtl:-scale-x-100" aria-hidden="true" />
             )}
             <div className="min-w-0 flex-1 border-s-2 border-primary ps-2.5">
-              <p className="text-xs font-semibold text-primary">
+              <p className="text-xs font-bold text-primary">
                 {editing
                   ? t("chat.composer.editing")
                   : replyTo?.sender.id === meId
@@ -99,7 +105,7 @@ export function Composer({
         )}
 
         <form
-          className="flex items-end gap-2"
+          className="flex items-end gap-1.5"
           onSubmit={(event) => {
             event.preventDefault();
             if (canSend) onSubmit();
@@ -114,12 +120,7 @@ export function Composer({
             placeholder={placeholder}
             aria-label={t("chat.composer.label")}
             dir="auto"
-            className={cn(
-              "scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden rounded-[1.375rem] border border-line-strong bg-canvas px-4 py-2.5 text-base leading-6 text-fg md:text-[0.9375rem]",
-              "placeholder:text-fg-subtle outline-none transition-[border-color,box-shadow,background-color]",
-              "focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15",
-              remaining < 0 && "border-danger focus:border-danger focus:ring-danger/15",
-            )}
+            className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-3.5 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
           />
           <button
             type="submit"
@@ -127,9 +128,9 @@ export function Composer({
             aria-label={editing ? t("chat.composer.save") : t("chat.composer.send")}
             title={editing ? t("chat.composer.save") : t("chat.composer.sendShort")}
             className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-fg shadow-soft transition-[background-color,transform] outline-none",
-              "hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-95",
-              "disabled:bg-surface-3 disabled:text-fg-subtle disabled:shadow-none",
+              "bg-action grid size-11 shrink-0 place-items-center rounded-full text-white shadow-glow transition-[box-shadow,transform,filter,background-color,color] duration-200 outline-none",
+              "hover:shadow-glow-lg hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90",
+              "disabled:bg-fg/8 disabled:bg-none disabled:text-fg-subtle disabled:shadow-none",
             )}
           >
             {editing ? (
@@ -139,15 +140,15 @@ export function Composer({
             )}
           </button>
         </form>
-
-        {remaining < 500 && (
-          <p className={cn("mt-1.5 text-end text-xs", remaining < 0 ? "text-danger" : "text-fg-subtle")} aria-live="polite">
-            {remaining < 0
-              ? t("chat.composer.charsOver", { count: -remaining })
-              : t("chat.composer.charsLeft", { count: remaining })}
-          </p>
-        )}
       </div>
+
+      {remaining < 500 && (
+        <p className={cn("mt-1.5 px-4 text-end text-xs font-medium", remaining < 0 ? "text-danger" : "text-fg-subtle")} aria-live="polite">
+          {remaining < 0
+            ? t("chat.composer.charsOver", { count: -remaining })
+            : t("chat.composer.charsLeft", { count: remaining })}
+        </p>
+      )}
     </div>
   );
 }

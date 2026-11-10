@@ -32,6 +32,7 @@ import { ConfirmDialog } from "../../components/admin/ConfirmDialog";
 import { formatCount } from "../../components/admin/charts/chartUtils";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
+import { dialogContent, dialogDescription, dialogOverlay, dialogTitle } from "../../components/ui/dialogStyles";
 import { IconButton } from "../../components/ui/IconButton";
 import { Skeleton } from "../../components/ui/Skeleton";
 
@@ -46,7 +47,7 @@ export default function PersonPage() {
     <>
       <Link
         to="/admin/people"
-        className="mb-5 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
+        className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-surface/70 py-1.5 ps-2.5 pe-3.5 text-sm font-semibold text-fg-muted shadow-soft ring-1 ring-line outline-none backdrop-blur-md transition-colors hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("admin.nav.people")}
@@ -54,11 +55,11 @@ export default function PersonPage() {
 
       {isPending ? (
         <div className="space-y-5" aria-label={t("admin.person.loading")}>
-          <Skeleton className="h-44 rounded-2xl" />
-          <Skeleton className="h-64 rounded-2xl" />
+          <Skeleton className="h-56 rounded-3xl" />
+          <Skeleton className="h-64 rounded-3xl" />
         </div>
       ) : !data ? (
-        <div className="rounded-2xl bg-surface p-10 text-center shadow-soft ring-1 ring-line">
+        <div className="card p-10 text-center">
           <p className="text-sm text-fg-muted">
             {getStatus(error) === 404 ? t("admin.person.gone") : t("admin.person.loadFailed")}
           </p>
@@ -98,7 +99,7 @@ function Person({ detail }: { detail: PersonDetail }) {
   return (
     <div className="space-y-5">
       {user.suspended_at && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-danger-soft px-5 py-4 text-sm text-danger">
+        <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-danger-soft px-5 py-4 text-sm text-danger ring-1 ring-danger/20">
           <Ban className="size-5 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1">
             <span className="font-semibold">{t("admin.person.suspendedOn", { date: formatShortDate(user.suspended_at) })}</span>{" "}
@@ -116,17 +117,24 @@ function Person({ detail }: { detail: PersonDetail }) {
         </div>
       )}
 
-      <section className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6">
-        <div className="flex flex-wrap items-start gap-5">
-          <Avatar name={user.name} src={user.avatar} size="xl" online={user.is_online} />
-          <div className="min-w-0 flex-1">
+      <section className="card overflow-hidden">
+        <div aria-hidden="true" className="bg-action relative h-24 overflow-hidden">
+          <div className="absolute -end-16 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.55),transparent)]" />
+          <div className="absolute -start-10 -bottom-28 size-64 rounded-full bg-[radial-gradient(closest-side,rgb(244_114_182/0.4),transparent)]" />
+        </div>
+        <div className="px-5 pb-5 sm:px-7 sm:pb-6">
+        <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
+          <div className="-mt-10 rounded-full ring-4 ring-surface">
+            <Avatar name={user.name} src={user.avatar} size="hero" online={user.is_online} />
+          </div>
+          <div className="min-w-0 flex-1 pt-4">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 dir="auto" className="font-display text-2xl font-semibold tracking-tight text-fg">
+              <h1 dir="auto" className="font-display text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-fg">
                 {user.name}
               </h1>
               <RoleBadge role={user.role} adminAccess={user.has_admin_access} />
               <StatusBadge user={user} />
-              {isMe && <span className="text-xs font-medium text-fg-subtle">{t("admin.person.you")}</span>}
+              {isMe && <span className="text-xs font-semibold text-fg-subtle">{t("admin.person.you")}</span>}
             </div>
             {user.status_text && (
               <p dir="auto" className="mt-1 text-sm text-fg-muted">
@@ -151,7 +159,7 @@ function Person({ detail }: { detail: PersonDetail }) {
         </div>
 
         {(canChangeRoles || canModerate) && (
-          <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
+          <div className="mt-6 flex flex-wrap gap-2 border-t border-line/80 pt-5">
             {canChangeRoles && (
               <Button variant="secondary" size="sm" disabled={isMe || outranked} onClick={() => setPending("role")}>
                 <KeyRound className="size-3.5" aria-hidden="true" />
@@ -179,6 +187,7 @@ function Person({ detail }: { detail: PersonDetail }) {
           </div>
         )}
         {note && (canChangeRoles || canModerate) && <p className="mt-3 text-xs text-fg-subtle">{note}</p>}
+        </div>
       </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -189,22 +198,22 @@ function Person({ detail }: { detail: PersonDetail }) {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6">
-          <h2 className="text-[0.9375rem] font-semibold text-fg">{t("admin.person.devices.title")}</h2>
+        <section className="card p-5 sm:p-6">
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-fg">{t("admin.person.devices.title")}</h2>
           {devices.length === 0 ? (
             <p className="py-6 text-center text-sm text-fg-subtle">{t("admin.person.devices.none")}</p>
           ) : (
-            <ul className="mt-3 divide-y divide-line">
+            <ul className="mt-3 divide-y divide-line/80">
               {devices.map((device) => {
                 const { label, mobile } = describeDevice(device.user_agent);
                 const Icon = mobile ? Smartphone : Monitor;
                 return (
                   <li key={device.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-0">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg-muted">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-[0.875rem] bg-fg/6 text-fg-muted">
                       <Icon className="size-[1.125rem]" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-fg">{label}</p>
+                      <p className="text-sm font-semibold text-fg">{label}</p>
                       <p className="text-xs text-fg-subtle">
                         {device.last_used_at
                           ? formatMoment(device.last_used_at, now, "lastActive")
@@ -219,8 +228,8 @@ function Person({ detail }: { detail: PersonDetail }) {
             </ul>
           )}
         </section>
-        <section className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6">
-          <h2 className="mb-2 text-[0.9375rem] font-semibold text-fg">{t("admin.person.history.title")}</h2>
+        <section className="card p-5 sm:p-6">
+          <h2 className="mb-2 font-display text-base font-bold tracking-[-0.01em] text-fg">{t("admin.person.history.title")}</h2>
           <ActivityList entries={activity} empty={t("admin.person.history.empty", { name: firstName })} />
         </section>
       </div>
@@ -308,19 +317,19 @@ function RoleDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-[#04121a]/45 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed inset-x-3 top-[8vh] z-50 mx-auto flex max-h-[84vh] max-w-lg animate-pop flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop outline-none">
+        <Dialog.Overlay className={dialogOverlay} />
+        <Dialog.Content className={`${dialogContent} top-[8vh] max-h-[84vh] max-w-lg`}>
           <div className="flex items-start justify-between gap-4 px-6 pt-6">
             <div>
-              <Dialog.Title className="font-display text-lg font-semibold">
+              <Dialog.Title className={dialogTitle}>
                 {t("admin.person.roleDialog.title", { name: firstName })}
               </Dialog.Title>
-              <Dialog.Description className="mt-1 text-sm text-fg-muted">
+              <Dialog.Description className={dialogDescription}>
                 {t("admin.person.roleDialog.description", { name: firstName })}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
-              <IconButton icon={X} label={t("common.close")} size="sm" className="-me-1.5" />
+              <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" />
             </Dialog.Close>
           </div>
 
@@ -328,7 +337,7 @@ function RoleDialog({
             value={String(selected)}
             onValueChange={(value) => setChoice(Number(value))}
             aria-label={t("admin.people.roleLabel")}
-            className="scrollbar-thin mt-4 space-y-2 overflow-y-auto px-6 pb-2"
+            className="scrollbar-thin mt-5 space-y-2.5 overflow-y-auto px-6 py-1"
           >
             {data?.roles.map((role) => {
               const allowed = canGive(role) || role.id === user.role.id;
@@ -339,20 +348,20 @@ function RoleDialog({
                   value={String(role.id)}
                   disabled={!allowed}
                   className={cn(
-                    "group flex w-full items-start gap-3 rounded-xl p-3.5 text-start ring-1 ring-line transition outline-none",
+                    "group flex w-full items-start gap-3 rounded-[1.25rem] bg-fg/3 p-4 text-start ring-1 ring-line transition outline-none",
                     "hover:ring-line-strong focus-visible:ring-2 focus-visible:ring-ring",
-                    "data-[state=checked]:bg-primary-soft/50 data-[state=checked]:ring-2 data-[state=checked]:ring-primary",
+                    "data-[state=checked]:bg-primary-soft data-[state=checked]:ring-2 data-[state=checked]:ring-primary",
                     "disabled:cursor-not-allowed disabled:opacity-55",
                   )}
                 >
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full ring-1 ring-line-strong group-data-[state=checked]:bg-primary group-data-[state=checked]:ring-primary">
-                    <Check className="size-3 text-primary-fg opacity-0 group-data-[state=checked]:opacity-100" aria-hidden="true" />
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface ring-1 ring-line-strong group-data-[state=checked]:bg-action group-data-[state=checked]:ring-0">
+                    <Check className="size-3 text-white opacity-0 group-data-[state=checked]:opacity-100" strokeWidth={3} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-fg">
                       <bdi>{roleName(role)}</bdi>
                       {current && (
-                        <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[0.6875rem] font-medium text-fg-muted">
+                        <span className="rounded-full bg-fg/8 px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-muted">
                           {t("admin.person.roleDialog.current")}
                         </span>
                       )}
@@ -376,7 +385,7 @@ function RoleDialog({
             })}
           </RadioGroup.Root>
 
-          <div className="mt-2 flex justify-end gap-2 border-t border-line px-6 py-4">
+          <div className="mt-3 flex justify-end gap-2 border-t border-line/80 px-6 py-4">
             <Dialog.Close asChild>
               <Button variant="secondary">{t("common.cancel")}</Button>
             </Dialog.Close>
@@ -402,11 +411,11 @@ function Detail({ icon: Icon, label, children }: { icon: typeof Mail; label: str
 
 function Figure({ label, value, note }: { label: string; value: number; note?: string }) {
   return (
-    <div className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line">
-      <p className="text-sm font-medium text-fg-muted">{label}</p>
-      <p className="mt-2 text-[1.625rem] leading-none font-semibold tracking-tight text-fg">
+    <div className="card p-5">
+      <p className="text-sm font-semibold text-fg-muted">{label}</p>
+      <p className="mt-2.5 font-display text-[1.875rem] leading-none font-extrabold tracking-[-0.03em] text-fg tabular-nums">
         {formatCount(value)}
-        {note && <span className="ms-1.5 text-sm font-normal text-fg-subtle">{note}</span>}
+        {note && <span className="ms-1.5 font-sans text-sm font-normal tracking-normal text-fg-subtle">{note}</span>}
       </p>
     </div>
   );

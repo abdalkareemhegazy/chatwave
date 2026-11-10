@@ -11,7 +11,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 // Status is always an icon and a word, never color alone.
 const statusStyle: Record<CheckStatus, { icon: typeof Info; tone: string }> = {
   ok: { icon: CircleCheck, tone: "bg-success-soft text-success" },
-  info: { icon: Info, tone: "bg-surface-2 text-fg-muted" },
+  info: { icon: Info, tone: "bg-fg/6 text-fg-muted" },
   warning: { icon: TriangleAlert, tone: "bg-warning-soft text-warning" },
   problem: { icon: OctagonAlert, tone: "bg-danger-soft text-danger" },
 };
@@ -35,11 +35,11 @@ export default function SystemPage() {
 
       {isPending ? (
         <div className="space-y-5" aria-label={t("admin.person.loading")}>
-          <Skeleton className="h-72 rounded-2xl" />
-          <Skeleton className="h-48 rounded-2xl" />
+          <Skeleton className="h-72 rounded-3xl" />
+          <Skeleton className="h-48 rounded-3xl" />
         </div>
       ) : isError || !data ? (
-        <div className="rounded-2xl bg-surface p-10 text-center shadow-soft ring-1 ring-line">
+        <div className="card p-10 text-center">
           <p className="text-sm text-fg-muted">{t("admin.system.loadFailed")}</p>
         </div>
       ) : (
@@ -57,23 +57,31 @@ function Checks({ data }: { data: SystemInfo }) {
   const needsAttention = data.checks.filter((check) => check.status === "warning" || check.status === "problem").length;
 
   return (
-    <section className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6">
-      <h2 className="text-[0.9375rem] font-semibold text-fg">{t("admin.system.health")}</h2>
-      <p className="mt-0.5 text-sm text-fg-muted">
-        {needsAttention === 0 ? t("admin.system.allGood") : t("admin.system.attention", { count: needsAttention })}
-      </p>
-      <ul className="mt-4 divide-y divide-line">
+    <section className="card p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-base font-bold tracking-[-0.01em] text-fg">{t("admin.system.health")}</h2>
+        <p
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold",
+            needsAttention === 0 ? "bg-success-soft text-success" : "bg-warning-soft text-warning",
+          )}
+        >
+          {needsAttention === 0 ? <CircleCheck className="size-3.5" aria-hidden="true" /> : <TriangleAlert className="size-3.5" aria-hidden="true" />}
+          {needsAttention === 0 ? t("admin.system.allGood") : t("admin.system.attention", { count: needsAttention })}
+        </p>
+      </div>
+      <ul className="mt-4 divide-y divide-line/80">
         {data.checks.map((check) => {
           const { icon: Icon, tone } = statusStyle[check.status];
           return (
-            <li key={check.key} className="flex items-start gap-3 py-3.5 first:pt-1 last:pb-0">
-              <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", tone)}>
+            <li key={check.key} className="flex items-start gap-3.5 py-4 first:pt-1 last:pb-0">
+              <span className={cn("grid size-10 shrink-0 place-items-center rounded-[0.875rem]", tone)}>
                 <Icon className="size-[1.125rem]" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-fg">
                   {check.title}
-                  <span className={cn("rounded-full px-1.5 py-px text-[0.625rem] font-semibold tracking-wide uppercase", tone)}>
+                  <span className={cn("rounded-full px-2 py-0.5 text-[0.625rem] font-bold tracking-wider uppercase", tone)}>
                     {t(`admin.system.statuses.${check.status}`)}
                   </span>
                 </p>
@@ -110,13 +118,13 @@ function Environment({ data }: { data: SystemInfo }) {
   ];
 
   return (
-    <section className="rounded-2xl bg-surface p-5 shadow-soft ring-1 ring-line sm:p-6">
-      <h2 className="text-[0.9375rem] font-semibold text-fg">{t("admin.system.environment")}</h2>
-      <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+    <section className="card p-5 sm:p-6">
+      <h2 className="font-display text-base font-bold tracking-[-0.01em] text-fg">{t("admin.system.environment")}</h2>
+      <dl className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex items-baseline justify-between gap-4 border-b border-line pb-3 text-sm">
+          <div key={label} className="flex items-baseline justify-between gap-4 rounded-2xl bg-fg/4 px-4 py-3 text-sm">
             <dt className="text-fg-muted">{label}</dt>
-            <dd className="text-end font-medium text-fg tabular-nums">
+            <dd className="text-end font-semibold text-fg tabular-nums">
               <bdi>{value}</bdi>
             </dd>
           </div>

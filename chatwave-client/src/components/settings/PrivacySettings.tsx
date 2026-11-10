@@ -35,7 +35,7 @@ export function PrivacySettings() {
           savedOff={t("settings.privacy.receipts.off")}
         />
         {!seesStatus && (
-          <p className="mt-4 flex items-start gap-2 rounded-xl bg-surface-2 px-3.5 py-3 text-sm text-fg-muted">
+          <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-fg/5 px-4 py-3 text-sm text-fg-muted">
             <CheckCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {t("settings.privacy.receipts.noStatus")}
           </p>
@@ -109,14 +109,14 @@ function PrivacySwitch({
   return (
     <div className="flex items-start justify-between gap-6">
       <div>
-        <label htmlFor={id} className="text-sm font-medium text-fg">
+        <label htmlFor={id} className="text-[0.9375rem] font-semibold text-fg">
           {label}
         </label>
-        <p id={`${id}-hint`} className="mt-1 text-sm text-fg-muted">
+        <p id={`${id}-hint`} className="mt-1 text-sm leading-relaxed text-fg-muted">
           {hint}
         </p>
         {!allowed && (
-          <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-fg-subtle">
+          <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
             <LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />
             {locked}
           </p>
@@ -153,20 +153,20 @@ function BlockedPeopleCard() {
         <p className="text-sm text-fg-muted">{t("settings.privacy.blocked.loadFailed")}</p>
       ) : people.length === 0 ? (
         <div className="flex items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg-subtle">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-fg/6 text-fg-subtle">
             <Ban className="size-5" aria-hidden="true" />
           </span>
           <p className="text-sm text-fg-muted">{t("settings.privacy.blocked.empty")}</p>
         </div>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line/80">
           {people.map((person) => {
             const firstName = person.name.split(" ")[0];
             return (
               <li key={person.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <Avatar name={person.name} src={person.avatar} />
                 <div className="min-w-0 flex-1">
-                  <p dir="auto" className="truncate text-sm font-medium text-fg">
+                  <p dir="auto" className="truncate text-sm font-semibold text-fg">
                     {person.name}
                   </p>
                   {person.status_text && (

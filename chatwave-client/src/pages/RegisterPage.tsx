@@ -12,7 +12,7 @@ import { useAuthStore } from "../stores/authStore";
 import { getErrorMessage, getFieldErrors, getRetryAfter, getStatus } from "../lib/errors";
 import { guessCountry } from "../lib/phoneCountry";
 import { cn } from "../lib/utils";
-import { AuthHeading, AuthLayout } from "../components/auth/AuthLayout";
+import { AuthHeading, AuthIcon, AuthLayout } from "../components/auth/AuthLayout";
 import { MethodSwitch } from "../components/auth/MethodSwitch";
 import { PasswordStrength } from "../components/auth/PasswordStrength";
 import { VerificationCodeForm } from "../components/auth/VerificationCodeForm";
@@ -290,7 +290,7 @@ function DetailsStep({
         </Button>
       </form>
 
-      <p className="mt-7 border-t border-line pt-6 text-center text-sm text-fg-muted">
+      <p className="mt-7 border-t border-line/80 pt-6 text-center text-sm text-fg-muted">
         {t("auth.register.haveAccount")} <TextLink to="/login">{t("auth.register.signIn")}</TextLink>
       </p>
     </>
@@ -358,7 +358,7 @@ function VerifyPhoneStep({
       <button
         type="button"
         onClick={onBack}
-        className={cn(textLinkStyles, "mb-6 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg")}
+        className={cn(textLinkStyles, "mb-6 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg hover:no-underline")}
       >
         <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("auth.register.verify.changeNumber")}
@@ -374,9 +374,9 @@ function VerifyPhoneStep({
           />
         }
       >
-        <span className="mb-5 grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary-soft-fg">
+        <AuthIcon>
           <MessageSquareText className="size-6" aria-hidden="true" />
-        </span>
+        </AuthIcon>
       </AuthHeading>
 
       {detailsError && (

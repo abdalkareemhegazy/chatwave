@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ChartTooltip } from "./ChartTooltip";
 import { formatCount, formatDay, labelIndexes, niceTicks, stepThrough, useElementWidth, useIsRtl } from "./chartUtils";
@@ -9,7 +9,7 @@ export interface DayValue {
 }
 
 /**
- * One series over time: a 2px line over a 10% wash, the last value labelled at its end.
+ * One series over time: a 2px line over a soft wash, the last value labelled at its end.
  * A crosshair snaps to the nearest day on hover; arrow keys do the same from the keyboard.
  * In Arabic the chart is mirrored (time runs right to left, the axis sits on the right).
  */
@@ -30,6 +30,7 @@ export function AreaChart({
   const rtl = useIsRtl();
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
+  const washId = `wash-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   const ticks = niceTicks(Math.max(0, ...points.map((point) => point.value)));
   const top = ticks[ticks.length - 1];
@@ -96,7 +97,13 @@ export function AreaChart({
             </text>
           ))}
 
-          <path d={area} className="fill-viz-1/10" />
+          <defs>
+            <linearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style={{ stopColor: "var(--viz-1)", stopOpacity: 0.26 }} />
+              <stop offset="1" style={{ stopColor: "var(--viz-1)", stopOpacity: 0.02 }} />
+            </linearGradient>
+          </defs>
+          <path d={area} fill={`url(#${washId})`} />
           <path d={line} fill="none" className="stroke-viz-1" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
 
           {active !== null && (
