@@ -55,8 +55,11 @@ class Message extends Model
         return $this->hasMany(MessageMedia::class);
     }
 
+    /**
+     * Oldest first, so the emoji under a message keep their order as people add to them.
+     */
     public function reactions()
     {
-        return $this->hasMany(MessageReaction::class);
+        return $this->hasMany(MessageReaction::class)->orderBy('id');
     }
 }

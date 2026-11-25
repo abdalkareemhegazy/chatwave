@@ -6,6 +6,7 @@ use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Gate;
 
 class MessagePolicy
 {
@@ -21,6 +22,20 @@ class MessagePolicy
         return $this->isActiveAuthor($user, $message) && $message->type !== 'system'
             ? Response::allow()
             : Response::deny(__('You can only delete your own messages.'));
+    }
+
+    /**
+     * Reacting follows the same rules as sending: you're in the conversation, and in a
+     * private one neither person has blocked the other. Notices from the system can't be
+     * reacted to.
+     */
+    public function react(User $user, Message $message): Response
+    {
+        if ($message->type === 'system') {
+            return Response::deny(__("You can't react to this message."));
+        }
+
+        return Gate::forUser($user)->inspect('send', $message->conversation);
     }
 
     /**

@@ -4,6 +4,7 @@ export interface Message {
   id: number;
   conversation_id: number;
   sender: PublicUser;
+  /** "audio" is a voice message: no body, one recording in `media`. */
   type: "text" | "image" | "file" | "audio" | "system";
   body: string | null;
   reply_to?: ReplyTo | null;
@@ -26,8 +27,10 @@ export interface Receipts {
   read_up_to: number | null;
 }
 
+/** The message a reply quotes. Voice messages have no body to quote. */
 export interface ReplyTo {
   id: number;
+  type?: Message["type"];
   body: string | null;
   sender: PublicUser;
 }
@@ -37,10 +40,14 @@ export interface MessageMedia {
   file_name: string;
   file_size: number;
   mime_type: string;
+  /** Private: download it with the API client (it needs your sign-in), not as a link. */
   url: string;
-  thumbnail_url: string | null;
+  duration_ms: number | null;
+  /** Loudness over time, 0 to 100, for drawing a waveform before the audio is downloaded. */
+  waveform: number[] | null;
 }
 
+/** Everyone who chose one emoji. Each person has at most one reaction per message. */
 export interface MessageReaction {
   emoji: string;
   count: number;

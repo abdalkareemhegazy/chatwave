@@ -5,9 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * A file attached to a message. Today that means the recording of a voice message, kept
+ * on the private disk and served only to the conversation's participants.
+ */
 class MessageMedia extends Model
 {
     use HasFactory;
+
+    /** The disk recordings live on (not the public one). */
+    public const DISK = 'local';
 
     protected $fillable = [
         'message_id',
@@ -15,11 +22,15 @@ class MessageMedia extends Model
         'file_name',
         'file_size',
         'mime_type',
+        'duration_ms',
+        'waveform',
         'thumbnail_path',
     ];
 
     protected $casts = [
         'file_size' => 'integer',
+        'duration_ms' => 'integer',
+        'waveform' => 'array',
     ];
 
     public function message()
@@ -27,15 +38,11 @@ class MessageMedia extends Model
         return $this->belongsTo(Message::class);
     }
 
+    /**
+     * Where a participant's app downloads the file (needs their sign-in token).
+     */
     public function getUrlAttribute(): string
     {
-        return asset('storage/'.$this->file_path);
-    }
-
-    public function getThumbnailUrlAttribute(): ?string
-    {
-        return $this->thumbnail_path
-            ? asset('storage/'.$this->thumbnail_path)
-            : null;
+        return route('media.show', ['media' => $this->getKey()]);
     }
 }

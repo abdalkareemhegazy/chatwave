@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { Link } from "react-router-dom";
+import type { TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
 import { Ban, History, KeyRound, LogOut, RotateCcw, ShieldCheck, ShieldOff, type LucideIcon } from "lucide-react";
 import { formatLocale } from "../../i18n";
@@ -28,7 +29,7 @@ interface Described {
 
 const list = (items: string[]) => new Intl.ListFormat(formatLocale(), { type: "conjunction" }).format(items);
 
-function describe(entry: AdminActionEntry, t: ReturnType<typeof useTranslation>["t"]): Described {
+function describe(entry: AdminActionEntry, t: TFunction): Described {
   const { details } = entry;
   switch (entry.action) {
     case "user.suspended":

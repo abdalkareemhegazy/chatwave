@@ -1,15 +1,18 @@
 import { useState, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import toast from "react-hot-toast";
-import { CircleAlert, Copy, MoreHorizontal, Pencil, Reply, RotateCcw, Trash2 } from "lucide-react";
+import { CircleAlert, Copy, Mic, MoreHorizontal, Pencil, Reply, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { cn, formatTime } from "../../lib/utils";
+import { formatLocale } from "../../i18n";
+import { cn, formatNumber, formatTime } from "../../lib/utils";
 import type { PendingMessage } from "../../stores/outboxStore";
-import type { Message, MessageStatus, ReplyTo } from "../../types/message";
+import type { Message, MessageReaction, MessageStatus, ReplyTo } from "../../types/message";
 import { IconButton } from "../ui/IconButton";
 import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menuStyles";
 import { MessageStatusIcon } from "./MessageStatusIcon";
 import { MessageText } from "./MessageText";
+import { ReactionPicker } from "./ReactionPicker";
+import { VoiceMessage } from "./VoiceMessage";
 
 interface Position {
   mine: boolean;
@@ -24,9 +27,13 @@ interface MessageBubbleProps extends Position {
   status: MessageStatus | null;
   meId?: number;
   showSender: boolean;
+  /** False when messages can't be sent here (a block): no replying or reacting either. */
+  canInteract: boolean;
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
+  /** Your reaction: an emoji, or null to take it back. */
+  onReact: (message: Message, emoji: string | null) => void;
   onQuoteClick: (messageId: number) => void;
 }
 
@@ -40,14 +47,20 @@ export function MessageBubble({
   first,
   last,
   showSender,
+  canInteract,
   onReply,
   onEdit,
   onDelete,
+  onReact,
   onQuoteClick,
 }: MessageBubbleProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const canEdit = mine && message.type === "text";
+  const voice = message.type === "audio" ? (message.media?.[0] ?? null) : null;
+  const reactions = message.reactions ?? [];
+  const myReaction = reactions.find((reaction) => reaction.users.some((user) => user.id === meId))?.emoji ?? null;
 
   const copy = async () => {
     try {
@@ -58,31 +71,53 @@ export function MessageBubble({
     }
   };
 
-  // Reply and "more": a small pill beside the bubble, shown on hover, focus or tap.
+  const meta = (
+    <>
+      {message.is_edited && <span>{t("chat.bubble.edited")} · </span>}
+      <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
+      {status && <MessageStatusIcon status={status} onBubble className="ms-1 align-[-0.2em]" />}
+    </>
+  );
+
+  // React, reply and "more": a small pill beside the bubble, shown on hover, focus or tap.
   const actions = (
     <div
       className={cn(
         "flex shrink-0 scale-90 items-center self-center rounded-full bg-surface/85 p-0.5 opacity-0 shadow-soft ring-1 ring-line backdrop-blur-md transition-[opacity,transform] duration-200",
         "group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100",
-        menuOpen && "scale-100 opacity-100",
+        (menuOpen || pickerOpen) && "scale-100 opacity-100",
         mine && "flex-row-reverse",
       )}
     >
-      <IconButton icon={Reply} label={t("chat.bubble.reply")} size="sm" className="rtl:[&_svg]:-scale-x-100" onClick={() => onReply(message)} />
+      {canInteract && (
+        <>
+          <ReactionPicker
+            current={myReaction}
+            onPick={(emoji) => onReact(message, emoji)}
+            onOpenChange={setPickerOpen}
+            align={mine ? "end" : "start"}
+          />
+          <IconButton icon={Reply} label={t("chat.bubble.reply")} size="sm" className="rtl:[&_svg]:-scale-x-100" onClick={() => onReply(message)} />
+        </>
+      )}
       <DropdownMenu.Root onOpenChange={setMenuOpen}>
         <DropdownMenu.Trigger asChild>
           <IconButton icon={MoreHorizontal} label={t("chat.bubble.more")} size="sm" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content side="top" align={mine ? "end" : "start"} sideOffset={6} className={menuContent}>
-            <DropdownMenu.Item className={menuItem} onSelect={() => onReply(message)}>
-              <Reply aria-hidden="true" className="rtl:-scale-x-100" />
-              {t("chat.bubble.reply")}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item className={menuItem} onSelect={() => void copy()}>
-              <Copy aria-hidden="true" />
-              {t("chat.bubble.copy")}
-            </DropdownMenu.Item>
+            {canInteract && (
+              <DropdownMenu.Item className={menuItem} onSelect={() => onReply(message)}>
+                <Reply aria-hidden="true" className="rtl:-scale-x-100" />
+                {t("chat.bubble.reply")}
+              </DropdownMenu.Item>
+            )}
+            {message.body && (
+              <DropdownMenu.Item className={menuItem} onSelect={() => void copy()}>
+                <Copy aria-hidden="true" />
+                {t("chat.bubble.copy")}
+              </DropdownMenu.Item>
+            )}
             {canEdit && (
               <DropdownMenu.Item className={menuItem} onSelect={() => onEdit(message)}>
                 <Pencil aria-hidden="true" />
@@ -91,7 +126,7 @@ export function MessageBubble({
             )}
             {mine && (
               <>
-                <DropdownMenu.Separator className={menuSeparator} />
+                {(canInteract || message.body) && <DropdownMenu.Separator className={menuSeparator} />}
                 <DropdownMenu.Item className={cn(menuItem, menuItemDanger)} onSelect={() => onDelete(message)}>
                   <Trash2 aria-hidden="true" />
                   {t("chat.bubble.delete")}
@@ -103,6 +138,9 @@ export function MessageBubble({
       </DropdownMenu.Root>
     </div>
   );
+
+  // A received voice message from someone else, with a block in place, has nothing to offer.
+  const hasActions = canInteract || mine || Boolean(message.body);
 
   return (
     // tabIndex lets a tap on touch screens reveal the actions (via focus-within).
@@ -129,29 +167,63 @@ export function MessageBubble({
           reply={message.reply_to ?? null}
           meId={meId}
           onQuoteClick={onQuoteClick}
-          meta={
-            <>
-              {message.is_edited && <span>{t("chat.bubble.edited")} · </span>}
-              <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
-              {status && <MessageStatusIcon status={status} onBubble className="ms-1 align-[-0.2em]" />}
-            </>
-          }
+          meta={meta}
+          voice={message.type === "audio" ? <VoiceMessage media={voice} messageId={message.id} mine={mine} meta={meta} /> : undefined}
         />
-        {message.reactions && message.reactions.length > 0 && (
-          <div className={cn("-mt-1.5 flex flex-wrap gap-1 px-2", mine && "justify-end")}>
-            {message.reactions.map((reaction) => (
-              <span
-                key={reaction.emoji}
-                title={reaction.users.map((u) => u.name).join(", ")}
-                className="rounded-full bg-surface px-2 py-0.5 text-xs shadow-soft ring-1 ring-line"
-              >
-                {reaction.emoji} {reaction.count > 1 && <span className="font-semibold text-fg-muted">{reaction.count}</span>}
-              </span>
-            ))}
-          </div>
+        {reactions.length > 0 && (
+          <Reactions reactions={reactions} meId={meId} mine={mine} disabled={!canInteract} onToggle={(emoji) => onReact(message, emoji)} />
         )}
       </div>
-      {actions}
+      {hasActions && actions}
+    </div>
+  );
+}
+
+/**
+ * The emoji under a message, each with how many people chose it. Yours is highlighted;
+ * selecting one reacts with it too (or takes yours back).
+ */
+function Reactions({
+  reactions,
+  meId,
+  mine,
+  disabled,
+  onToggle,
+}: {
+  reactions: MessageReaction[];
+  meId?: number;
+  mine: boolean;
+  disabled: boolean;
+  onToggle: (emoji: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const names = new Intl.ListFormat(formatLocale(), { type: "conjunction" });
+
+  return (
+    <div className={cn("relative z-[1] -mt-1.5 flex flex-wrap gap-1 px-2", mine && "justify-end")}>
+      {reactions.map((reaction) => {
+        const reacted = reaction.users.some((user) => user.id === meId);
+        const who = names.format(reaction.users.map((user) => (user.id === meId ? t("chat.bubble.you") : user.name)));
+        return (
+          <button
+            key={reaction.emoji}
+            type="button"
+            disabled={disabled}
+            aria-pressed={reacted}
+            aria-label={t("chat.reactions.by", { emoji: reaction.emoji, names: who })}
+            title={who}
+            onClick={() => onToggle(reacted ? null : reaction.emoji)}
+            className={cn(
+              "inline-flex h-7 animate-pop items-center gap-1 rounded-full px-2 text-[0.9375rem] leading-none shadow-soft ring-1 outline-none transition-[background-color,box-shadow,transform] duration-150",
+              "focus-visible:ring-2 focus-visible:ring-ring enabled:hover:-translate-y-px enabled:active:scale-95 disabled:cursor-default",
+              reacted ? "bg-primary-soft text-primary-soft-fg ring-primary/45" : "bg-surface text-fg-muted ring-line enabled:hover:ring-line-strong",
+            )}
+          >
+            <span aria-hidden="true">{reaction.emoji}</span>
+            {reaction.count > 1 && <span className="text-xs font-bold tabular-nums">{formatNumber(reaction.count)}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -174,6 +246,11 @@ export function PendingBubble({
 }) {
   const { t } = useTranslation();
   const failed = pending.status === "failed";
+  const meta = failed ? (
+    <CircleAlert className="inline size-3.5 align-[-0.2em]" aria-label={t("status.failed")} />
+  ) : (
+    <MessageStatusIcon status="sending" onBubble className="align-[-0.2em]" />
+  );
 
   return (
     <div className={cn("flex flex-col items-end", first ? "mt-3.5" : "mt-[3px]")}>
@@ -187,13 +264,8 @@ export function PendingBubble({
           reply={pending.replyTo}
           meId={meId}
           onQuoteClick={onQuoteClick}
-          meta={
-            failed ? (
-              <CircleAlert className="inline size-3.5 align-[-0.2em]" aria-label={t("status.failed")} />
-            ) : (
-              <MessageStatusIcon status="sending" onBubble className="align-[-0.2em]" />
-            )
-          }
+          meta={meta}
+          voice={pending.voice ? <VoiceMessage local={pending.voice} mine meta={meta} /> : undefined}
         />
       </div>
       {failed && (
@@ -225,12 +297,15 @@ function Bubble({
   reply,
   meId,
   meta,
+  voice,
   onQuoteClick,
 }: Position & {
   body: string;
   reply: ReplyTo | null;
   meId?: number;
   meta: ReactNode;
+  /** A voice message's player, in place of text (it shows the time itself). */
+  voice?: ReactNode;
   onQuoteClick: (messageId: number) => void;
 }) {
   const { t } = useTranslation();
@@ -238,6 +313,7 @@ function Bubble({
     <div
       className={cn(
         "min-w-0 rounded-[1.375rem] px-4 py-2.5",
+        voice && "px-3",
         mine ? "bubble-out" : "bg-bubble-in text-bubble-in-fg shadow-soft ring-1 ring-line",
         // Inside a run, the corners on the sender's side tighten; the last one gets a tail.
         mine && !first && "rounded-se-lg",
@@ -260,23 +336,32 @@ function Bubble({
           <span className={cn("block font-bold", mine ? "text-bubble-out-fg" : "text-primary")}>
             {reply.sender.id === meId ? t("chat.bubble.you") : reply.sender.name}
           </span>
-          <span dir="auto" className="line-clamp-2 opacity-85">
-            {reply.body}
-          </span>
+          {reply.type === "audio" ? (
+            <span className="flex items-center gap-1.5 opacity-85">
+              <Mic className="size-3.5 shrink-0" aria-hidden="true" />
+              {t("chat.voice.label")}
+            </span>
+          ) : (
+            <span dir="auto" className="line-clamp-2 opacity-85">
+              {reply.body}
+            </span>
+          )}
         </button>
       )}
-      <p dir="auto" className="text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
-        <MessageText text={body} />
-        <span
-          className={cn(
-            "float-end ms-3 mt-[0.45rem] text-[0.6875rem] leading-none font-medium select-none",
-            mine ? "text-bubble-out-fg/95" : "text-fg-subtle",
-          )}
-        >
-          {/* Isolated so a time inside right-to-left text doesn't read "AM 9:11". */}
-          <span dir="auto">{meta}</span>
-        </span>
-      </p>
+      {voice ?? (
+        <p dir="auto" className="text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
+          <MessageText text={body} />
+          <span
+            className={cn(
+              "float-end ms-3 mt-[0.45rem] text-[0.6875rem] leading-none font-medium select-none",
+              mine ? "text-bubble-out-fg/95" : "text-fg-subtle",
+            )}
+          >
+            {/* Isolated so a time inside right-to-left text doesn't read "AM 9:11". */}
+            <span dir="auto">{meta}</span>
+          </span>
+        </p>
+      )}
     </div>
   );
 }

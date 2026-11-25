@@ -7,4 +7,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  // The speech engine (src/lib/speech) runs in a module worker.
+  worker: {
+    format: 'es',
+  },
 })

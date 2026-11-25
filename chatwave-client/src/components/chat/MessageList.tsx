@@ -27,9 +27,12 @@ interface MessageListProps {
   hasOlder: boolean;
   isLoadingOlder: boolean;
   loadOlder: () => void;
+  /** Whether messages can be sent here (false when there's a block): no replies or reactions. */
+  canInteract: boolean;
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
+  onReact: (message: Message, emoji: string | null) => void;
   onRetry: (pending: PendingMessage) => void;
   onDiscard: (pending: PendingMessage) => void;
 }
@@ -73,9 +76,11 @@ export function MessageList({
   hasOlder,
   isLoadingOlder,
   loadOlder,
+  canInteract,
   onReply,
   onEdit,
   onDelete,
+  onReact,
   onRetry,
   onDiscard,
 }: MessageListProps) {
@@ -177,9 +182,11 @@ export function MessageList({
                       first={first}
                       last={last}
                       showSender={showSender}
+                      canInteract={canInteract}
                       onReply={onReply}
                       onEdit={onEdit}
                       onDelete={onDelete}
+                      onReact={onReact}
                       onQuoteClick={scrollToMessage}
                     />
                   ))}

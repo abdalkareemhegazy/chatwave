@@ -31,6 +31,8 @@ class MessageResource extends JsonResource
             'reply_to' => $this->whenLoaded('replyTo', function () {
                 return [
                     'id' => $this->replyTo->id,
+                    // "audio" quotes have no body; the app shows "Voice message" instead.
+                    'type' => $this->replyTo->type,
                     'body' => $this->replyTo->body,
                     'sender' => new PublicUserResource($this->replyTo->sender),
                 ];

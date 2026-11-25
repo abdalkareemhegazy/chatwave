@@ -1,5 +1,5 @@
 import { AlertDialog } from "radix-ui";
-import { Trash2 } from "lucide-react";
+import { Mic, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Message } from "../../types/message";
 import { Button } from "../ui/Button";
@@ -26,6 +26,13 @@ export function DeleteMessageDialog({ message, deleting, onCancel, onConfirm }: 
           <AlertDialog.Description className={dialogDescription}>
             {t("chat.delete.body")}
           </AlertDialog.Description>
+
+          {message?.type === "audio" && (
+            <p className="mt-4 flex items-center gap-2 rounded-xl border-s-[3px] border-line-strong bg-fg/5 px-3 py-2 text-sm text-fg-muted">
+              <Mic className="size-4 shrink-0" aria-hidden="true" />
+              {t("chat.voice.label")}
+            </p>
+          )}
 
           {message?.body && (
             <p

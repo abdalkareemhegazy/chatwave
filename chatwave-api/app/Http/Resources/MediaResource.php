@@ -14,10 +14,10 @@ class MediaResource extends JsonResource
             'file_name' => $this->file_name,
             'file_size' => $this->file_size,
             'mime_type' => $this->mime_type,
-            'url' => asset('storage/'.$this->file_path),
-            'thumbnail_url' => $this->thumbnail_path
-                ? asset('storage/'.$this->thumbnail_path)
-                : null,
+            // Private: fetched with the viewer's token, never a public link.
+            'url' => $this->url,
+            'duration_ms' => $this->duration_ms,
+            'waveform' => $this->waveform,
         ];
     }
 }

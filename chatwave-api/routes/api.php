@@ -10,9 +10,11 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ReactionController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\EnsureAccountIsActive;
@@ -94,6 +96,18 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
         ->can('update', 'message');
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])
         ->can('delete', 'message');
+
+    // Your emoji reaction to a message (one per person per message)
+    Route::put('/messages/{message}/reaction', [ReactionController::class, 'update'])
+        ->can('react', 'message');
+    Route::delete('/messages/{message}/reaction', [ReactionController::class, 'destroy'])
+        ->can('react', 'message');
+
+    // Voice recordings: private, so the app downloads them with the viewer's token
+    Route::get('/media/{media}', [MediaController::class, 'show'])
+        ->whereNumber('media')
+        ->can('view', 'media')
+        ->name('media.show');
 
     // Admin dashboard. Role-based: each area needs its own permission (App\Enums\Permission).
     Route::prefix('admin')->middleware('can:admin')->group(function () {

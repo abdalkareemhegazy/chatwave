@@ -8,11 +8,15 @@ use App\Http\Requests\Messages\UpdateMessageRequest;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\MessageMedia;
 use App\Services\ConversationService;
 use App\Support\MessageReceipts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * Access is enforced by ConversationPolicy and MessagePolicy on the routes (see routes/api.php).
@@ -45,19 +49,45 @@ class MessageController extends Controller
 
     public function store(StoreMessageRequest $request, Conversation $conversation): JsonResponse
     {
-        $message = DB::transaction(function () use ($request, $conversation) {
-            $message = $conversation->messages()->create([
-                'sender_id' => $request->user()->id,
-                'type' => 'text',
-                'body' => $request->validated('body'),
-                'reply_to_id' => $request->validated('reply_to_id'),
-            ]);
+        /** @var UploadedFile|null $audio */
+        $audio = $request->file('audio');
+        // Recordings go on the private disk: only participants may download them.
+        $path = $audio?->store('voice', MessageMedia::DISK);
 
-            // Keeps the conversation list sorted by latest activity.
-            $conversation->touch();
+        abort_if($audio && ! $path, 500, __('The voice message could not be saved.'));
 
-            return $message;
-        });
+        try {
+            $message = DB::transaction(function () use ($request, $conversation, $audio, $path) {
+                $message = $conversation->messages()->create([
+                    'sender_id' => $request->user()->id,
+                    'type' => $audio ? 'audio' : 'text',
+                    'body' => $audio ? null : $request->validated('body'),
+                    'reply_to_id' => $request->validated('reply_to_id'),
+                ]);
+
+                if ($audio) {
+                    $message->media()->create([
+                        'file_path' => $path,
+                        'file_name' => 'voice-message.'.pathinfo($path, PATHINFO_EXTENSION),
+                        'file_size' => $audio->getSize(),
+                        'mime_type' => self::audioMimeType((string) $audio->getMimeType()),
+                        'duration_ms' => (int) $request->validated('duration_ms'),
+                        'waveform' => array_map('intval', $request->validated('waveform') ?? []),
+                    ]);
+                }
+
+                // Keeps the conversation list sorted by latest activity.
+                $conversation->touch();
+
+                return $message;
+            });
+        } catch (Throwable $e) {
+            if ($path) {
+                Storage::disk(MessageMedia::DISK)->delete($path);
+            }
+
+            throw $e;
+        }
 
         $message->load(Message::RESOURCE_RELATIONS);
         $receipts = MessageReceipts::for($conversation->load('participants'), $request->user());
@@ -84,7 +114,15 @@ class MessageController extends Controller
 
     public function destroy(Message $message): JsonResponse
     {
-        $message->delete();
+        // "Removed for everyone" includes the recording itself, not just the message row.
+        $media = $message->media()->get();
+
+        DB::transaction(function () use ($message) {
+            $message->media()->delete();
+            $message->delete();
+        });
+
+        Storage::disk(MessageMedia::DISK)->delete($media->pluck('file_path')->all());
 
         return response()->json([
             'message' => __('Message deleted successfully.'),
@@ -102,5 +140,20 @@ class MessageController extends Controller
         return response()->json([
             'message' => __('Messages marked as read.'),
         ]);
+    }
+
+    /**
+     * Audio-only WebM, Ogg and MP4 files are detected as their container's generic type;
+     * record them as the audio they are.
+     */
+    private static function audioMimeType(string $detected): string
+    {
+        return match ($detected) {
+            'video/webm' => 'audio/webm',
+            'application/ogg' => 'audio/ogg',
+            'video/mp4', 'audio/x-m4a' => 'audio/mp4',
+            'audio/x-wav' => 'audio/wav',
+            default => $detected,
+        };
     }
 }

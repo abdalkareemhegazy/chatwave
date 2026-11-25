@@ -1,7 +1,11 @@
 import { useLayoutEffect, type KeyboardEvent, type RefObject } from "react";
-import { Check, Pencil, Reply, SendHorizontal, X } from "lucide-react";
+import toast from "react-hot-toast";
+import { Check, Loader2, Mic, Pencil, Reply, SendHorizontal, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { canRecordVoice, useVoiceRecorder, type RecorderProblem } from "../../hooks/useVoiceRecorder";
 import { cn, isTouchDevice } from "../../lib/utils";
+import { formatDuration } from "../../lib/voice/waveform";
+import type { VoiceRecording } from "../../stores/outboxStore";
 import type { Message } from "../../types/message";
 import { IconButton } from "../ui/IconButton";
 
@@ -10,10 +14,25 @@ export const MAX_MESSAGE_LENGTH = 5000;
 /** The box grows with the text up to this height (about eight lines), then scrolls. */
 const MAX_HEIGHT = 216;
 
+/** What to say when recording doesn't work out (see the translations under chat.voice). */
+const problemText = {
+  denied: "chat.voice.problems.denied",
+  "no-microphone": "chat.voice.problems.noMicrophone",
+  unsupported: "chat.voice.problems.unsupported",
+  "too-short": "chat.voice.problems.tooShort",
+  failed: "chat.voice.problems.failed",
+} as const satisfies Record<RecorderProblem, string>;
+
+const roundButton =
+  "grid size-11 shrink-0 place-items-center rounded-full outline-none transition-[box-shadow,transform,filter,background-color,color] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90";
+const actionButton = cn(roundButton, "bg-action text-white shadow-glow hover:shadow-glow-lg hover:brightness-110");
+
 interface ComposerProps {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  /** A finished voice recording, ready to send. */
+  onSendVoice: (recording: VoiceRecording) => void;
   onCancel: () => void;
   /** Arrow Up in an empty box edits your last message. */
   onEditLast: () => void;
@@ -24,11 +43,15 @@ interface ComposerProps {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
-/** The message box: an island floating over the conversation, lit up while you type. */
+/**
+ * The message box: an island floating over the conversation, lit up while you type. With
+ * nothing typed, the send button is a microphone: it records a voice message.
+ */
 export function Composer({
   value,
   onChange,
   onSubmit,
+  onSendVoice,
   onCancel,
   onEditLast,
   replyTo,
@@ -42,6 +65,14 @@ export function Composer({
   const remaining = MAX_MESSAGE_LENGTH - value.length;
   const context = editing ?? replyTo;
 
+  const recorder = useVoiceRecorder({
+    onFinish: onSendVoice,
+    onProblem: (problem) => toast.error(t(problemText[problem]), { id: "voice-problem" }),
+  });
+  const recording = recorder.status === "recording";
+  // With nothing typed (and nothing being edited), offer the microphone instead of Send.
+  const offerVoice = !editing && value.trim().length === 0 && canRecordVoice();
+
   // Grow with the text. scrollHeight leaves out any borders, so add them back; without
   // that the box could be a little short and Windows would show a scrollbar when empty.
   useLayoutEffect(() => {
@@ -52,7 +83,7 @@ export function Composer({
     const needed = el.scrollHeight + borders;
     el.style.height = `${Math.min(needed, MAX_HEIGHT)}px`;
     el.style.overflowY = needed > MAX_HEIGHT ? "auto" : "hidden";
-  }, [value, textareaRef]);
+  }, [value, textareaRef, recording]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return; // e.g. picking a character in an IME
@@ -73,7 +104,7 @@ export function Composer({
       <div
         className={cn(
           "rounded-[1.75rem] bg-surface p-1.5 shadow-pop ring-1 ring-line transition-shadow duration-300",
-          remaining < 0 ? "ring-2 ring-danger/70" : "focus-within:ring-2 focus-within:ring-primary/50",
+          remaining < 0 ? "ring-2 ring-danger/70" : recording ? "ring-2 ring-danger/45" : "focus-within:ring-2 focus-within:ring-primary/50",
         )}
       >
         {context && (
@@ -91,9 +122,16 @@ export function Composer({
                     ? t("chat.composer.replyingToSelf")
                     : t("chat.composer.replyingTo", { name: replyTo?.sender.name })}
               </p>
-              <p dir="auto" className="truncate text-sm text-fg-muted">
-                {context.body}
-              </p>
+              {context.type === "audio" ? (
+                <p className="flex items-center gap-1.5 text-sm text-fg-muted">
+                  <Mic className="size-3.5 shrink-0" aria-hidden="true" />
+                  {t("chat.voice.label")}
+                </p>
+              ) : (
+                <p dir="auto" className="truncate text-sm text-fg-muted">
+                  {context.body}
+                </p>
+              )}
             </div>
             <IconButton
               icon={X}
@@ -104,42 +142,95 @@ export function Composer({
           </div>
         )}
 
-        <form
-          className="flex items-end gap-1.5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canSend) onSubmit();
-          }}
-        >
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={placeholder}
-            aria-label={t("chat.composer.label")}
-            dir="auto"
-            className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-3.5 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
-          />
-          <button
-            type="submit"
-            disabled={!canSend}
-            aria-label={editing ? t("chat.composer.save") : t("chat.composer.send")}
-            title={editing ? t("chat.composer.save") : t("chat.composer.sendShort")}
-            className={cn(
-              "bg-action grid size-11 shrink-0 place-items-center rounded-full text-white shadow-glow transition-[box-shadow,transform,filter,background-color,color] duration-200 outline-none",
-              "hover:shadow-glow-lg hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90",
-              "disabled:bg-fg/8 disabled:bg-none disabled:text-fg-subtle disabled:shadow-none",
-            )}
+        {recording ? (
+          // Recording: discard on one side, send on the other, the time and loudness between.
+          <div
+            role="group"
+            aria-label={t("chat.voice.recording")}
+            className="flex animate-fade-in items-center gap-2"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                recorder.cancel();
+              }
+            }}
           >
-            {editing ? (
-              <Check className="size-5" aria-hidden="true" />
-            ) : (
+            <button
+              type="button"
+              onClick={recorder.cancel}
+              aria-label={t("chat.voice.discard")}
+              title={t("chat.voice.discard")}
+              className={cn(roundButton, "text-danger hover:bg-danger-soft")}
+            >
+              <Trash2 className="size-5" aria-hidden="true" />
+            </button>
+            <p className="flex shrink-0 items-center gap-2 text-sm font-bold text-fg tabular-nums" role="timer">
+              <span className="size-2.5 animate-pulse rounded-full bg-danger shadow-[0_0_10px_var(--danger)]" aria-hidden="true" />
+              <span dir="ltr">{formatDuration(recorder.elapsedMs)}</span>
+            </p>
+            <LiveMeter levels={recorder.levels} />
+            <button
+              type="button"
+              autoFocus
+              onClick={recorder.stop}
+              aria-label={t("chat.voice.send")}
+              title={t("chat.voice.send")}
+              className={actionButton}
+            >
               <SendHorizontal className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <form
+            className="flex items-end gap-1.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (canSend) onSubmit();
+            }}
+          >
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={value}
+              onChange={(event) => onChange(event.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholder}
+              aria-label={t("chat.composer.label")}
+              dir="auto"
+              className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-3.5 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
+            />
+            {offerVoice ? (
+              <button
+                type="button"
+                onClick={() => void recorder.start()}
+                disabled={recorder.status === "starting"}
+                aria-label={t("chat.voice.record")}
+                title={t("chat.voice.record")}
+                className={actionButton}
+              >
+                {recorder.status === "starting" ? (
+                  <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Mic className="size-5" aria-hidden="true" />
+                )}
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!canSend}
+                aria-label={editing ? t("chat.composer.save") : t("chat.composer.send")}
+                title={editing ? t("chat.composer.save") : t("chat.composer.sendShort")}
+                className={cn(actionButton, "disabled:bg-fg/8 disabled:bg-none disabled:text-fg-subtle disabled:shadow-none")}
+              >
+                {editing ? (
+                  <Check className="size-5" aria-hidden="true" />
+                ) : (
+                  <SendHorizontal className="size-5 rtl:-scale-x-100" aria-hidden="true" />
+                )}
+              </button>
             )}
-          </button>
-        </form>
+          </form>
+        )}
       </div>
 
       {remaining < 500 && (
@@ -149,6 +240,21 @@ export function Composer({
             : t("chat.composer.charsLeft", { count: remaining })}
         </p>
       )}
+    </div>
+  );
+}
+
+/** How loud the last few moments were: the newest bar is at the end, older ones slide away. */
+function LiveMeter({ levels }: { levels: number[] }) {
+  return (
+    <div dir="ltr" aria-hidden="true" className="flex h-11 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden">
+      {levels.map((level, index) => (
+        <span
+          key={index}
+          className="w-[3px] shrink-0 rounded-full bg-primary transition-[height] duration-100"
+          style={{ height: `${Math.max(10, Math.round(level * 100))}%`, opacity: 0.35 + 0.65 * ((index + 1) / levels.length) }}
+        />
+      ))}
     </div>
   );
 }

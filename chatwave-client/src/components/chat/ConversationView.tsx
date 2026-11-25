@@ -11,13 +11,14 @@ import {
   useEditMessage,
   useMarkAsRead,
   useMessageHistory,
+  useReactToMessage,
   useSendMessage,
 } from "../../hooks/useMessages";
 import { getDraft, setDraft } from "../../lib/drafts";
 import { cn, formatMoment, isTouchDevice } from "../../lib/utils";
 import { useNow } from "../../hooks/useNow";
 import { useAuthStore } from "../../stores/authStore";
-import { useOutboxStore } from "../../stores/outboxStore";
+import { useOutboxStore, type VoiceRecording } from "../../stores/outboxStore";
 import { useUIStore } from "../../stores/uiStore";
 import type { Conversation } from "../../types/conversation";
 import type { Message } from "../../types/message";
@@ -39,9 +40,10 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   const { conversation, notFound } = useConversation(conversationId);
   const history = useMessageHistory(conversationId);
   const pending = useOutboxStore(useShallow((s) => s.pending.filter((p) => p.conversationId === conversationId)));
-  const { send, retry, discard } = useSendMessage(conversationId);
+  const { send, sendVoice, retry, discard } = useSendMessage(conversationId);
   const edit = useEditMessage(conversationId);
   const remove = useDeleteMessage(conversationId);
+  const react = useReactToMessage(conversationId);
 
   const [text, setText] = useState(() => getDraft(conversationId));
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -145,6 +147,13 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
     setDraft(conversationId, "");
   };
 
+  // A voice message can answer a quoted message too; whatever is typed stays as a draft.
+  const submitVoice = (recording: VoiceRecording) => {
+    sendVoice(recording, replyTo ? toReplyTo(replyTo) : null);
+    setReplyTo(null);
+    focusComposer();
+  };
+
   const editLast = () => {
     const last = history.messages.findLast((m) => m.sender.id === meId && m.type === "text");
     if (last) startEdit(last);
@@ -184,9 +193,11 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
           hasOlder={history.hasNextPage}
           isLoadingOlder={history.isFetchingNextPage}
           loadOlder={() => void history.fetchNextPage()}
+          canInteract={conversation?.can_message ?? false}
           onReply={startReply}
           onEdit={startEdit}
           onDelete={setDeleting}
+          onReact={(message, emoji) => react.mutate({ message, emoji })}
           onRetry={retry}
           onDiscard={discard}
         />
@@ -198,6 +209,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
             value={text}
             onChange={updateText}
             onSubmit={submit}
+            onSendVoice={submitVoice}
             onCancel={cancel}
             onEditLast={editLast}
             replyTo={replyTo}

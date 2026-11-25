@@ -335,6 +335,40 @@
       "charsOver_one": "{{count, number}} character over the limit",
       "charsOver_other": "{{count, number}} characters over the limit"
     },
+    "voice": {
+      "label": "Voice message",
+      "record": "Record a voice message",
+      "recording": "Recording a voice message",
+      "discard": "Discard recording",
+      "send": "Send voice message",
+      "play": "Play",
+      "pause": "Pause",
+      "position": "Position in the voice message",
+      "positionValue": "{{current}} of {{total}}",
+      "speed": "Playback speed {{speed}}×. Select to change.",
+      "loadFailed": "We couldn't load this voice message.",
+      "convert": "Convert to text",
+      "converting": "Converting to text…",
+      "gettingReady": "Getting the speech engine ready… {{percent}}%",
+      "convertFailed": "We couldn't convert this message to text.",
+      "noSpeech": "No speech was found in this message.",
+      "showText": "Show text",
+      "hideText": "Hide text",
+      "tryLanguage": "Not right? Try {{language}}",
+      "problems": {
+        "denied": "ChatWave isn't allowed to use the microphone. Allow it in your browser's site settings, then try again.",
+        "noMicrophone": "No microphone was found.",
+        "unsupported": "This browser can't record voice messages.",
+        "tooShort": "That recording was too short to send.",
+        "failed": "Recording stopped unexpectedly. Please try again."
+      }
+    },
+    "reactions": {
+      "add": "React",
+      "choose": "Choose a reaction",
+      "by": "{{emoji}} from {{names}}",
+      "failed": "Your reaction wasn't saved."
+    },
     "newChat": {
       "title": "New chat",
       "description": "Find someone by name, their full email address, or their phone number with the country code.",
@@ -413,6 +447,10 @@
       "appearance": {
         "title": "Appearance",
         "description": "Light or dark theme"
+      },
+      "voice": {
+        "title": "Voice messages",
+        "description": "Converting voice messages to text"
       },
       "devices": {
         "title": "Devices",
@@ -509,6 +547,30 @@
       "light": "Light",
       "dark": "Dark",
       "system": "Match device"
+    },
+    "voice": {
+      "title": "Voice to text",
+      "description": "ChatWave can write out what's said in a voice message, in English or Arabic. Choose how careful it should be; a more careful engine is a larger download and takes longer.",
+      "size": "{{megabytes}} MB",
+      "models": {
+        "fast": {
+          "name": "Fast",
+          "detail": "Quickest, and the smallest download. Good for short, clearly spoken messages."
+        },
+        "balanced": {
+          "name": "Balanced",
+          "detail": "Copes better with accents, background noise and Arabic."
+        },
+        "accurate": {
+          "name": "Most accurate",
+          "detail": "The best results, especially in Arabic. Slow on phones and older computers."
+        }
+      },
+      "private": "Voice messages are converted on this device. The recording and its text aren't sent anywhere to do it.",
+      "storageTitle": "Downloaded speech engines",
+      "storageDescription": "An engine is downloaded the first time you use it and kept on this device. Removing them frees the space; they download again when needed.",
+      "remove": "Remove downloaded engines",
+      "removed": "Speech engines removed from this device"
     },
     "devices": {
       "title": "Signed-in devices",

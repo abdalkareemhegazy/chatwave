@@ -19,7 +19,10 @@ return [
 
     'allowed_origins' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('CORS_ALLOWED_ORIGINS', '*'))
+        explode(',', (string) env(
+            'CORS_ALLOWED_ORIGINS',
+            'http://192.168.1.49:5173,http://localhost:5173'
+        ))
     ))),
 
     'allowed_origins_patterns' => [],

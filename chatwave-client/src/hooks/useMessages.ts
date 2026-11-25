@@ -8,14 +8,24 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { deleteMessage, editMessage, getMessages, markAsRead, sendMessage, type MessagePage } from "../api/messages";
+import {
+  deleteMessage,
+  editMessage,
+  getMessages,
+  markAsRead,
+  sendMessage,
+  sendVoiceMessage,
+  setReaction,
+  type MessagePage,
+} from "../api/messages";
 import i18n from "../i18n";
 import { getErrorMessage } from "../lib/errors";
 import { sameReceipts, statusOf } from "../lib/receipts";
 import { uid } from "../lib/utils";
 import { useAuthStore } from "../stores/authStore";
-import { useOutboxStore, type PendingMessage } from "../stores/outboxStore";
-import type { Message, ReplyTo } from "../types/message";
+import { useOutboxStore, type PendingMessage, type VoiceRecording } from "../stores/outboxStore";
+import type { Message, MessageReaction, ReplyTo } from "../types/message";
+import type { PublicUser } from "../types/user";
 import { bumpConversation, conversationKeys, patchConversation } from "./useConversations";
 import { useDocumentVisible } from "./useDocumentVisible";
 
@@ -123,12 +133,17 @@ function mergeNewestPage(cached: History, newest: MessagePage): History | null {
     merged.length === first.messages.length &&
     merged.every((m, i) => {
       const old = first.messages[i];
-      return m.id === old.id && m.body === old.body && m.edited_at === old.edited_at;
+      return m.id === old.id && m.body === old.body && m.edited_at === old.edited_at && reactionsKey(m) === reactionsKey(old);
     });
 
   return unchanged
     ? cached
     : { ...cached, pages: [{ ...first, messages: merged, receipts: newest.receipts }, ...rest] };
+}
+
+/** Who reacted with what, as one string: equal strings mean nothing changed. */
+function reactionsKey(message: Message): string {
+  return (message.reactions ?? []).map((r) => `${r.emoji}:${r.users.map((u) => u.id).join(",")}`).join("|");
 }
 
 function updateHistory(
@@ -142,7 +157,7 @@ function updateHistory(
 }
 
 export function toReplyTo(message: Message): ReplyTo {
-  return { id: message.id, body: message.body, sender: message.sender };
+  return { id: message.id, type: message.type, body: message.body, sender: message.sender };
 }
 
 /** Sending shows the message immediately; failures stay visible with Retry. */
@@ -150,8 +165,17 @@ export function useSendMessage(conversationId: number) {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: (pending: PendingMessage) =>
-      sendMessage(conversationId, { body: pending.body, reply_to_id: pending.replyTo?.id ?? null }),
+    mutationFn: (pending: PendingMessage) => {
+      const reply_to_id = pending.replyTo?.id ?? null;
+      return pending.voice
+        ? sendVoiceMessage(conversationId, {
+            audio: pending.voice.blob,
+            durationMs: pending.voice.durationMs,
+            waveform: pending.voice.waveform,
+            reply_to_id,
+          })
+        : sendMessage(conversationId, { body: pending.body, reply_to_id });
+    },
     onSuccess: (message, pending) => {
       updateHistory(queryClient, conversationId, (messages, page) =>
         page === 0 && !messages.some((m) => m.id === message.id) ? [message, ...messages] : messages,
@@ -165,19 +189,22 @@ export function useSendMessage(conversationId: number) {
     },
   });
 
+  const queue = (content: Pick<PendingMessage, "body" | "voice">, replyTo: ReplyTo | null) => {
+    const pending: PendingMessage = {
+      clientId: uid(),
+      conversationId,
+      ...content,
+      replyTo,
+      createdAt: new Date().toISOString(),
+      status: "sending",
+    };
+    useOutboxStore.getState().add(pending);
+    mutation.mutate(pending);
+  };
+
   return {
-    send: (body: string, replyTo: ReplyTo | null) => {
-      const pending: PendingMessage = {
-        clientId: uid(),
-        conversationId,
-        body,
-        replyTo,
-        createdAt: new Date().toISOString(),
-        status: "sending",
-      };
-      useOutboxStore.getState().add(pending);
-      mutation.mutate(pending);
-    },
+    send: (body: string, replyTo: ReplyTo | null) => queue({ body }, replyTo),
+    sendVoice: (voice: VoiceRecording, replyTo: ReplyTo | null) => queue({ body: "", voice }, replyTo),
     retry: (pending: PendingMessage) => {
       useOutboxStore.getState().setStatus(pending.clientId, "sending");
       mutation.mutate({ ...pending, status: "sending" });
@@ -213,6 +240,47 @@ export function useDeleteMessage(conversationId: number) {
       void queryClient.invalidateQueries({ queryKey: conversationKeys.all });
     },
     onError: (error) => toast.error(getErrorMessage(error, i18n.t("chat.errors.notDeleted"))),
+  });
+}
+
+/** The reactions after one person chooses an emoji (or takes theirs back, with null). */
+function withReaction(reactions: MessageReaction[], person: PublicUser, emoji: string | null): MessageReaction[] {
+  const others = reactions
+    .map((reaction) => {
+      const users = reaction.users.filter((user) => user.id !== person.id);
+      return { ...reaction, users, count: users.length };
+    })
+    .filter((reaction) => reaction.count > 0);
+
+  if (!emoji) return others;
+  return others.some((reaction) => reaction.emoji === emoji)
+    ? others.map((r) => (r.emoji === emoji ? { ...r, users: [...r.users, person], count: r.count + 1 } : r))
+    : [...others, { emoji, count: 1, users: [person] }];
+}
+
+/**
+ * Your reaction to a message: an emoji, or null to remove it. It shows immediately and is
+ * put back if saving fails.
+ */
+export function useReactToMessage(conversationId: number) {
+  const queryClient = useQueryClient();
+  const setReactions = (id: number, reactions: MessageReaction[] | undefined) =>
+    updateHistory(queryClient, conversationId, (messages) => messages.map((m) => (m.id === id ? { ...m, reactions } : m)));
+
+  return useMutation({
+    mutationFn: ({ message, emoji }: { message: Message; emoji: string | null }) => setReaction(message.id, emoji),
+    onMutate: async ({ message, emoji }) => {
+      // A check for new messages that is already on its way would undo the change.
+      await queryClient.cancelQueries({ queryKey: messageKeys.poll(conversationId) });
+      const me = useAuthStore.getState().user;
+      if (me) setReactions(message.id, withReaction(message.reactions ?? [], me, emoji));
+      return { previous: message.reactions };
+    },
+    onSuccess: (updated) => setReactions(updated.id, updated.reactions),
+    onError: (error, { message }, context) => {
+      setReactions(message.id, context?.previous);
+      toast.error(getErrorMessage(error, i18n.t("chat.reactions.failed")));
+    },
   });
 }
 

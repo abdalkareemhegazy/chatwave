@@ -61,11 +61,11 @@ class DemoSeeder extends Seeder
             $person->forceFill($presence)->save();
         }
 
-        // [sender, body, minutes ago, reply to (index in this thread)?, edited?]
+        // [sender, body, minutes ago, reply to (index in this thread)?, edited?, reactions?]
         $this->thread($conversations, $me, $maya, [
             [$maya, 'Morning! Did the new onboarding build go out?', 190],
-            [$me, 'Shipped at 9:02. Release notes are in the channel.', 186],
-            [$maya, 'Amazing. The welcome screen feels so much calmer now', 184],
+            [$me, 'Shipped at 9:02. Release notes are in the channel.', 186, null, false, [[$maya, '🎉']]],
+            [$maya, 'Amazing. The welcome screen feels so much calmer now', 184, null, false, [[$me, '❤️']]],
             [$me, 'Agreed. Want to review the empty states together later?', 120],
             [$maya, 'Yes! 3pm works for me', 34, 3],
             [$maya, "I'll bring the latest mockups", 33],
@@ -91,7 +91,7 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * @param  array<int, array{0: User, 1: string, 2: int, 3?: int|null, 4?: bool}>  $lines
+     * @param  array<int, array{0: User, 1: string, 2: int, 3?: int|null, 4?: bool, 5?: list<array{0: User, 1: string}>}>  $lines
      */
     private function thread(ConversationService $conversations, User $me, User $other, array $lines, int $unread = 0): void
     {
@@ -119,6 +119,10 @@ class DemoSeeder extends Seeder
             $message->created_at = $at;
             $message->updated_at = $at;
             $message->save();
+
+            foreach ($line[5] ?? [] as [$reactor, $emoji]) {
+                $message->reactions()->create(['user_id' => $reactor->id, 'emoji' => $emoji]);
+            }
 
             $created[$i] = $message;
         }
