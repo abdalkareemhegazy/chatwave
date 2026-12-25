@@ -35,6 +35,9 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | POST, DELETE | `/conversations/{id}/group/avatar` | Its photo (`avatar`) |
 | PATCH | `/conversations/{id}/group/settings` | `only_admins_send`, `only_admins_edit` (admins) |
 | POST, DELETE | `/conversations/{id}/group/invite` | A new invite link, or none (admins, `groups.invite`) |
+| GET, POST | `/conversations/{id}/scheduled` | Your messages to send later here; add one with `body` and `send_at` (`messages.schedule`) |
+| PATCH, DELETE | `/scheduled/{id}` | Change its `body` or `send_at`, or cancel it |
+| POST | `/scheduled/{id}/send` | Send it now |
 | POST | `/conversations/{id}/polls` | A poll: `question`, 2 to 10 `options`, `multiple`, `anonymous` (`polls.create`) |
 | PUT | `/messages/{id}/vote` | Your answer: `option_ids`, or an empty list to take it back |
 | POST | `/messages/{id}/close-poll` | End the voting (whoever made it) |

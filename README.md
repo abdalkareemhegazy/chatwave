@@ -35,6 +35,7 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   the chat can open them.
 - Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
+- Scheduled messages: write now, send later; edit, send at once or cancel until then
 - Polls: one or several answers, open or anonymous votes, results that move as people vote
 - Voice and video calls in private chats: ringing on every open tab, screen sharing, live
   captions written on your own device, a small window to keep chatting, and missed calls in
@@ -127,6 +128,7 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Schedule messages | Having a message sent later |
 | Create polls | Asking a question with answers to vote on (everyone can vote) |
 | Voice calls, Video calls, Share the screen | Starting calls (everyone can answer), the camera, and showing their screen |
 | Create groups | Starting group chats |
@@ -257,6 +259,9 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
 - Serve the client with `Cross-Origin-Opener-Policy: same-origin` and
   `Cross-Origin-Embedder-Policy: credentialless`. Voice to text works without them, but on
   one processor core, so more slowly.
+- Scheduled messages go out on the minute with the scheduler running (`php artisan
+  schedule:work` on your own computer; `composer dev` starts it). Without it they go out when
+  someone in the chat next has the app open.
 - Run the scheduler every minute (`* * * * * php artisan schedule:run`). It prunes expired
   tokens and reset codes.
 

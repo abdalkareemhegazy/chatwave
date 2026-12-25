@@ -1154,6 +1154,10 @@
           "mention": {
             "label": "Mention people",
             "description": "Name people with @ in groups, so it stands out for them."
+          },
+          "schedule": {
+            "label": "Schedule messages",
+            "description": "Write a message now and have it sent later."
           }
         },
         "receipts": {
@@ -1336,5 +1340,28 @@
     "close": "Close voting",
     "failed": "That didn't work. Try again.",
     "notAllowed": "Your role doesn't allow creating polls."
+  },
+  "scheduled": {
+    "title": "Scheduled messages",
+    "new": "Schedule a message",
+    "edit": "Edit",
+    "save": "Schedule",
+    "sendNow": "Send now",
+    "cancel": "Delete",
+    "empty": "Nothing scheduled.",
+    "notSent": "Couldn't be sent",
+    "when": "Send at",
+    "past": "Choose a time that hasn't passed",
+    "inAnHour": "In an hour",
+    "tonight": "Tonight",
+    "tomorrow": "Tomorrow morning",
+    "nextWeek": "In a week",
+    "todayAt": "Today at {{time}}",
+    "tomorrowAt": "Tomorrow at {{time}}",
+    "dayAt": "{{day}} at {{time}}",
+    "waiting_one": "{{count}} scheduled message",
+    "waiting_other": "{{count}} scheduled messages",
+    "failed": "That didn't work. Try again.",
+    "notAllowed": "Your role doesn't allow scheduling messages."
   }
 }

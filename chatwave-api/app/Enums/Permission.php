@@ -36,6 +36,9 @@ enum Permission: string
     /** Name people with @ in groups, so they're told. */
     case MentionPeople = 'messages.mention';
 
+    /** Write a message now and have it sent later. */
+    case ScheduleMessages = 'messages.schedule';
+
     case CreatePolls = 'polls.create';
 
     case CreateGroups = 'groups.create';

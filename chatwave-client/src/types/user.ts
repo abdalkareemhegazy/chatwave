@@ -21,6 +21,7 @@ export type Permission =
   | "messages.mention"
   | "groups.create"
   | "groups.invite"
+  | "messages.schedule"
   | "polls.create"
   | "calls.voice"
   | "calls.video"

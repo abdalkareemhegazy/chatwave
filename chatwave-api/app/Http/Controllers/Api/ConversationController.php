@@ -9,6 +9,7 @@ use App\Models\Conversation;
 use App\Models\User;
 use App\Services\ConversationService;
 use App\Services\GroupService;
+use App\Services\ScheduledMessages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,8 +20,10 @@ class ConversationController extends Controller
 {
     public function __construct(protected ConversationService $conversationService) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, ScheduledMessages $scheduled): JsonResponse
     {
+        $scheduled->sendDue($request->user());
+
         // The app polls this list while it's open: whatever it lists has been delivered.
         $this->conversationService->markDelivered($request->user());
 

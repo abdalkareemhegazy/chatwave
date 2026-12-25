@@ -110,6 +110,17 @@ export function formatMoment(date: string, now: number = Date.now(), kind: Momen
   return i18n.t(`time.${kind}.date`, { date: formatted });
 }
 
+/** When a message will be sent: "Today at 8:00 PM", "Friday, Oct 31 at 9:00 AM". */
+export function formatSchedule(date: string): string {
+  const d = dayjs(date);
+  const today = dayjs();
+  const time = formatTime(date);
+  if (d.isSame(today, "day")) return i18n.t("scheduled.todayAt", { time });
+  if (d.isSame(today.add(1, "day"), "day")) return i18n.t("scheduled.tomorrowAt", { time });
+  const day = `${formatters().longWeekday.format(d.toDate())}, ${formatShortDate(date)}`;
+  return i18n.t("scheduled.dayAt", { day: formatLocale().startsWith("ar") ? day.replace(", ", "، ") : day, time });
+}
+
 /** "Oct 31" this year, "Oct 31, 2025" otherwise. */
 export function formatShortDate(date: string): string {
   const d = dayjs(date);

@@ -51,6 +51,8 @@ interface ComposerProps {
   /** Photos, videos and files waiting to be sent. */
   attachments: ReturnType<typeof useAttachments>;
   onCreatePoll: () => void;
+  /** Send what's typed later. */
+  onSchedule: () => void;
   onCancel: () => void;
   /** Arrow Up in an empty box edits your last message. */
   onEditLast: () => void;
@@ -75,6 +77,7 @@ export function Composer({
   onSendVoice,
   attachments,
   onCreatePoll,
+  onSchedule,
   onCancel,
   onEditLast,
   replyTo,
@@ -152,7 +155,7 @@ export function Composer({
 
   const mediaInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const pick = (what: AttachChoice) => (what === "poll" ? onCreatePoll() : (what === "media" ? mediaInput : fileInput).current?.click());
+  const pick = (what: AttachChoice) => (what === "poll" ? onCreatePoll() : what === "schedule" ? onSchedule() : (what === "media" ? mediaInput : fileInput).current?.click());
   const picked = (input: HTMLInputElement, asFile: boolean) => {
     void attachments.add([...(input.files ?? [])], asFile);
     input.value = ""; // so the same file can be chosen again

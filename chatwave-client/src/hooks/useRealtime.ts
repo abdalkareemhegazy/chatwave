@@ -15,6 +15,7 @@ interface Signals {
   conversation: { conversation_id: number };
   presence: { user_id: number };
   call: { call_id: number };
+  scheduled: { conversation_id: number };
   activity: { conversation_id: number; user_id: number; name: string; activity: Activity };
 }
 
@@ -82,6 +83,7 @@ function createHandlers(queryClient: QueryClient) {
     },
     presence: () => refreshList(),
     call: () => void checkCalls(),
+    scheduled: (signal: Signals["scheduled"]) => void queryClient.invalidateQueries({ queryKey: ["scheduled", signal.conversation_id] }),
     activity: (signal: Signals["activity"]) =>
       useRealtimeStore.getState().setActivity(signal.conversation_id, { userId: signal.user_id, name: signal.name }, signal.activity),
   } satisfies { [K in keyof Signals]: (signal: Signals[K]) => void };

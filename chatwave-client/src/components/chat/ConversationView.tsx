@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowLeft, Ban, FileUp, Info, Megaphone, MessageCircleOff, PanelLeftOpen, Phone, Video, X } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, FileUp, Info, Megaphone, MessageCircleOff, PanelLeftOpen, Phone, Video, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAttachments } from "../../hooks/useAttachments";
 import { useBlockActions } from "../../hooks/useBlocks";
@@ -18,6 +18,7 @@ import {
 } from "../../hooks/useMessages";
 import { useCall } from "../../hooks/useCall";
 import { useMembers } from "../../hooks/useGroup";
+import { useScheduled } from "../../hooks/useScheduled";
 import { useMessageActions } from "../../hooks/useMessageActions";
 import { isEditable } from "../../lib/messages";
 import { getDraft, setDraft } from "../../lib/drafts";
@@ -46,6 +47,7 @@ import { PinnedBar } from "./PinnedBar";
 import { MediaViewer } from "./media/MediaViewer";
 import { MessageList } from "./MessageList";
 import { PollDialog } from "./PollDialog";
+import { ScheduleDialog, type Scheduling } from "./ScheduleDialog";
 
 export function ConversationView({ conversationId, infoOpen }: { conversationId: number; infoOpen: boolean }) {
   const { t } = useTranslation();
@@ -74,6 +76,8 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   const [viewing, setViewing] = useState<{ mediaId: number; messages: Message[] | null } | null>(null);
   const actions = useMessageActions();
   const [forwarding, setForwarding] = useState<Message | null>(null);
+  const { data: scheduled = [] } = useScheduled(conversationId);
+  const [scheduling, setScheduling] = useState<Scheduling | null>(null);
   const [creatingPoll, setCreatingPoll] = useState(false);
   const [infoFor, setInfoFor] = useState<Message | null>(null);
   const act = (action: MessageAction, message: Message) => {
@@ -262,6 +266,19 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
           onDiscard={discard}
         />
 
+        {scheduled.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setScheduling({ view: "list" })}
+            className={cn(
+              "mx-auto mb-2 flex animate-rise items-center gap-2 rounded-full bg-surface px-4 py-1.5 text-[0.8125rem] font-semibold shadow-soft ring-1 ring-line outline-none transition-colors hover:ring-line-strong focus-visible:ring-2 focus-visible:ring-ring",
+              scheduled.some((item) => item.has_failed) ? "text-danger" : "text-fg-muted",
+            )}
+          >
+            <CalendarClock className="size-4" aria-hidden="true" />
+            {t("scheduled.waiting", { count: scheduled.length })}
+          </button>
+        )}
         {conversation && !conversation.can_message ? (
           <BlockedNotice conversation={conversation} />
         ) : (
@@ -272,6 +289,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
             onActivity={sendActivity}
             onSendVoice={submitVoice}
             attachments={attachments}
+            onSchedule={() => setScheduling({ view: "new", body: text })}
             onCreatePoll={() => setCreatingPoll(true)}
             onCancel={cancel}
             onEditLast={editLast}
@@ -301,6 +319,15 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
         }}
       />
 
+      <ScheduleDialog
+        conversationId={conversationId}
+        scheduling={scheduling}
+        onClose={() => setScheduling(null)}
+        onScheduled={() => {
+          setText("");
+          setDraft(conversationId, "");
+        }}
+      />
       <PollDialog conversationId={conversationId} open={creatingPoll} onClose={() => setCreatingPoll(false)} />
       <ForwardDialog message={forwarding} onClose={() => setForwarding(null)} />
       <MessageInfoDialog message={infoFor} onClose={() => setInfoFor(null)} />

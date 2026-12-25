@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\PollController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReactionController;
 use App\Http\Controllers\Api\RealtimeController;
+use App\Http\Controllers\Api\ScheduledMessageController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\TranscriptController;
@@ -157,6 +158,15 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
         ->can('view', 'message');
     Route::get('/messages/{message}/info', [MessageActionController::class, 'info'])
         ->can('view', 'message');
+
+    // Messages to send later
+    Route::get('/conversations/{conversation}/scheduled', [ScheduledMessageController::class, 'index'])
+        ->can('view', 'conversation');
+    Route::post('/conversations/{conversation}/scheduled', [ScheduledMessageController::class, 'store'])
+        ->can('send', 'conversation');
+    Route::patch('/scheduled/{scheduled}', [ScheduledMessageController::class, 'update']);
+    Route::post('/scheduled/{scheduled}/send', [ScheduledMessageController::class, 'sendNow']);
+    Route::delete('/scheduled/{scheduled}', [ScheduledMessageController::class, 'destroy']);
 
     // Polls
     Route::post('/conversations/{conversation}/polls', [PollController::class, 'store'])
