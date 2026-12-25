@@ -11,6 +11,7 @@ import { selectCan, useAuthStore } from "../../stores/authStore";
 import type { VoiceRecording } from "../../stores/outboxStore";
 import type { useAttachments } from "../../hooks/useAttachments";
 import type { Message } from "../../types/message";
+import { EmojiButton } from "./EmojiButton";
 import { AttachMenu } from "./AttachMenu";
 import { AttachmentTray } from "./media/AttachmentTray";
 import { MessageSnippet } from "./MessageSnippet";
@@ -106,6 +107,15 @@ export function Composer({
   const dictating = dictation.status === "listening" || dictation.status === "finishing";
   // With nothing typed (and nothing being edited), offer the microphone instead of Send.
   const offerVoice = !editing && !hasFiles && value.trim().length === 0 && canRecordVoice();
+
+  /** Puts text where the cursor is (or was). */
+  const insert = (text: string) => {
+    const box = textareaRef.current;
+    const start = box?.selectionStart ?? value.length;
+    const end = box?.selectionEnd ?? start;
+    onChange(value.slice(0, start) + text + value.slice(end));
+    requestAnimationFrame(() => box?.setSelectionRange(start + text.length, start + text.length));
+  };
 
   const mediaInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -272,6 +282,12 @@ export function Composer({
               aria-label={t("chat.composer.label")}
               dir="auto"
               className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-2 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
+            />
+            {/* Phones have emoji on their keyboard. */}
+            <EmojiButton
+              className={cn(roundButton, "hidden text-fg-muted hover:bg-fg/7 hover:text-primary sm:grid")}
+              onPick={insert}
+              onClose={() => textareaRef.current?.focus()}
             />
             {canDictate && canRecordVoice() && (
               <button

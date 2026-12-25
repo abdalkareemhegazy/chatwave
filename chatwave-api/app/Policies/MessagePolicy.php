@@ -50,6 +50,18 @@ class MessagePolicy
     }
 
     /**
+     * Pinning shows for everyone, so it follows the rules for sending.
+     */
+    public function pin(User $user, Message $message): Response
+    {
+        if ($message->type === 'system') {
+            return Response::deny(__("You can't pin this message."));
+        }
+
+        return Gate::forUser($user)->inspect('send', $message->conversation);
+    }
+
+    /**
      * The sender, and still a member of the conversation.
      */
     private function isActiveAuthor(User $user, Message $message): bool

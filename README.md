@@ -35,6 +35,10 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   the chat can open them.
 - Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
+- Forward a message to several chats, star it for yourself, pin it for everyone, see who
+  it reached, and delete it for everyone or just for you. React with any emoji.
+- Arrange your own chats: pin, mute, archive, clear or delete (right-click a chat, or hold
+  it on a phone). Others don't notice, and a new message brings a deleted chat back.
 - Real-time with Laravel Reverb: messages, ticks, reactions, edits, "typing…",
   "recording…" and who's online show up at once. Without Reverb, or when it stops, the app
   checks every few seconds instead.
@@ -115,6 +119,10 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Forward messages | Sending a message on to other chats |
+| Star messages | A private list of starred messages |
+| Pin messages | Pinning messages to the top of a chat for everyone |
+| Organize chats | Pinning, muting, archiving and clearing their own chats, and deleting messages just for themselves |
 | Send photos and videos | Photos and videos in chats |
 | Send files | Documents and any other files |
 | Send voice messages | Recording and sending voice messages |

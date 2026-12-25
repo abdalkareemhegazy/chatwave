@@ -7,6 +7,7 @@ use App\Models\MessageMedia;
 use App\Models\Upload;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Turns finished uploads into a message's files. What a file is gets decided here by
@@ -84,6 +85,51 @@ class Attachments
             'duration_ms' => $info['kind'] === 'video' ? $details['duration_ms'] ?? null : null,
             'thumbnail_path' => $thumbnailPath,
         ]);
+    }
+
+    /**
+     * A copy of a message's file for another message, so deleting one leaves the other.
+     *
+     * @param  list<string>  $stored
+     */
+    public function copy(MessageMedia $media, Message $message, array &$stored): MessageMedia
+    {
+        $disk = Storage::disk(MessageMedia::DISK);
+        $duplicate = function (string $path) use ($disk, &$stored): string {
+            $copy = dirname($path).'/'.Str::random(40).'.'.pathinfo($path, PATHINFO_EXTENSION);
+            abort_unless($disk->copy($path, $copy), 500, __('The file could not be saved.'));
+
+            return $stored[] = $copy;
+        };
+
+        $copy = $media->replicate()->forceFill([
+            'message_id' => $message->id,
+            'file_path' => $duplicate($media->file_path),
+            'thumbnail_path' => $media->thumbnail_path ? $duplicate($media->thumbnail_path) : null,
+        ]);
+        $copy->save();
+
+        return $copy;
+    }
+
+    /**
+     * Runs something that stores files, and removes them again if it fails.
+     *
+     * @template T
+     *
+     * @param  callable(list<string>&): T  $work
+     * @return T
+     */
+    public function guard(callable $work): mixed
+    {
+        $stored = [];
+        try {
+            return $work($stored);
+        } catch (Throwable $e) {
+            Storage::disk(MessageMedia::DISK)->delete($stored);
+
+            throw $e;
+        }
     }
 
     /**

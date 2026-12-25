@@ -12,7 +12,7 @@ import type { Conversation } from "../../types/conversation";
 import type { Message, Receipts } from "../../types/message";
 import { Avatar } from "../ui/Avatar";
 import { Skeleton } from "../ui/Skeleton";
-import { MessageBubble, PendingBubble } from "./MessageBubble";
+import { MessageBubble, PendingBubble, type MessageAction } from "./MessageBubble";
 
 /** Messages from the same person this close together are drawn as one run. */
 const RUN_GAP_MINUTES = 5;
@@ -38,6 +38,7 @@ interface MessageListProps {
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
   onReact: (message: Message, emoji: string | null) => void;
+  onAction: (action: MessageAction, message: Message) => void;
   onOpenMedia: (mediaId: number) => void;
   onRetry: (pending: PendingMessage) => void;
   onDiscard: (pending: PendingMessage) => void;
@@ -89,6 +90,7 @@ export function MessageList({
   onEdit,
   onDelete,
   onReact,
+  onAction,
   onOpenMedia,
   onRetry,
   onDiscard,
@@ -218,6 +220,7 @@ export function MessageList({
                       onDelete={onDelete}
                       onReact={onReact}
                       onQuoteClick={(id) => void scrollToMessage(id)}
+                      onAction={onAction}
                       onOpenMedia={onOpenMedia}
                     />
                   ))}

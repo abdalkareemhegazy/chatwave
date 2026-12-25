@@ -411,8 +411,11 @@
       "notDeleted": "The message wasn't deleted."
     },
     "delete": {
-      "title": "Delete this message?",
-      "body": "It will be removed for everyone in the conversation. This can't be undone."
+      "title": "Delete message?",
+      "body": "“For everyone” removes it from the chat for all of you. “Just for me” removes it only from your devices.",
+      "bodyForMe": "It's removed only for you. Others in the chat still see it.",
+      "forEveryone": "Delete for everyone",
+      "forMe": "Delete just for me"
     },
     "menu": {
       "label": "Account and settings",
@@ -499,6 +502,68 @@
       "tabFiles": "Files",
       "noMedia": "Photos and videos you share show up here.",
       "noFiles": "Files you share show up here."
+    },
+    "emoji": {
+      "add": "Add emoji",
+      "all": "All emoji"
+    },
+    "actions": {
+      "forward": "Forward",
+      "star": "Star",
+      "unstar": "Remove star",
+      "starred": "Starred",
+      "unstarred": "Star removed",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "pinned": "Pinned for everyone in this chat",
+      "unpinned": "Unpinned",
+      "failed": "That didn't work. Try again."
+    },
+    "forward": {
+      "title": "Forward to",
+      "label": "Forwarded",
+      "choose": "Choose chats",
+      "send_one": "Send to {{count}} chat",
+      "send_other": "Send to {{count}} chats",
+      "done_one": "Forwarded",
+      "done_other": "Forwarded to {{count}} chats"
+    },
+    "messageInfo": {
+      "title": "Message info",
+      "seen": "Seen by",
+      "delivered": "Delivered to",
+      "sent": "Not delivered yet"
+    },
+    "pins": {
+      "title": "Pinned message",
+      "titleMany": "Pinned message {{index}} of {{total}}"
+    },
+    "starred": {
+      "title": "Starred messages",
+      "empty": "Star a message to find it here later. Only you can see your stars."
+    },
+    "organize": {
+      "menu": "Options for {{name}}",
+      "pin": "Pin to top",
+      "unpin": "Unpin",
+      "pinned": "Pinned",
+      "archive": "Archive",
+      "unarchive": "Take out of archive",
+      "archived": "Archived",
+      "backToChats": "Back to chats",
+      "mute": "Mute",
+      "mute8h": "For 8 hours",
+      "mute1w": "For a week",
+      "muteAlways": "Always",
+      "unmute": "Unmute",
+      "muted": "Muted",
+      "clear": "Clear messages",
+      "clearTitle": "Clear your chat with {{name}}?",
+      "clearBody": "The messages so far disappear for you. Others still have them.",
+      "clearConfirm": "Clear",
+      "delete": "Delete chat",
+      "deleteTitle": "Delete your chat with {{name}}?",
+      "deleteBody": "It leaves your list and its messages disappear for you. Others still have them, and a new message brings the chat back."
     }
   },
   "settings": {
@@ -974,7 +1039,8 @@
         "messaging": "Messaging and privacy",
         "dashboard": "Admin dashboard",
         "voice": "Voice",
-        "files": "Photos and files"
+        "files": "Photos and files",
+        "organizing": "Finding and organizing"
       },
       "permissions": {
         "messages": {
@@ -985,6 +1051,18 @@
           "search": {
             "label": "Search messages",
             "description": "Can find messages in all of their chats, including what was said in voice messages."
+          },
+          "forward": {
+            "label": "Forward messages",
+            "description": "Send a message on to other chats."
+          },
+          "star": {
+            "label": "Star messages",
+            "description": "Keep messages to find them again. Only they see their stars."
+          },
+          "pin": {
+            "label": "Pin messages",
+            "description": "Pin messages to the top of a chat, for everyone in it."
           }
         },
         "receipts": {
@@ -1049,6 +1127,12 @@
           "send": {
             "label": "Send files",
             "description": "Share documents and other files, up to 100 MB each."
+          }
+        },
+        "chats": {
+          "organize": {
+            "label": "Organize chats",
+            "description": "Pin, mute, archive and clear their own chats, and delete messages just for themselves."
           }
         }
       },

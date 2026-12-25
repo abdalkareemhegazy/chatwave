@@ -49,6 +49,10 @@ class MessageResource extends JsonResource
                 })->values();
             }),
             'status' => $this->receipts?->statusOf($this->resource, $request->user()),
+            'is_forwarded' => (bool) $this->is_forwarded,
+            // Only yours: nobody sees what others star.
+            'is_starred' => $this->whenLoaded('stars', fn () => $this->stars->contains('user_id', $request->user()?->id)),
+            'pinned_at' => $this->pinned_at?->toISOString(),
             'is_edited' => $this->is_edited,
             'edited_at' => $this->edited_at?->toISOString(),
             'created_at' => $this->created_at->toISOString(),

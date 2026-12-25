@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Support\MessageReceipts;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 class ConversationResource extends JsonResource
 {
@@ -19,6 +20,9 @@ class ConversationResource extends JsonResource
                 ->where('id', '!=', $authUser->id)
                 ->first();
         }
+
+        $mine = $this->participants->firstWhere('id', $authUser->id)?->pivot;
+        $time = fn (?string $value) => $value ? Carbon::parse($value)->toISOString() : null;
 
         // In a private chat: whether either person blocked the other.
         $iBlocked = $otherParticipant !== null && $authUser->hasBlocked($otherParticipant);
@@ -44,6 +48,10 @@ class ConversationResource extends JsonResource
             'last_message' => $this->latestMessage
                 ? (new MessageResource($this->latestMessage))->withReceipts(MessageReceipts::for($this->resource, $authUser))
                 : null,
+            // How this person arranged the chat for themselves.
+            'pinned_at' => $time($mine?->pinned_at),
+            'archived_at' => $time($mine?->archived_at),
+            'muted_until' => $time($mine?->muted_until),
             'unread_count' => (int) ($this->unread_count ?? 0),
             'participant' => $otherParticipant
                 ? new PublicUserResource($otherParticipant)

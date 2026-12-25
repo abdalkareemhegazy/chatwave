@@ -43,6 +43,15 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | PUT | `/messages/{id}` | Edit your message: `body` |
 | DELETE | `/messages/{id}` | Delete your message |
 | GET | `/messages/{id}` | One message |
+| POST | `/messages/{id}/forward` | Send it on to `conversation_ids` (up to 10). Files are copied (`messages.forward`) |
+| PUT, DELETE | `/messages/{id}/star` | Star it for yourself (`messages.star`) |
+| GET | `/starred` | Your starred messages |
+| PUT, DELETE | `/messages/{id}/pin` | Pin it for everyone, up to 10 per chat (`messages.pin`) |
+| GET | `/conversations/{id}/pins` | A chat's pinned messages |
+| POST | `/messages/{id}/hide` | Delete it just for you (`chats.organize`) |
+| GET | `/messages/{id}/info` | How far your own message got, per person (`messages.status`) |
+| PATCH | `/conversations/{id}/settings` | For yourself: `pinned`, `archived`, `muted_until` (`chats.organize`) |
+| DELETE | `/conversations/{id}/history` | Clear the chat for yourself; `hide` also takes it off your list (`chats.organize`) |
 | PUT | `/media/{id}/transcript` | Save the text of a voice message (`voice.transcribe`) |
 | GET | `/search?q=` | Search your messages and voice text (`messages.search`) |
 | GET | `/realtime` | How to connect to Reverb, and whether it's on |

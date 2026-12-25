@@ -10,6 +10,10 @@ export interface Conversation {
   last_seen_at: string | null;
   last_message: Message | null;
   unread_count: number;
+  /** How you arranged this chat for yourself. */
+  pinned_at: string | null;
+  archived_at: string | null;
+  muted_until: string | null;
   participant: PublicUser | null;
   group: Group | null;
   /** You blocked the other person (private chats). */

@@ -48,6 +48,7 @@ class MessageController extends Controller
         // Paginate on the unique, ever-increasing id. Paginating on created_at alone
         // skipped messages that shared a timestamp (common: second-level precision).
         $messages = $conversation->messages()
+            ->visibleTo($request->user())
             ->with(Message::RESOURCE_RELATIONS)
             ->orderByDesc('id')
             ->cursorPaginate($this->pageSize($conversation, $page['until'] ?? null, Cursor::fromEncoded($request->query('cursor'))));
@@ -99,9 +100,6 @@ class MessageController extends Controller
                     ]);
                 }
 
-                // Keeps the conversation list sorted by latest activity.
-                $conversation->touch();
-
                 return $message;
             });
         } catch (Throwable $e) {
@@ -112,7 +110,7 @@ class MessageController extends Controller
             throw $e;
         }
 
-        $this->realtime->messageChanged($message, $request->user(), 'created');
+        $this->conversationService->messageSent($message, $request->user());
 
         return $this->respond($request, $message, 201);
     }
@@ -138,31 +136,23 @@ class MessageController extends Controller
         abort_if($kinds->contains('file') && ! $user->hasPermission(Permission::SendFiles), 403, __("Your role doesn't allow sending files."));
         abort_if($kinds->diff(['file'])->isNotEmpty() && ! $user->hasPermission(Permission::SendMedia), 403, __("Your role doesn't allow sending photos and videos."));
 
-        $stored = [];
-        try {
-            $message = DB::transaction(function () use ($request, $conversation, $user, $attachments, $uploads, $infos, $kinds, &$stored) {
-                $message = $conversation->messages()->create([
-                    'sender_id' => $user->id,
-                    'type' => $kinds->contains('file') ? 'file' : ($kinds->contains('image') ? 'image' : 'video'),
-                    'body' => $request->validated('body'),
-                    'reply_to_id' => $request->validated('reply_to_id'),
-                ]);
-                foreach ($attachments as $index => $attachment) {
-                    $this->attachments->attach($message, $uploads[$attachment['upload_id']], $infos[$index], $attachment, $stored);
-                }
-                $message->forceFill(['search_text' => $message->searchText()])->saveQuietly();
-                $conversation->touch();
+        $message = $this->attachments->guard(fn (array &$stored) => DB::transaction(function () use ($request, $conversation, $user, $attachments, $uploads, $infos, $kinds, &$stored) {
+            $message = $conversation->messages()->create([
+                'sender_id' => $user->id,
+                'type' => $kinds->contains('file') ? 'file' : ($kinds->contains('image') ? 'image' : 'video'),
+                'body' => $request->validated('body'),
+                'reply_to_id' => $request->validated('reply_to_id'),
+            ]);
+            foreach ($attachments as $index => $attachment) {
+                $this->attachments->attach($message, $uploads[$attachment['upload_id']], $infos[$index], $attachment, $stored);
+            }
+            $message->forceFill(['search_text' => $message->searchText()])->saveQuietly();
 
-                return $message;
-            });
-        } catch (Throwable $e) {
-            Storage::disk(MessageMedia::DISK)->delete($stored);
-
-            throw $e;
-        }
+            return $message;
+        }));
 
         $uploads->each->delete();
-        $this->realtime->messageChanged($message, $user, 'created');
+        $this->conversationService->messageSent($message, $user);
 
         return $this->respond($request, $message, 201);
     }

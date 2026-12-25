@@ -1,6 +1,6 @@
 import { DropdownMenu } from "radix-ui";
 import { useNavigate } from "react-router-dom";
-import { LayoutDashboard, LogOut, Settings, UserRound } from "lucide-react";
+import { LayoutDashboard, LogOut, Settings, Star, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { signInIdentifier } from "../../lib/account";
 import { selectCanAccessAdmin, useAuthStore } from "../../stores/authStore";
@@ -14,9 +14,11 @@ interface UserMenuProps {
   size?: "sm" | "md";
   side?: "top" | "bottom";
   align?: "start" | "end";
+  /** Phones reach starred messages from here. */
+  onStarred?: () => void;
 }
 
-export function UserMenu({ size = "sm", side = "bottom", align = "end" }: UserMenuProps) {
+export function UserMenu({ size = "sm", side = "bottom", align = "end", onStarred }: UserMenuProps) {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const canAdmin = useAuthStore(selectCanAccessAdmin);
@@ -51,6 +53,12 @@ export function UserMenu({ size = "sm", side = "bottom", align = "end" }: UserMe
             <UserRound aria-hidden="true" />
             {t("chat.menu.profile")}
           </DropdownMenu.Item>
+          {onStarred && (
+            <DropdownMenu.Item onSelect={onStarred} className={menuItem}>
+              <Star aria-hidden="true" />
+              {t("chat.starred.title")}
+            </DropdownMenu.Item>
+          )}
           <DropdownMenu.Item onSelect={() => navigate("/settings")} className={menuItem}>
             <Settings aria-hidden="true" />
             {t("chat.menu.settings")}

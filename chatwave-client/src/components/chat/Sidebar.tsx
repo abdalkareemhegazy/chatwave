@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { MessageSquarePlus, PanelLeftClose, RefreshCw, SearchX, SquarePen } from "lucide-react";
+import { Archive, ArrowLeft, MessageSquarePlus, PanelLeftClose, RefreshCw, SearchX, SquarePen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useConversations } from "../../hooks/useConversations";
-import { cn, shortcutLabel } from "../../lib/utils";
+import { sortChats } from "../../lib/chatList";
+import { cn, formatNumber, shortcutLabel } from "../../lib/utils";
 import { useUIStore } from "../../stores/uiStore";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
@@ -17,22 +18,28 @@ import { UserMenu } from "./UserMenu";
 interface SidebarProps {
   activeId: number | null;
   onNewChat: () => void;
+  onStarred: () => void;
   className?: string;
 }
 
-export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
+export function Sidebar({ activeId, onNewChat, onStarred, className }: SidebarProps) {
   const { t } = useTranslation();
   const { data: conversations, isPending, isError, refetch, isRefetching } = useConversations();
   const setChatListHidden = useUIStore((s) => s.setChatListHidden);
   const [search, setSearch] = useState("");
+  const [archived, setArchived] = useState(false);
   const canSearch = useAuthStore(selectCan("messages.search"));
   const searchingMessages = canSearch && search.trim().length >= 2;
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const list = conversations ?? [];
-    return term ? list.filter((c) => (c.name ?? "").toLowerCase().includes(term)) : list;
-  }, [conversations, search]);
+    const list = sortChats(conversations ?? []);
+    // Searching looks through archived chats too.
+    return term ? list.filter((c) => (c.name ?? "").toLowerCase().includes(term)) : list.filter((c) => Boolean(c.archived_at) === archived);
+  }, [conversations, search, archived]);
+  const archivedCount = conversations?.filter((c) => c.archived_at).length ?? 0;
+  // The last one was taken out of the archive.
+  if (archived && conversations && archivedCount === 0) setArchived(false);
 
   const newChatLabel = t("chat.list.newChat", { shortcut: shortcutLabel("K") });
 
@@ -53,7 +60,7 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
             />
           )}
           <span className="flex md:hidden">
-            <UserMenu />
+            <UserMenu onStarred={onStarred} />
           </span>
           <button
             type="button"
@@ -73,6 +80,17 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
       </div>
 
       <nav aria-label={t("chat.list.nav")} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
+        {!search && archivedCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setArchived(!archived)}
+            className="mb-1 flex w-full items-center gap-3 rounded-[1.25rem] px-4 py-2.5 text-start text-sm font-semibold text-fg-muted outline-none transition-colors hover:bg-fg/5 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {archived ? <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
+            <span className="flex-1">{t(archived ? "chat.organize.backToChats" : "chat.organize.archived")}</span>
+            {!archived && <span className="text-xs text-fg-subtle">{formatNumber(archivedCount)}</span>}
+          </button>
+        )}
         {isPending ? (
           <ListSkeleton />
         ) : isError && !conversations ? (
@@ -83,7 +101,7 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
               {t("common.retry")}
             </Button>
           </div>
-        ) : filtered.length > 0 || searchingMessages ? (
+        ) : filtered.length > 0 || searchingMessages || (archivedCount > 0 && !search) ? (
           <>
             {searchingMessages && filtered.length > 0 && <h3 className="px-3 pt-1 pb-1.5 text-xs font-bold text-fg-subtle">{t("chat.search.chats")}</h3>}
             <ul className="space-y-1">

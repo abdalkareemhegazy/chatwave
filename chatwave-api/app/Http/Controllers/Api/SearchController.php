@@ -33,6 +33,7 @@ class SearchController extends Controller
         }
 
         $messages = Message::query()
+            ->visibleTo($user)
             ->whereIn('conversation_id', ConversationParticipant::select('conversation_id')->where('user_id', $user->id))
             ->when($validated['conversation_id'] ?? null, fn ($query, $id) => $query->where('conversation_id', $id))
             ->where('type', '!=', 'system')

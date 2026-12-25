@@ -16,6 +16,7 @@ import {
   useReactToMessage,
   useSendMessage,
 } from "../../hooks/useMessages";
+import { useMessageActions } from "../../hooks/useMessageActions";
 import { getDraft, setDraft } from "../../lib/drafts";
 import { cn, formatMoment, isTouchDevice } from "../../lib/utils";
 import { useSendActivity } from "../../hooks/useRealtime";
@@ -34,6 +35,10 @@ import { useActivityText } from "./activity";
 import { Composer } from "./Composer";
 import { ContactInfoPanel } from "./ContactInfoPanel";
 import { DeleteMessageDialog } from "./DeleteMessageDialog";
+import { ForwardDialog } from "./ForwardDialog";
+import type { MessageAction } from "./MessageBubble";
+import { MessageInfoDialog } from "./MessageInfoDialog";
+import { PinnedBar } from "./PinnedBar";
 import { MediaViewer } from "./media/MediaViewer";
 import { MessageList } from "./MessageList";
 
@@ -62,6 +67,15 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   }, canAttach);
   /** What's open on the whole screen, and the messages to page through (or the chat's own). */
   const [viewing, setViewing] = useState<{ mediaId: number; messages: Message[] | null } | null>(null);
+  const actions = useMessageActions();
+  const [forwarding, setForwarding] = useState<Message | null>(null);
+  const [infoFor, setInfoFor] = useState<Message | null>(null);
+  const act = (action: MessageAction, message: Message) => {
+    if (action === "forward") setForwarding(message);
+    else if (action === "info") setInfoFor(message);
+    else actions[action].mutate(message);
+  };
+  const goTo = (messageId: number) => navigate(location.pathname, { replace: true, state: { ...(location.state as object | null), messageId } });
   const [deleting, setDeleting] = useState<Message | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -216,6 +230,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
           </div>
         )}
         <ThreadHeader conversation={conversation} onOpenInfo={openInfo} onClose={closeChat} />
+        <PinnedBar conversationId={conversationId} canUnpin={conversation?.can_message ?? false} onGoTo={goTo} />
 
         <MessageList
           conversation={conversation}
@@ -234,6 +249,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
           onEdit={startEdit}
           onDelete={setDeleting}
           onReact={(message, emoji) => react.mutate({ message, emoji })}
+          onAction={act}
           onOpenMedia={(mediaId) => setViewing({ mediaId, messages: null })}
           onRetry={retry}
           onDiscard={discard}
@@ -273,19 +289,23 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
         }}
       />
 
+      <ForwardDialog message={forwarding} onClose={() => setForwarding(null)} />
+      <MessageInfoDialog message={infoFor} onClose={() => setInfoFor(null)} />
       <DeleteMessageDialog
         message={deleting}
-        deleting={remove.isPending}
+        deleting={remove.isPending || actions.hide.isPending}
         onCancel={() => setDeleting(null)}
-        onConfirm={(message) =>
-          remove.mutate(message.id, {
+        onConfirm={(message, forEveryone) => {
+          const after = {
             onSettled: () => setDeleting(null),
             onSuccess: () => {
               if (editing?.message.id === message.id) stopEditing();
               if (replyTo?.id === message.id) setReplyTo(null);
             },
-          })
-        }
+          };
+          if (forEveryone) remove.mutate(message.id, after);
+          else actions.hide.mutate(message, after);
+        }}
       />
     </div>
   );

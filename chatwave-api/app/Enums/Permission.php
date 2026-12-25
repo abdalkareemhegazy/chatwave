@@ -23,6 +23,16 @@ enum Permission: string
     /** Search the text of messages, and what was said in voice messages. */
     case SearchMessages = 'messages.search';
 
+    case ForwardMessages = 'messages.forward';
+
+    case StarMessages = 'messages.star';
+
+    /** Pin messages to the top of a chat, for everyone in it. */
+    case PinMessages = 'messages.pin';
+
+    /** Pin, mute, archive and clear your own chats, and delete messages just for yourself. */
+    case OrganizeChats = 'chats.organize';
+
     /** Record and send voice messages. */
     case SendVoice = 'voice.send';
 

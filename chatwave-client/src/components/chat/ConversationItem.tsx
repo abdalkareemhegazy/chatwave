@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { BellOff, Pin } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useAuthStore } from "../../stores/authStore";
+import { isMuted } from "../../lib/chatList";
+import { selectCan, useAuthStore } from "../../stores/authStore";
 import { cn, formatListTime, formatNumber } from "../../lib/utils";
 import type { Conversation } from "../../types/conversation";
 import { Avatar } from "../ui/Avatar";
+import { ChatMenu } from "./ChatMenu";
 import { useActivityText } from "./activity";
 import { MessageSnippet } from "./MessageSnippet";
 import { MessageStatusIcon } from "./MessageStatusIcon";
@@ -17,9 +21,19 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
   const name = conversation.name ?? t("common.unknown");
   const mine = last?.sender.id === meId;
   const activity = useActivityText(conversation);
+  const canOrganize = useAuthStore(selectCan("chats.organize"));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const muted = isMuted(conversation);
 
   return (
-    <li>
+    <li
+      className="group/chat relative"
+      onContextMenu={(event) => {
+        if (!canOrganize) return;
+        event.preventDefault();
+        setMenuOpen(true);
+      }}
+    >
       <Link
         to={`/chat/${conversation.id}`}
         aria-current={active ? "page" : undefined}
@@ -59,15 +73,35 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
                 t("chat.item.noMessages")
               )}
             </p>
-            {unread > 0 && (
-              <span className="bg-action grid h-[1.375rem] min-w-[1.375rem] shrink-0 place-items-center rounded-full px-1.5 text-[0.6875rem] leading-none font-bold text-white shadow-glow">
-                {unread > 99 ? `${formatNumber(99)}+` : formatNumber(unread)}
-                <span className="sr-only"> {t("chat.item.unread")}</span>
-              </span>
-            )}
+            <span className="flex shrink-0 items-center gap-1.5 text-fg-subtle transition-[padding] [@media(hover:hover)]:group-hover/chat:pe-8">
+              {muted && <BellOff className="size-3.5" aria-label={t("chat.organize.muted")} />}
+              {conversation.pinned_at && <Pin className="size-3.5" aria-label={t("chat.organize.pinned")} />}
+              {unread > 0 && (
+                <span
+                  className={cn(
+                    "grid h-[1.375rem] min-w-[1.375rem] place-items-center rounded-full px-1.5 text-[0.6875rem] leading-none font-bold",
+                    muted ? "bg-fg/12 text-fg-muted" : "bg-action text-white shadow-glow",
+                  )}
+                >
+                  {unread > 99 ? `${formatNumber(99)}+` : formatNumber(unread)}
+                  <span className="sr-only"> {t("chat.item.unread")}</span>
+                </span>
+              )}
+            </span>
           </div>
         </div>
       </Link>
+      {canOrganize && (
+        // Touch screens open it by holding the chat.
+        <div
+          className={cn(
+            "absolute end-2.5 bottom-2 opacity-0 transition-opacity group-hover/chat:opacity-100 focus-within:opacity-100 [@media(hover:none)]:pointer-events-none",
+            menuOpen && "opacity-100",
+          )}
+        >
+          <ChatMenu conversation={conversation} open={menuOpen} onOpenChange={setMenuOpen} />
+        </div>
+      )}
     </li>
   );
 }

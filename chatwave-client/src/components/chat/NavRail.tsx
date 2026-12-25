@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LayoutDashboard, MessagesSquare, Settings, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, MessagesSquare, Settings, Star, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, formatNumber } from "../../lib/utils";
 import { selectCanAccessAdmin, useAuthStore } from "../../stores/authStore";
@@ -15,7 +15,7 @@ const quiet = "bg-transparent shadow-none ring-0 backdrop-blur-none hover:bg-fg/
  * the admin dashboard), language and theme, and your account. Phones use the account menu
  * in the chat list instead.
  */
-export function NavRail({ active, unread, className }: { active: "chats" | "settings"; unread: number; className?: string }) {
+export function NavRail({ active, unread, onStarred, className }: { active: "chats" | "settings"; unread: number; onStarred: () => void; className?: string }) {
   const { t } = useTranslation();
   const canAdmin = useAuthStore(selectCanAccessAdmin);
 
@@ -30,6 +30,15 @@ export function NavRail({ active, unread, className }: { active: "chats" | "sett
       </Link>
 
       <RailLink to="/chat" icon={MessagesSquare} label={t("chat.list.nav")} active={active === "chats"} badge={unread} />
+      <button
+        type="button"
+        onClick={onStarred}
+        aria-label={t("chat.starred.title")}
+        title={t("chat.starred.title")}
+        className="grid size-11 place-items-center rounded-2xl text-fg-muted outline-none transition-[background-color,color,transform] duration-200 hover:bg-fg/7 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring active:scale-90"
+      >
+        <Star className="size-5" aria-hidden="true" />
+      </button>
       <RailLink to="/settings" icon={Settings} label={t("settings.title")} active={active === "settings"} />
       {canAdmin && <RailLink to="/admin" icon={LayoutDashboard} label={t("chat.menu.admin")} />}
 

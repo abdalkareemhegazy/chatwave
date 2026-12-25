@@ -15,6 +15,11 @@ export interface Message {
   reactions?: MessageReaction[];
   /** On your own messages: whether it has reached the other person, and whether they've read it. */
   status?: MessageStatus | null;
+  is_forwarded: boolean;
+  /** Only you see this. */
+  is_starred?: boolean;
+  /** Pinned for everyone in the chat. */
+  pinned_at: string | null;
   is_edited: boolean;
   edited_at: string | null;
   created_at: string;

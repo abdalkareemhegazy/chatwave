@@ -185,12 +185,14 @@ function changesKey(message: Message): string {
   return JSON.stringify([
     message.body,
     message.edited_at,
+    message.is_starred,
+    message.pinned_at,
     (message.reactions ?? []).map((r) => [r.emoji, r.users.map((u) => u.id)]),
     (message.media ?? []).map((m) => m.transcript?.text),
   ]);
 }
 
-function updateHistory(
+export function updateHistory(
   queryClient: QueryClient,
   conversationId: number,
   update: (messages: Message[], pageIndex: number) => Message[],

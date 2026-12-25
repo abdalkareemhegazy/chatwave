@@ -59,6 +59,10 @@ function createHandlers(queryClient: QueryClient) {
         // It may be further back than the newest page, which is all a check looks at.
         void refreshMessage(queryClient, signal.conversation_id, signal.message_id, signal.change === "deleted");
       }
+      if (signal.change === "pinned" || signal.change === "deleted" || signal.change === "edited") {
+        void queryClient.invalidateQueries({ queryKey: ["pins", signal.conversation_id] });
+      }
+      if (signal.change === "starred" || signal.change === "deleted") void queryClient.invalidateQueries({ queryKey: ["starred"] });
       if (signal.change === "created" || signal.change === "deleted") {
         void queryClient.invalidateQueries({ queryKey: ["shared-media", signal.conversation_id] });
       }

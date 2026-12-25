@@ -4,11 +4,13 @@ import { useConversations } from "../hooks/useConversations";
 import { useRealtime } from "../hooks/useRealtime";
 import { useSession } from "../hooks/useSession";
 import { cn, formatNumber } from "../lib/utils";
+import { isMuted } from "../lib/chatList";
 import { useUIStore } from "../stores/uiStore";
 import { ConversationView } from "../components/chat/ConversationView";
 import { EmptyThread } from "../components/chat/EmptyThread";
 import { NavRail } from "../components/chat/NavRail";
 import { NewChatDialog } from "../components/chat/NewChatDialog";
+import { StarredDialog } from "../components/chat/StarredDialog";
 import { Sidebar } from "../components/chat/Sidebar";
 import { SettingsNav } from "../components/settings/SettingsNav";
 import { SettingsHome, SettingsPage } from "../components/settings/SettingsPage";
@@ -43,6 +45,7 @@ export default function ChatPage() {
   );
 
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [starredOpen, setStarredOpen] = useState(false);
 
   useSession();
   useRealtime();
@@ -67,12 +70,12 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-dvh overflow-hidden md:gap-3 md:p-3">
-      <NavRail active={onSettings ? "settings" : "chats"} unread={unread} className="hidden md:flex" />
+      <NavRail active={onSettings ? "settings" : "chats"} unread={unread} onStarred={() => setStarredOpen(true)} className="hidden md:flex" />
 
       {onSettings ? (
         <SettingsNav className={listClass} />
       ) : (
-        <Sidebar activeId={activeId} onNewChat={() => setNewChatOpen(true)} className={listClass} />
+        <Sidebar activeId={activeId} onNewChat={() => setNewChatOpen(true)} onStarred={() => setStarredOpen(true)} className={listClass} />
       )}
 
       <main className={cn("panel-dim min-w-0 flex-1 flex-col overflow-hidden md:rounded-panel", showDetail ? "flex" : "hidden md:flex")}>
@@ -92,17 +95,18 @@ export default function ChatPage() {
       </main>
 
       <NewChatDialog open={newChatOpen} onOpenChange={setNewChatOpen} />
+      <StarredDialog open={starredOpen} onOpenChange={setStarredOpen} />
     </div>
   );
 }
 
 /**
- * Unread messages in other conversations: shown on the rail, and as "(3) ChatWave" in the
+ * Unread messages in other conversations (not muted or archived ones): shown on the rail, and as "(3) ChatWave" in the
  * tab title.
  */
 function useUnread(activeId: number | null): number {
   const { data: conversations } = useConversations();
-  const unread = conversations?.reduce((sum, c) => sum + (c.id === activeId ? 0 : c.unread_count), 0) ?? 0;
+  const unread = conversations?.reduce((sum, c) => sum + (c.id === activeId || c.archived_at || isMuted(c) ? 0 : c.unread_count), 0) ?? 0;
 
   useEffect(() => {
     document.title = unread > 0 ? `(${formatNumber(unread)}) ChatWave` : "ChatWave";

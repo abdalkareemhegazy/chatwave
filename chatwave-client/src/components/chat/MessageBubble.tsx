@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import toast from "react-hot-toast";
-import { CircleAlert, Copy, MoreHorizontal, Pencil, Reply, RotateCcw, Trash2, X } from "lucide-react";
+import { CircleAlert, Copy, Forward, Info, MoreHorizontal, Pencil, Pin, PinOff, Reply, RotateCcw, Star, StarOff, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatLocale } from "../../i18n";
 import { cn, formatNumber, formatTime } from "../../lib/utils";
+import { useShallow } from "zustand/react/shallow";
+import { useAuthStore } from "../../stores/authStore";
 import { useOutboxStore, type PendingMessage } from "../../stores/outboxStore";
 import type { Message, MessageReaction, MessageStatus, ReplyTo } from "../../types/message";
 import { IconButton } from "../ui/IconButton";
@@ -39,9 +41,13 @@ interface MessageBubbleProps extends Position {
   /** Your reaction: an emoji, or null to take it back. */
   onReact: (message: Message, emoji: string | null) => void;
   onQuoteClick: (messageId: number) => void;
+  /** Forward, star, pin and message info. */
+  onAction: (action: MessageAction, message: Message) => void;
   /** Opens a photo or video on the whole screen. */
   onOpenMedia: (mediaId: number) => void;
 }
+
+export type MessageAction = "forward" | "star" | "pin" | "info";
 
 const bubbleWidth = "max-w-[min(85%,40rem)] md:max-w-[min(72%,40rem)]";
 
@@ -59,6 +65,7 @@ export function MessageBubble({
   onDelete,
   onReact,
   onQuoteClick,
+  onAction,
   onOpenMedia,
 }: MessageBubbleProps) {
   const { t } = useTranslation();
@@ -82,8 +89,22 @@ export function MessageBubble({
     }
   };
 
+  const can = useAuthStore(useShallow((s) => s.user?.permissions ?? []));
+  const canDelete = mine || can.includes("chats.organize");
+  // [action, icon, label], for what this role and message allow.
+  const actionItems = (
+    [
+      ["forward", Forward, t("chat.actions.forward"), can.includes("messages.forward")],
+      ["star", message.is_starred ? StarOff : Star, t(message.is_starred ? "chat.actions.unstar" : "chat.actions.star"), can.includes("messages.star")],
+      ["pin", message.pinned_at ? PinOff : Pin, t(message.pinned_at ? "chat.actions.unpin" : "chat.actions.pin"), canInteract && can.includes("messages.pin")],
+      ["info", Info, t("chat.messageInfo.title"), mine && can.includes("messages.status")],
+    ] as const
+  ).filter((item) => item[3]);
+
   const meta = (
     <>
+      {message.pinned_at && <Pin className="me-1 inline size-3 align-[-0.15em]" aria-label={t("chat.pins.title")} />}
+      {message.is_starred && <Star className="me-1 inline size-3 fill-current align-[-0.15em]" aria-label={t("chat.actions.starred")} />}
       {message.is_edited && <span>{t("chat.bubble.edited")} · </span>}
       <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
       {status && <MessageStatusIcon status={status} onBubble className="ms-1 align-[-0.2em]" />}
@@ -129,15 +150,21 @@ export function MessageBubble({
                 {t("chat.bubble.copy")}
               </DropdownMenu.Item>
             )}
+            {actionItems.map(([action, Icon, label]) => (
+              <DropdownMenu.Item key={action} className={menuItem} onSelect={() => onAction(action, message)}>
+                <Icon aria-hidden="true" className={action === "forward" ? "rtl:-scale-x-100" : undefined} />
+                {label}
+              </DropdownMenu.Item>
+            ))}
             {canEdit && (
               <DropdownMenu.Item className={menuItem} onSelect={() => onEdit(message)}>
                 <Pencil aria-hidden="true" />
                 {t("chat.bubble.edit")}
               </DropdownMenu.Item>
             )}
-            {mine && (
+            {canDelete && (
               <>
-                {(canInteract || copyable) && <DropdownMenu.Separator className={menuSeparator} />}
+                {(canInteract || copyable || actionItems.length > 0) && <DropdownMenu.Separator className={menuSeparator} />}
                 <DropdownMenu.Item className={cn(menuItem, menuItemDanger)} onSelect={() => onDelete(message)}>
                   <Trash2 aria-hidden="true" />
                   {t("chat.bubble.delete")}
@@ -151,7 +178,7 @@ export function MessageBubble({
   );
 
   // A received voice message from someone else, with a block in place, has nothing to offer.
-  const hasActions = canInteract || mine || Boolean(copyable);
+  const hasActions = canInteract || canDelete || Boolean(copyable) || actionItems.length > 0;
 
   return (
     // tabIndex lets a tap on touch screens reveal the actions (via focus-within).
@@ -175,6 +202,7 @@ export function MessageBubble({
           first={first}
           last={last}
           body={message.body ?? ""}
+          forwarded={message.is_forwarded}
           reply={message.reply_to ?? null}
           meId={meId}
           onQuoteClick={onQuoteClick}
@@ -364,6 +392,7 @@ function Bubble({
   first,
   last,
   body,
+  forwarded = false,
   reply,
   meId,
   meta,
@@ -373,6 +402,7 @@ function Bubble({
   onQuoteClick,
 }: Position & {
   body: string;
+  forwarded?: boolean;
   reply: ReplyTo | null;
   meId?: number;
   meta: ReactNode;
@@ -400,6 +430,12 @@ function Bubble({
         !mine && last && "rounded-es-[0.4rem]",
       )}
     >
+      {forwarded && (
+        <p className={cn("mb-1 flex items-center gap-1 text-xs font-medium italic", (visual || files) && "px-2 pt-0.5", mine ? "opacity-85" : "text-fg-subtle")}>
+          <Forward className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+          {t("chat.forward.label")}
+        </p>
+      )}
       {reply && (
         <button
           type="button"

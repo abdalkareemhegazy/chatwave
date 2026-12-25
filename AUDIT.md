@@ -221,8 +221,8 @@ These are missing features or larger design decisions rather than bugs.
 7. **Email verification** on sign-up. (Phone numbers are verified: signing up with one
    requires the code texted to it.) Until email is verified the same way, anyone can sign
    up with an address they don't own and keep its owner from registering it.
-8. **"Delete chat for me"** for private conversations (needs a per-participant hidden or
-   cleared marker), replacing the "leave" that is now blocked (B11).
+8. ~~**"Delete chat for me".**~~ Done after the audit, with per-person markers that history,
+   search, shared files, starred messages and unread counts all respect.
 9. **Token storage.** Bearer tokens live in browser storage, so any XSS bug would expose
    them. If the client and API can share a parent domain, consider Sanctum's cookie-based
    SPA authentication; either way, serve the client with a Content-Security-Policy.

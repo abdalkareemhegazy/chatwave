@@ -18,6 +18,10 @@ class ConversationParticipant extends Model
         'last_delivered_message_id',
         'last_read_message_id',
         'muted_until',
+        'pinned_at',
+        'archived_at',
+        'cleared_message_id',
+        'hidden_at',
     ];
 
     protected $casts = [
@@ -26,6 +30,10 @@ class ConversationParticipant extends Model
         'last_delivered_message_id' => 'integer',
         'last_read_message_id' => 'integer',
         'muted_until' => 'datetime',
+        'pinned_at' => 'datetime',
+        'archived_at' => 'datetime',
+        'cleared_message_id' => 'integer',
+        'hidden_at' => 'datetime',
     ];
 
     public function conversation()

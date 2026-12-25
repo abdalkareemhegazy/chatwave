@@ -18,21 +18,23 @@ class ConversationService
     /**
      * Relations ConversationResource needs.
      */
-    public const RESOURCE_RELATIONS = ['participants', 'group', 'latestMessage.sender', 'latestMessage.media'];
+    public const RESOURCE_RELATIONS = ['participants', 'group'];
 
     /**
      * The user's conversations, most recently active first, with unread counts.
      */
     public function getConversationsForUser(User $user): Collection
     {
-        return Conversation::query()
-            ->whereIn('id', ConversationParticipant::select('conversation_id')->where('user_id', $user->id))
+        $conversations = Conversation::query()
+            ->whereIn('id', ConversationParticipant::select('conversation_id')->where('user_id', $user->id)->whereNull('hidden_at'))
             ->with(self::RESOURCE_RELATIONS)
             ->withCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user)])
             // Sending a message touches the conversation, so updated_at tracks activity.
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->get();
+
+        return $this->withLatestMessages($conversations, $user);
     }
 
     /**
@@ -40,9 +42,45 @@ class ConversationService
      */
     public function loadForUser(Conversation $conversation, User $user): Conversation
     {
-        return $conversation
+        $conversation
             ->load(self::RESOURCE_RELATIONS)
             ->loadCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user)]);
+        $this->withLatestMessages(new Collection([$conversation]), $user);
+
+        return $conversation;
+    }
+
+    /**
+     * The newest message this person can see in each conversation, for the preview.
+     */
+    private function withLatestMessages(Collection $conversations, User $user): Collection
+    {
+        $latest = Message::query()
+            ->whereIn('id', Message::query()
+                ->whereIn('conversation_id', $conversations->modelKeys())
+                ->visibleTo($user)
+                ->groupBy('conversation_id')
+                ->selectRaw('MAX(id)'))
+            ->with(['sender', 'media'])
+            ->get()
+            ->keyBy('conversation_id');
+
+        return $conversations->each(fn (Conversation $conversation) => $conversation->setRelation('latestMessage', $latest->get($conversation->id)));
+    }
+
+    /**
+     * After any new message: the conversation moves up everyone's list, comes back for
+     * people who had deleted it, and open apps hear about it.
+     */
+    public function messageSent(Message $message, User $by): void
+    {
+        $message->conversation->touch();
+        ConversationParticipant::query()
+            ->where('conversation_id', $message->conversation_id)
+            ->whereNotNull('hidden_at')
+            ->update(['hidden_at' => null]);
+
+        $this->realtime->messageChanged($message, $by, 'created');
     }
 
     /**
@@ -62,6 +100,9 @@ class ConversationService
                 ->first();
 
             if ($existing) {
+                // Back on their list, if they had deleted it.
+                ConversationParticipant::where('conversation_id', $existing->id)->where('user_id', $authUser->id)->update(['hidden_at' => null]);
+
                 return $existing;
             }
 
@@ -159,7 +200,8 @@ class ConversationService
      */
     private function unreadBy(Builder $query, User $user): void
     {
-        $query->where('sender_id', '!=', $user->id)
+        $query->visibleTo($user)
+            ->where('sender_id', '!=', $user->id)
             ->where('messages.id', '>', ConversationParticipant::query()
                 ->selectRaw('COALESCE(last_read_message_id, 0)')
                 ->whereColumn('conversation_participants.conversation_id', 'messages.conversation_id')

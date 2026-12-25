@@ -10,7 +10,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\ConversationSettingsController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
@@ -111,6 +113,30 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
 
     Route::get('/messages/{message}', [MessageController::class, 'show'])
         ->can('view', 'message');
+
+    Route::post('/messages/{message}/forward', [MessageActionController::class, 'forward'])
+        ->can('view', 'message');
+    Route::put('/messages/{message}/star', [MessageActionController::class, 'star'])
+        ->can('view', 'message');
+    Route::delete('/messages/{message}/star', [MessageActionController::class, 'unstar'])
+        ->can('view', 'message');
+    Route::get('/starred', [MessageActionController::class, 'starred']);
+    Route::put('/messages/{message}/pin', [MessageActionController::class, 'pin'])
+        ->can('pin', 'message');
+    Route::delete('/messages/{message}/pin', [MessageActionController::class, 'unpin'])
+        ->can('pin', 'message');
+    Route::get('/conversations/{conversation}/pins', [MessageActionController::class, 'pins'])
+        ->can('view', 'conversation');
+    Route::post('/messages/{message}/hide', [MessageActionController::class, 'hide'])
+        ->can('view', 'message');
+    Route::get('/messages/{message}/info', [MessageActionController::class, 'info'])
+        ->can('view', 'message');
+
+    // How you arrange a chat for yourself
+    Route::patch('/conversations/{conversation}/settings', [ConversationSettingsController::class, 'update'])
+        ->can('view', 'conversation');
+    Route::delete('/conversations/{conversation}/history', [ConversationSettingsController::class, 'clear'])
+        ->can('view', 'conversation');
 
     // Real-time updates
     Route::get('/realtime', [RealtimeController::class, 'show']);

@@ -12,6 +12,7 @@ import { useAuthStore } from "../../stores/authStore";
 import type { Conversation } from "../../types/conversation";
 import type { Message } from "../../types/message";
 import { Button } from "../ui/Button";
+import { MessageSnippet } from "./MessageSnippet";
 
 /** How much text to show before the match. */
 const LEAD = 28;
@@ -44,7 +45,7 @@ export function MessageResults({ search, conversations }: { search: string; conv
       ) : (
         <ul className="space-y-1">
           {messages.map((message) => (
-            <Result key={message.id} message={message} term={term} chat={conversations.find((c) => c.id === message.conversation_id)} />
+            <MessageResult key={message.id} message={message} term={term} chat={conversations.find((c) => c.id === message.conversation_id)} />
           ))}
         </ul>
       )}
@@ -59,7 +60,19 @@ export function MessageResults({ search, conversations }: { search: string; conv
   );
 }
 
-function Result({ message, term, chat }: { message: Message; term: string; chat: Conversation | undefined }) {
+/** A message outside its chat; selecting it opens the chat there. */
+export function MessageResult({
+  message,
+  term,
+  chat,
+  onOpen,
+}: {
+  message: Message;
+  /** What to highlight. */
+  term: string;
+  chat: Conversation | undefined;
+  onOpen?: () => void;
+}) {
   const { t } = useTranslation();
   const meId = useAuthStore((s) => s.user?.id);
   const spoken = message.type === "audio";
@@ -74,6 +87,7 @@ function Result({ message, term, chat }: { message: Message; term: string; chat:
       <Link
         to={`/chat/${message.conversation_id}`}
         state={{ messageId: message.id }}
+        onClick={onOpen}
         className="block rounded-[1.25rem] px-3 py-2.5 outline-none transition-colors hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex items-baseline justify-between gap-2">
@@ -88,7 +102,7 @@ function Result({ message, term, chat }: { message: Message; term: string; chat:
           {spoken && <Mic className="mt-0.5 size-3.5 shrink-0" aria-label={t("chat.voice.label")} />}
           <span dir="auto" className="line-clamp-2 min-w-0 break-words">
             <bdi className="font-medium text-fg-subtle">{sender}: </bdi>
-            <Highlighted text={text} term={term} />
+            {text ? <Highlighted text={text} term={term} /> : <MessageSnippet message={message} />}
           </span>
         </span>
       </Link>

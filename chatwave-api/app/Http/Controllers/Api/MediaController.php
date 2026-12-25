@@ -101,6 +101,7 @@ class MediaController extends Controller
         $kinds = ['media' => ['image', 'video'], 'files' => ['file'], 'voice' => ['voice']][$kind];
 
         $messages = $conversation->messages()
+            ->visibleTo($request->user())
             ->whereHas('media', fn ($media) => $media->whereIn('kind', $kinds))
             ->with(Message::RESOURCE_RELATIONS)
             ->orderByDesc('id')
