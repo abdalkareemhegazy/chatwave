@@ -4,9 +4,10 @@ import { useDownload } from "../../../hooks/useMedia";
 import { fileExtension, fileLook, formatBytes } from "../../../lib/files";
 import { cn } from "../../../lib/utils";
 import type { MessageMedia } from "../../../types/message";
+import { OneLine } from "../../ui/OneLine";
 
 /** A file in a chat: what it is, how large, and saving it. */
-export function FileRow({ media, onColor = false }: { media: MessageMedia; onColor?: boolean }) {
+export function FileRow({ media }: { media: MessageMedia }) {
   const { t } = useTranslation();
   const download = useDownload();
   return (
@@ -15,35 +16,42 @@ export function FileRow({ media, onColor = false }: { media: MessageMedia; onCol
       onClick={() => void download(media)}
       aria-label={t("chat.media.downloadFile", { name: media.file_name })}
       title={media.file_name}
-      className={cn(
-        "flex w-full min-w-0 items-center gap-3 rounded-2xl p-2 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-        onColor ? "bg-white/14 hover:bg-white/22" : "bg-fg/5 hover:bg-fg/8",
-      )}
+      className={cn(fileRow, "outline-none transition-colors duration-150 hover:bg-fg/8 focus-visible:ring-2 focus-visible:ring-ring")}
     >
-      <FileFace name={media.file_name} size={media.file_size} onColor={onColor} />
-      <Download className="me-1.5 size-4 shrink-0 opacity-75" aria-hidden="true" />
+      <FileFace name={media.file_name} size={media.file_size} />
+      <Download className="me-1.5 size-5 shrink-0 text-fg-muted" aria-hidden="true" />
     </button>
   );
 }
 
-export function FileFace({ name, size, onColor = false }: { name: string; size: number; onColor?: boolean }) {
+const fileRow = "flex w-full min-w-0 items-center gap-3 rounded-lg bg-fg/5 p-2 text-start";
+
+/** The same, for a file on its way out. */
+export function PendingFileRow({ name, size, children }: { name: string; size: number; children?: React.ReactNode }) {
+  return (
+    <div className={fileRow}>
+      <FileFace name={name} size={size} />
+      {children}
+    </div>
+  );
+}
+
+export function FileFace({ name, size }: { name: string; size: number }) {
   const { icon: Icon, tone } = fileLook(name);
   const extension = fileExtension(name);
   return (
     <>
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-white", tone)}>
+      <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg text-white", tone)}>
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span dir="auto" className="block truncate text-sm font-semibold">
-          {name}
-        </span>
-        <span className={cn("block text-xs font-medium", onColor ? "opacity-85" : "text-fg-subtle")}>
+        <OneLine className="text-[0.9375rem]">{name}</OneLine>
+        <span className="block text-xs text-fg-muted">
           <bdi>{formatBytes(size)}</bdi>
           {extension && (
             <>
               {" · "}
-              <bdi className="uppercase">{extension}</bdi>
+              <bdi>{extension}</bdi>
             </>
           )}
         </span>

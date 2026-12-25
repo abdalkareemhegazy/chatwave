@@ -8,6 +8,7 @@ import { useSignOut } from "../../hooks/useSession";
 import { cn } from "../../lib/utils";
 import { Avatar } from "../ui/Avatar";
 import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menuStyles";
+import { OneLine } from "../ui/OneLine";
 
 interface UserMenuProps {
   /** The size of your photo, which opens the menu. */
@@ -29,22 +30,20 @@ export function UserMenu({ size = "sm", side = "bottom", align = "end", onStarre
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         aria-label={t("chat.menu.label")}
-        className="rounded-full outline-none transition-transform duration-200 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface data-[state=open]:ring-2 data-[state=open]:ring-primary/60 data-[state=open]:ring-offset-2 data-[state=open]:ring-offset-surface"
+        className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         <Avatar name={user?.name} src={user?.avatar} size={size} />
       </DropdownMenu.Trigger>
 
       <DropdownMenu.Portal>
         <DropdownMenu.Content side={side} align={align} sideOffset={10} collisionPadding={12} className={cn(menuContent, "w-68")}>
-          <div className="flex items-center gap-3 rounded-xl bg-fg/4 px-3 py-3">
-            <Avatar name={user?.name} src={user?.avatar} size="lg" />
+          <div className="flex items-center gap-3 px-3 py-2">
+            <Avatar name={user?.name} src={user?.avatar} size="md" />
             <div className="min-w-0">
-              <p dir="auto" className="truncate text-[0.9375rem] font-bold">
-                {user?.name}
-              </p>
-              <p className="truncate text-xs text-fg-subtle">
-                <span dir="ltr">{signInIdentifier(user)}</span>
-              </p>
+              <OneLine className="text-[0.9375rem] font-semibold">{user?.name}</OneLine>
+              <OneLine dir="ltr" className="text-[0.8125rem] text-fg-subtle">
+                {signInIdentifier(user)}
+              </OneLine>
             </div>
           </div>
 

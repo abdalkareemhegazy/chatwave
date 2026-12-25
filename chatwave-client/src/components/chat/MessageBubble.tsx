@@ -5,6 +5,7 @@ import { CircleAlert, Copy, Forward, Info, MoreHorizontal, Pencil, Pin, PinOff, 
 import { useTranslation } from "react-i18next";
 import { formatLocale } from "../../i18n";
 import { isEditable } from "../../lib/messages";
+import { isFewEmoji, textDirection } from "../../lib/textDirection";
 import { cn, formatNumber, formatTime } from "../../lib/utils";
 import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../../stores/authStore";
@@ -13,7 +14,8 @@ import type { Message, MessageReaction, MessageStatus, ReplyTo } from "../../typ
 import { Avatar } from "../ui/Avatar";
 import { IconButton } from "../ui/IconButton";
 import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menuStyles";
-import { FileFace, FileRow } from "./media/FileRow";
+import { personColor } from "../ui/personColors";
+import { FileRow, PendingFileRow } from "./media/FileRow";
 import { MediaGrid, PendingMediaGrid } from "./media/MediaGrid";
 import { visualMedia } from "./media/viewerItems";
 import { MessageSnippet } from "./MessageSnippet";
@@ -23,15 +25,11 @@ import { PollCard } from "./PollCard";
 import { ReactionPicker } from "./ReactionPicker";
 import { VoiceMessage } from "./VoiceMessage";
 
-interface Position {
-  mine: boolean;
-  /** First/last of a run of messages from the same person, for spacing and bubble shape. */
-  first: boolean;
-  last: boolean;
-}
-
-interface MessageBubbleProps extends Position {
+interface MessageBubbleProps {
   message: Message;
+  mine: boolean;
+  /** The first of a run of messages from the same person: it says who, and has the tail. */
+  first: boolean;
   /** Ticks on your own messages (null where status isn't shown). */
   status: MessageStatus | null;
   meId?: number;
@@ -54,7 +52,8 @@ interface MessageBubbleProps extends Position {
 
 export type MessageAction = "forward" | "star" | "pin" | "info";
 
-const bubbleWidth = "max-w-[min(85%,40rem)] md:max-w-[min(72%,40rem)]";
+// Of the thread (a container), which can be narrow on a wide screen too.
+const bubbleWidth = "max-w-[86%] @2xl:max-w-[min(70%,36rem)]";
 
 export function MessageBubble({
   message,
@@ -62,7 +61,6 @@ export function MessageBubble({
   meId,
   mine,
   first,
-  last,
   showSender,
   canInteract,
   canReact,
@@ -109,25 +107,27 @@ export function MessageBubble({
 
   const meta = (
     <>
-      {message.pinned_at && <Pin className="me-1 inline size-3 align-[-0.15em]" aria-label={t("chat.pins.title")} />}
-      {message.is_starred && <Star className="me-1 inline size-3 fill-current align-[-0.15em]" aria-label={t("chat.actions.starred")} />}
-      {message.expires_at && <Timer className="me-1 inline size-3 align-[-0.15em]" aria-label={t("disappearing.title")} />}
-      {message.is_edited && <span>{t("chat.bubble.edited")} · </span>}
+      {message.pinned_at && <Pin className="size-3 fill-current" aria-label={t("chat.pins.title")} />}
+      {message.is_starred && <Star className="size-3 fill-current" aria-label={t("chat.actions.starred")} />}
+      {message.expires_at && <Timer className="size-3" aria-label={t("disappearing.title")} />}
+      {message.is_edited && <span>{t("chat.bubble.edited")}</span>}
       <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
-      {status && <MessageStatusIcon status={status} onBubble className="ms-1 align-[-0.2em]" />}
+      {status && <MessageStatusIcon status={status} />}
     </>
   );
 
   // React, reply and "more": a small pill beside the bubble, shown on hover, focus or tap.
+  // In a narrow thread there's no room beside it, so there it sits above.
   const actions = (
     <div
       className={cn(
-        "flex shrink-0 scale-90 items-center self-center rounded-full bg-surface/85 p-0.5 opacity-0 shadow-soft ring-1 ring-line backdrop-blur-md transition-[opacity,transform] duration-200",
-        "group-hover:scale-100 group-hover:opacity-100 group-focus-within:scale-100 group-focus-within:opacity-100",
-        (menuOpen || pickerOpen) && "scale-100 opacity-100",
-        mine && "flex-row-reverse",
+        "shrink-0 self-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100",
+        "@max-2xl:pointer-events-none @max-2xl:absolute @max-2xl:bottom-full @max-2xl:z-20 @max-2xl:pb-1 @max-2xl:group-hover:pointer-events-auto @max-2xl:group-focus-within:pointer-events-auto",
+        mine ? "@max-2xl:end-0" : showSender ? "@max-2xl:start-10" : "@max-2xl:start-0",
+        (menuOpen || pickerOpen) && "opacity-100",
       )}
     >
+      <div className={cn("flex items-center rounded-full bg-surface p-0.5 shadow-bubble @max-2xl:p-1 @max-2xl:shadow-pop", mine && "flex-row-reverse")}>
       {canReact && (
         <ReactionPicker current={myReaction} onPick={(emoji) => onReact(message, emoji)} onOpenChange={setPickerOpen} align={mine ? "end" : "start"} />
       )}
@@ -176,6 +176,7 @@ export function MessageBubble({
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
+      </div>
     </div>
   );
 
@@ -188,26 +189,21 @@ export function MessageBubble({
       id={`message-${message.id}`}
       tabIndex={-1}
       className={cn(
-        "group flex items-end gap-1.5 rounded-3xl outline-none",
+        "group relative flex items-start gap-2.5 rounded-bubble outline-none",
         mine ? "flex-row-reverse" : "flex-row",
-        first ? "mt-3.5" : "mt-[3px]",
+        first ? "mt-3" : "mt-[3px]",
       )}
     >
       {showSender && !mine && (
         <span className="w-8 shrink-0" aria-hidden="true">
-          {last && <Avatar name={message.sender.name} src={message.sender.avatar} size="sm" />}
+          {first && <Avatar name={message.sender.name} src={message.sender.avatar} size="sm" />}
         </span>
       )}
       <div className={cn("flex min-w-0 flex-col", bubbleWidth, mine ? "items-end" : "items-start")}>
-        {showSender && first && !mine && (
-          <span dir="auto" className="mb-1 px-3.5 text-xs font-semibold text-fg-subtle">
-            {message.sender.name}
-          </span>
-        )}
         <Bubble
           mine={mine}
           first={first}
-          last={last}
+          sender={showSender && first && !mine ? message.sender.name : undefined}
           body={message.poll ? "" : (message.body ?? "")}
           forwarded={message.is_forwarded}
           mentions={message.mentions?.map((mention) => mention.name)}
@@ -215,10 +211,10 @@ export function MessageBubble({
           meId={meId}
           onQuoteClick={onQuoteClick}
           meta={meta}
-          voice={message.type === "audio" ? <VoiceMessage media={voice} message={message} mine={mine} meta={meta} /> : undefined}
+          voice={message.type === "audio" ? (time) => <VoiceMessage media={voice} message={message} time={time} /> : undefined}
           poll={message.poll ? <PollCard message={message} mine={mine} canVote={canReact} /> : undefined}
           visual={visual.length > 0 ? <MediaGrid media={visual} onOpen={onOpenMedia} /> : undefined}
-          files={files.length > 0 ? files.map((media) => <FileRow key={media.id} media={media} onColor={mine} />) : undefined}
+          files={files.length > 0 ? files.map((media) => <FileRow key={media.id} media={media} />) : undefined}
         />
         {reactions.length > 0 && (
           <Reactions reactions={reactions} meId={meId} mine={mine} disabled={!canReact} onToggle={(emoji) => onReact(message, emoji)} />
@@ -250,7 +246,7 @@ function Reactions({
   const names = new Intl.ListFormat(formatLocale(), { type: "conjunction" });
 
   return (
-    <div className={cn("relative z-[1] -mt-1.5 flex flex-wrap gap-1 px-2", mine && "justify-end")}>
+    <div className={cn("relative z-[1] -mt-1 flex flex-wrap gap-1 px-1.5", mine && "justify-end")}>
       {reactions.map((reaction) => {
         const reacted = reaction.users.some((user) => user.id === meId);
         const who = names.format(reaction.users.map((user) => (user.id === meId ? t("chat.bubble.you") : user.name)));
@@ -264,13 +260,13 @@ function Reactions({
             title={who}
             onClick={() => onToggle(reacted ? null : reaction.emoji)}
             className={cn(
-              "inline-flex h-7 animate-pop items-center gap-1 rounded-full px-2 text-[0.9375rem] leading-none shadow-soft ring-1 outline-none transition-[background-color,box-shadow,transform] duration-150",
-              "focus-visible:ring-2 focus-visible:ring-ring enabled:hover:-translate-y-px enabled:active:scale-95 disabled:cursor-default",
-              reacted ? "bg-primary-soft text-primary-soft-fg ring-primary/45" : "bg-surface text-fg-muted ring-line enabled:hover:ring-line-strong",
+              "inline-flex h-7 animate-pop items-center gap-1 rounded-full border px-2 text-[0.9375rem] leading-none outline-none transition-colors duration-150",
+              "focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
+              reacted ? "border-primary/40 bg-primary-soft text-primary-soft-fg" : "border-line bg-surface text-fg-muted enabled:hover:bg-surface-2",
             )}
           >
             <span aria-hidden="true">{reaction.emoji}</span>
-            {reaction.count > 1 && <span className="text-xs font-bold tabular-nums">{formatNumber(reaction.count)}</span>}
+            {reaction.count > 1 && <span className="text-xs font-medium tabular-nums">{formatNumber(reaction.count)}</span>}
           </button>
         );
       })}
@@ -299,25 +295,23 @@ export function PendingBubble({
   const visual = pending.attachments?.filter((attachment) => attachment.kind !== "file") ?? [];
   const files = pending.attachments?.filter((attachment) => attachment.kind === "file") ?? [];
   const meta = failed ? (
-    <CircleAlert className="inline size-3.5 align-[-0.2em]" aria-label={t("status.failed")} />
+    <CircleAlert className="size-3.5 text-danger" aria-label={t("status.failed")} />
   ) : (
-    <MessageStatusIcon status="sending" onBubble className="align-[-0.2em]" />
+    <MessageStatusIcon status="sending" />
   );
 
   return (
-    <div className={cn("flex flex-col items-end", first ? "mt-3.5" : "mt-[3px]")}>
-      {/* It grows out of the corner nearest the message box. */}
-      <div className={cn("flex origin-bottom-right animate-bubble-in flex-col items-end rtl:origin-bottom-left", bubbleWidth, !failed && !pending.attachments && "opacity-80")}>
+    <div className={cn("flex flex-col items-end", first ? "mt-3" : "mt-[3px]")}>
+      <div className={cn("flex animate-bubble-in flex-col items-end", bubbleWidth)}>
         <Bubble
           mine
           first={first}
-          last
           body={pending.body}
           reply={pending.replyTo}
           meId={meId}
           onQuoteClick={onQuoteClick}
           meta={meta}
-          voice={pending.voice ? <VoiceMessage local={pending.voice} mine meta={meta} /> : undefined}
+          voice={pending.voice ? (time) => <VoiceMessage local={pending.voice} time={time} /> : undefined}
           visual={
             visual.length > 0 ? (
               <div className="relative">
@@ -330,10 +324,9 @@ export function PendingBubble({
             files.length > 0 ? (
               <>
                 {files.map((attachment) => (
-                  <div key={attachment.id} className="flex items-center gap-3 rounded-2xl bg-white/14 p-2">
-                    <FileFace name={attachment.file.name} size={attachment.file.size} onColor />
+                  <PendingFileRow key={attachment.id} name={attachment.file.name} size={attachment.file.size}>
                     {!failed && visual.length === 0 && attachment === files[0] && <SendingFiles pending={pending} onCancel={() => onDiscard(pending)} inline />}
-                  </div>
+                  </PendingFileRow>
                 ))}
               </>
             ) : undefined
@@ -341,18 +334,18 @@ export function PendingBubble({
         />
       </div>
       {failed && (
-        <p className="mt-1.5 flex items-center gap-2 rounded-full bg-danger-soft px-3 py-1 text-xs font-medium text-danger">
+        <p className="mt-1.5 flex items-center gap-2 rounded-lg bg-surface px-3 py-1.5 text-[0.8125rem] text-danger shadow-bubble">
           {t("chat.bubble.notSent")}
           <button
             type="button"
             onClick={() => onRetry(pending)}
-            className="inline-flex items-center gap-1 font-bold hover:underline"
+            className="inline-flex items-center gap-1 font-semibold underline-offset-2 hover:underline"
           >
             <RotateCcw className="size-3" aria-hidden="true" />
             {t("chat.bubble.retry")}
           </button>
           <span aria-hidden="true">·</span>
-          <button type="button" onClick={() => onDiscard(pending)} className="font-bold hover:underline">
+          <button type="button" onClick={() => onDiscard(pending)} className="font-semibold underline-offset-2 hover:underline">
             {t("chat.bubble.discard")}
           </button>
         </p>
@@ -372,8 +365,8 @@ function SendingFiles({ pending, onCancel, inline = false }: { pending: PendingM
       aria-label={t("chat.media.stop")}
       title={t("chat.media.stop")}
       className={cn(
-        "grid size-12 shrink-0 place-items-center rounded-full bg-black/55 text-white outline-none transition-colors hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white",
-        inline ? "size-10" : "absolute inset-0 m-auto",
+        "grid shrink-0 place-items-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-2",
+        inline ? "size-10 bg-fg/8 text-fg-muted hover:bg-fg/12 focus-visible:ring-ring" : "absolute inset-0 m-auto size-12 bg-black/55 text-white hover:bg-black/70 focus-visible:ring-white",
       )}
     >
       <svg viewBox="0 0 40 40" className="col-start-1 row-start-1 size-full -rotate-90" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-label={t("chat.media.sending")}>
@@ -396,10 +389,26 @@ function SendingFiles({ pending, onCancel, inline = false }: { pending: PendingM
   );
 }
 
+/** The tail of the first bubble in a run, on the sender's side. */
+function Tail({ mine }: { mine: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 9 12"
+      aria-hidden="true"
+      className={cn(
+        "absolute top-0 h-3 w-[0.5625rem]",
+        mine ? "start-full -ms-px -scale-x-100 fill-bubble-out rtl:scale-x-100" : "end-full -me-px fill-bubble-in rtl:-scale-x-100",
+      )}
+    >
+      <path d="M9 0v12C7.8 7.6 5.2 4 1.2 2 .1 1.4.4 0 1.6 0Z" />
+    </svg>
+  );
+}
+
 function Bubble({
   mine,
   first,
-  last,
+  sender,
   body,
   forwarded = false,
   mentions,
@@ -411,16 +420,21 @@ function Bubble({
   visual,
   files,
   onQuoteClick,
-}: Position & {
+}: {
+  mine: boolean;
+  first: boolean;
+  /** Who it's from, where that isn't clear (in a group). */
+  sender?: string;
   body: string;
   forwarded?: boolean;
   /** Names marked in the text. */
   mentions?: string[];
   reply: ReplyTo | null;
   meId?: number;
+  /** The time and ticks, in the bottom corner. */
   meta: ReactNode;
-  /** A voice message's player, in place of text (it shows the time itself). */
-  voice?: ReactNode;
+  /** A voice message's player, in place of text. It finds room for the time itself. */
+  voice?: (time: ReactNode) => ReactNode;
   /** A poll, in place of text. */
   poll?: ReactNode;
   /** Photos and videos, above the text (their caption). */
@@ -428,25 +442,44 @@ function Bubble({
   files?: ReactNode;
   onQuoteClick: (messageId: number) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Pictures and files go almost to the edge; what's written around them keeps its distance.
+  const framed = Boolean(visual || files);
+  const aside = framed && "px-1.5";
+  const direction = textDirection(body) ?? i18n.dir();
+  const large = isFewEmoji(body);
+  // The time follows the last words when they end in its corner. Text that runs the other
+  // way ends in the opposite one, so there it gets a line of its own.
+  const inline = Boolean(body) && !large && direction === i18n.dir();
+  const onPicture = Boolean(visual) && !body && !files;
+  const time = (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-end gap-1 text-[0.6875rem] leading-4 whitespace-nowrap tabular-nums select-none",
+        mine ? "text-bubble-out-muted" : "text-fg-subtle",
+      )}
+    >
+      {meta}
+    </span>
+  );
+
   return (
     <div
       className={cn(
-        "min-w-0 rounded-[1.375rem] px-4 py-2.5",
-        voice && "px-3",
-        (visual || files) && "p-1.5",
-        mine ? "bubble-out" : "bg-bubble-in text-bubble-in-fg shadow-soft ring-1 ring-line",
-        // Inside a run, the corners on the sender's side tighten; the last one gets a tail.
-        mine && !first && "rounded-se-lg",
-        mine && !last && "rounded-ee-lg",
-        mine && last && "rounded-ee-[0.4rem]",
-        !mine && !first && "rounded-ss-lg",
-        !mine && !last && "rounded-es-lg",
-        !mine && last && "rounded-es-[0.4rem]",
+        "relative max-w-full min-w-0 rounded-bubble text-fg shadow-bubble",
+        mine ? "bg-bubble-out" : "bg-bubble-in",
+        first && (mine ? "rounded-se-none" : "rounded-ss-none"),
+        framed ? "p-1" : "px-2.5 pt-1.5 pb-1",
       )}
     >
+      {first && <Tail mine={mine} />}
+      {sender && (
+        <p className={cn("truncate text-[0.8125rem] font-medium", personColor(sender).ink, aside, framed && "pb-0.5")}>
+          <bdi>{sender}</bdi>
+        </p>
+      )}
       {forwarded && (
-        <p className={cn("mb-1 flex items-center gap-1 text-xs font-medium italic", (visual || files) && "px-2 pt-0.5", mine ? "opacity-85" : "text-fg-subtle")}>
+        <p className={cn("mb-0.5 flex items-center gap-1 text-xs", mine ? "text-bubble-out-muted" : "text-fg-subtle", aside)}>
           <Forward className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
           {t("chat.forward.label")}
         </p>
@@ -456,14 +489,14 @@ function Bubble({
           type="button"
           onClick={() => onQuoteClick(reply.id)}
           className={cn(
-            "mb-1.5 block w-full min-w-40 rounded-xl border-s-[3px] px-2.5 py-1.5 text-start text-[0.8125rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-            mine ? "border-white/75 bg-white/15 hover:bg-white/22" : "border-primary bg-primary-soft hover:bg-primary/15",
+            "relative mt-0.5 mb-1.5 block w-full min-w-44 overflow-hidden rounded-md bg-fg/5 py-1.5 ps-3.5 pe-2.5 text-start text-[0.8125rem] outline-none transition-colors duration-150 before:absolute before:inset-y-0 before:start-0 before:w-1 before:bg-current hover:bg-fg/8 focus-visible:ring-2 focus-visible:ring-ring",
+            reply.sender.id === meId ? "text-primary" : personColor(reply.sender.name).ink,
           )}
         >
-          <span className={cn("block font-bold", mine ? "text-bubble-out-fg" : "text-primary")}>
-            {reply.sender.id === meId ? t("chat.bubble.you") : reply.sender.name}
+          <span className="block truncate font-medium">
+            <bdi>{reply.sender.id === meId ? t("chat.bubble.you") : reply.sender.name}</bdi>
           </span>
-          <span className="block opacity-85">
+          <span className="block text-fg-muted">
             <MessageSnippet message={reply} className="line-clamp-2" />
           </span>
         </button>
@@ -471,32 +504,31 @@ function Bubble({
       {visual && (
         <div className="relative">
           {visual}
-          {/* Nothing below to hold the time: it goes on the picture. */}
-          {!body && !files && (
-            <span className="pointer-events-none absolute end-2 bottom-2 rounded-full bg-black/55 px-2 py-1 text-[0.6875rem] leading-none font-medium text-white select-none">
-              <span dir="auto">{meta}</span>
+          {onPicture && (
+            // "dark": white, and the lighter blue for ticks, in both themes.
+            <span className="dark pointer-events-none absolute end-1.5 bottom-1.5 flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[0.6875rem] leading-4 text-white tabular-nums select-none">
+              {meta}
             </span>
           )}
         </div>
       )}
-      {files && <div className={cn("flex w-[min(18rem,68vw)] max-w-full flex-col gap-1", visual && "mt-1.5")}>{files}</div>}
+      {files && <div className={cn("flex w-76 max-w-full flex-col gap-1", visual && "mt-1")}>{files}</div>}
+      {voice?.(time)}
       {poll}
-      {voice ??
-        ((body || files || !visual) && (
-          <p dir="auto" className={cn("text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap", (visual || files) && "max-w-[min(20rem,68vw)] px-2.5 pt-1.5 pb-1")}>
-            <MessageText text={body} mentions={mentions} />
-            <span
-              className={cn(
-                "float-end ms-3 mt-[0.45rem] text-[0.6875rem] leading-none font-medium select-none",
-                files && !body && "mt-0",
-                mine ? "text-bubble-out-fg/95" : "text-fg-subtle",
-              )}
-            >
-              {/* Isolated so a time inside right-to-left text doesn't read "AM 9:11". */}
-              <span dir="auto">{meta}</span>
-            </span>
-          </p>
-        ))}
+      {body && (
+        <p
+          dir={direction}
+          className={cn(
+            "break-words whitespace-pre-wrap",
+            large ? "text-[2.75rem] leading-tight" : "text-[0.9375rem] leading-normal",
+            framed && "max-w-80 px-1.5 pt-1",
+          )}
+        >
+          <MessageText text={body} mentions={mentions} />
+          {inline && <span className="float-end ms-3 mt-2 -mb-1">{time}</span>}
+        </p>
+      )}
+      {!inline && !onPicture && !voice && <div className={cn(framed ? "px-1.5 pt-0.5" : body && !large && "-mt-0.5")}>{time}</div>}
     </div>
   );
 }

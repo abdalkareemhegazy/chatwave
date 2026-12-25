@@ -34,7 +34,7 @@ export function MessageResults({ search, conversations }: { search: string; conv
 
   return (
     <section aria-label={t("chat.search.messages")} className="mt-3">
-      <h3 className="flex items-center gap-2 px-3 pt-1 pb-1.5 text-xs font-bold text-fg-subtle">
+      <h3 className="flex items-center gap-2 px-3 pt-1 pb-1.5 text-[0.8125rem] font-medium text-fg-subtle">
         {t("chat.search.messages")}
         {results.isFetching && <Loader2 className="size-3 animate-spin" aria-label={t("chat.search.searching")} />}
       </h3>
@@ -43,7 +43,7 @@ export function MessageResults({ search, conversations }: { search: string; conv
       ) : messages.length === 0 ? (
         !results.isPending && <p className="px-3 py-3 text-sm text-fg-muted">{t("chat.search.none", { query: term })}</p>
       ) : (
-        <ul className="space-y-1">
+        <ul>
           {messages.map((message) => (
             <MessageResult key={message.id} message={message} term={term} chat={conversations.find((c) => c.id === message.conversation_id)} />
           ))}
@@ -88,20 +88,20 @@ export function MessageResult({
         to={`/chat/${message.conversation_id}`}
         state={{ messageId: message.id }}
         onClick={onOpen}
-        className="block rounded-[1.25rem] px-3 py-2.5 outline-none transition-colors hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring"
+        className="block rounded-card px-3 py-2.5 outline-none transition-colors duration-150 hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <span className="flex items-baseline justify-between gap-2">
-          <span dir="auto" className="truncate text-sm font-semibold text-fg">
+          <span dir="auto" className="truncate text-[0.9375rem] font-medium text-fg">
             {chat?.name ?? message.sender.name}
           </span>
-          <time dateTime={message.created_at} className="shrink-0 text-xs font-medium text-fg-subtle">
+          <time dateTime={message.created_at} className="shrink-0 text-xs text-fg-subtle">
             {formatListTime(message.created_at)}
           </time>
         </span>
         <span className="mt-0.5 flex items-start gap-1.5 text-sm text-fg-muted">
           {spoken && <Mic className="mt-0.5 size-3.5 shrink-0" aria-label={t("chat.voice.label")} />}
           <span dir="auto" className="line-clamp-2 min-w-0 break-words">
-            <bdi className="font-medium text-fg-subtle">{sender}: </bdi>
+            <span className="text-fg-subtle"><bdi>{sender}</bdi>: </span>
             {text ? <Highlighted text={text} term={term} /> : <MessageSnippet message={message} />}
           </span>
         </span>
@@ -120,7 +120,7 @@ function Highlighted({ text, term }: { text: string; term: string }) {
     <>
       {from > 0 && "…"}
       {text.slice(from, start)}
-      <mark className="rounded-[0.3rem] bg-primary-soft font-semibold text-primary-soft-fg">{text.slice(start, end)}</mark>
+      <mark className="rounded-sm bg-primary-soft font-medium text-primary-soft-fg">{text.slice(start, end)}</mark>
       {text.slice(end)}
     </>
   );

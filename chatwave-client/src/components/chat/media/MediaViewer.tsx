@@ -40,7 +40,7 @@ export function MediaViewer({
   return (
     <Dialog.Root open={Boolean(item)} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-[#07060f]/95 backdrop-blur-md" />
+        <Dialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-black/95" />
         <Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-50 flex flex-col text-white outline-none">
           {item && <Stage items={items} index={index} item={item} onChange={onChange} onClose={onClose} onGoTo={onGoTo} />}
         </Dialog.Content>
@@ -97,7 +97,7 @@ function Stage({
     <>
       <header className="flex h-16 shrink-0 items-center gap-1 px-3 md:px-5">
         <div className="min-w-0 flex-1 px-1">
-          <Dialog.Title className="truncate text-sm font-bold">
+          <Dialog.Title className="truncate text-[0.9375rem] font-medium">
             <bdi>{message.sender.id === meId ? t("chat.bubble.you") : message.sender.name}</bdi>
           </Dialog.Title>
           <p className="truncate text-xs text-white/70">
@@ -252,7 +252,7 @@ function PhotoStage({
           width={media.width ?? undefined}
           height={media.height ?? undefined}
           className={cn(
-            "pointer-events-none absolute inset-0 m-auto h-auto max-h-full w-auto max-w-[calc(100%-1rem)] animate-fade-in rounded-lg object-contain md:max-w-[calc(100%-10rem)]",
+            "pointer-events-none absolute inset-0 m-auto h-auto max-h-full w-auto max-w-[calc(100%-1rem)] animate-fade-in object-contain md:max-w-[calc(100%-10rem)]",
             !dragging && "transition-transform duration-200",
           )}
           style={{ transform: `translate3d(${shown.x}px, ${shown.y}px, 0) scale(${zoom})` }}
@@ -279,7 +279,7 @@ function VideoStage({ media }: { media: MessageMedia }) {
           autoPlay
           playsInline
           onError={() => setFailed(true)}
-          className="max-h-full max-w-full rounded-lg bg-black outline-none"
+          className="max-h-full max-w-full bg-black outline-none"
           aria-label={t("chat.media.video")}
         />
       ) : (
@@ -310,7 +310,7 @@ function Strip({ items, index, onPick }: { items: ViewerItem[]; index: number; o
               aria-label={t("chat.media.position", { index: formatNumber(from + i + 1), total: formatNumber(items.length) })}
               onClick={() => onPick(media.id)}
               className={cn(
-                "block size-12 overflow-hidden rounded-xl bg-white/10 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-white",
+                "block size-12 overflow-hidden rounded-md bg-white/10 outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-white",
                 current ? "ring-2 ring-white" : "opacity-55 hover:opacity-100",
               )}
             >
@@ -336,7 +336,7 @@ function ToolButton({ icon: Icon, label, onClick, disabled }: { icon: LucideIcon
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="grid size-10 shrink-0 place-items-center rounded-full text-white/85 outline-none transition-colors hover:bg-white/12 hover:text-white focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35"
+      className="grid size-10 shrink-0 place-items-center rounded-full text-white/85 outline-none transition-colors duration-150 hover:bg-white/12 hover:text-white focus-visible:ring-2 focus-visible:ring-white disabled:opacity-35"
     >
       <Icon className="size-5" aria-hidden="true" />
     </button>

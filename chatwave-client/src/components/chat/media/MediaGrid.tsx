@@ -47,14 +47,14 @@ function Tiles<T extends { id: number | string; width: number | null; height: nu
   if (items.length === 1) {
     const ratio = ratioOf(items[0].width, items[0].height);
     return (
-      <div className="w-[min(20rem,68vw)] max-w-full overflow-hidden rounded-[1.125rem]" style={{ aspectRatio: ratio }}>
+      <div className="w-80 max-w-full overflow-hidden rounded-md" style={{ aspectRatio: ratio }}>
         {children(items[0], 0)}
       </div>
     );
   }
   const shown = items.slice(0, MAX_TILES);
   return (
-    <div className="grid w-[min(20rem,68vw)] max-w-full grid-cols-2 gap-1 overflow-hidden rounded-[1.125rem]">
+    <div className="grid w-80 max-w-full grid-cols-2 gap-1 overflow-hidden rounded-md">
       {shown.map((item, index) => (
         <div key={item.id} className={cn("min-w-0", items.length === 3 && index === 0 ? "col-span-2 aspect-[2/1]" : "aspect-square")}>
           {children(item, index === MAX_TILES - 1 ? items.length - MAX_TILES : 0)}
@@ -74,10 +74,10 @@ export function Tile({ media, more = 0, onOpen }: { media: MessageMedia; more?: 
       type="button"
       onClick={onOpen}
       aria-label={label}
-      className="group/tile relative block size-full overflow-hidden bg-fg/10 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      className="relative block size-full overflow-hidden bg-fg/10 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
     >
       {data ? (
-        <BlobImage blob={data} alt="" className="size-full animate-fade-in object-cover transition-transform duration-500 group-hover/tile:scale-[1.03]" />
+        <BlobImage blob={data} alt="" className="size-full animate-fade-in object-cover" />
       ) : isError ? (
         <ImageOff className="absolute inset-0 m-auto size-6 opacity-60" aria-hidden="true" />
       ) : (
@@ -91,7 +91,7 @@ export function Tile({ media, more = 0, onOpen }: { media: MessageMedia; more?: 
 function Overlay({ video, durationMs, more }: { video: boolean; durationMs: number | null; more: number }) {
   if (more > 0) {
     return (
-      <span className="absolute inset-0 grid place-items-center bg-black/55 font-display text-2xl font-extrabold text-white" dir="ltr">
+      <span className="absolute inset-0 grid place-items-center bg-black/55 text-2xl font-medium text-white" dir="ltr">
         +{formatNumber(more)}
       </span>
     );
@@ -99,11 +99,11 @@ function Overlay({ video, durationMs, more }: { video: boolean; durationMs: numb
   if (!video) return null;
   return (
     <>
-      <span className="absolute inset-0 m-auto grid size-11 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/25" aria-hidden="true">
+      <span className="absolute inset-0 m-auto grid size-11 place-items-center rounded-full bg-black/50 text-white" aria-hidden="true">
         <Play className="ms-0.5 size-5 fill-current rtl:ms-0 rtl:-me-0.5" />
       </span>
       {durationMs !== null && (
-        <span dir="ltr" className="absolute start-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[0.6875rem] font-bold text-white tabular-nums">
+        <span dir="ltr" className="absolute start-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[0.6875rem] leading-4 text-white tabular-nums">
           {formatDuration(durationMs)}
         </span>
       )}

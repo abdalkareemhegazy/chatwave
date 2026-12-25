@@ -11,7 +11,7 @@ export function PhoneField(props: ComponentProps<typeof PhoneFieldImpl>) {
       fallback={
         <div className="space-y-1.5" aria-busy="true">
           <span className="text-sm font-medium text-fg">{props.label}</span>
-          <div className="h-12 animate-pulse rounded-xl border border-line-strong bg-surface shadow-soft" />
+          <div className="h-12 rounded-control border border-line-strong bg-surface" />
         </div>
       }
     >

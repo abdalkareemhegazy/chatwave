@@ -1,25 +1,25 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { Dialog } from "radix-ui";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { LockKeyhole, Pencil, Plus, ShieldCheck, Trash2, UsersRound, X } from "lucide-react";
+import { Check, ChevronDown, LockKeyhole, Minus } from "lucide-react";
 import { useRoleActions, useRoles } from "../../hooks/useAdmin";
 import { getErrorMessage, getFieldErrors } from "../../lib/errors";
-import { opensDashboard, PERMISSION_GROUPS, permissionDescription, permissionLabel, roleName } from "../../lib/roles";
+import { PERMISSION_GROUPS, permissionDescription, permissionLabel, roleName } from "../../lib/roles";
 import { cn } from "../../lib/utils";
 import { useAuthStore } from "../../stores/authStore";
 import type { AdminRole } from "../../types/admin";
 import type { Permission } from "../../types/user";
+import { AdminPage, LoadFailed } from "../../components/admin/AdminPage";
 import { ConfirmDialog } from "../../components/admin/ConfirmDialog";
-import { PageHeader } from "../../components/admin/PageHeader";
 import { formatCount } from "../../components/admin/charts/chartUtils";
 import { Button } from "../../components/ui/Button";
-import { dialogContent, dialogDescription, dialogOverlay, dialogTitle } from "../../components/ui/dialogStyles";
-import { IconButton } from "../../components/ui/IconButton";
+import { DialogHeader } from "../../components/ui/DialogHeader";
+import { Modal } from "../../components/ui/Modal";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { Switch } from "../../components/ui/Switch";
+import { SwitchRow } from "../../components/ui/SwitchRow";
+import { TextArea } from "../../components/ui/TextArea";
 import { TextField } from "../../components/ui/TextField";
+import { TextLink } from "../../components/ui/TextLink";
 
 /**
  * Roles and what each one allows. Everyone has exactly one role; the Admin role always has
@@ -33,37 +33,31 @@ export default function RolesPage() {
   const [deleting, setDeleting] = useState<AdminRole | null>(null);
 
   return (
-    <>
-      <PageHeader
-        title={t("admin.roles.title")}
-        description={t("admin.roles.description")}
-        actions={
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus className="size-4" aria-hidden="true" />
-            {t("admin.roles.new")}
-          </Button>
-        }
-      />
-
+    <AdminPage
+      title={t("admin.roles.title")}
+      description={t("admin.roles.description")}
+      actions={
+        <Button size="sm" onClick={() => setEditing("new")}>
+          {t("admin.roles.new")}
+        </Button>
+      }
+    >
       {isPending ? (
-        <div className="grid gap-4 md:grid-cols-2" aria-label={t("admin.roles.loading")}>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-56 rounded-3xl" />
-          ))}
+        <div className="space-y-4" aria-label={t("admin.roles.loading")}>
+          <Skeleton className="h-32 rounded-card" />
+          <Skeleton className="h-80 rounded-card" />
         </div>
       ) : isError || !data ? (
-        <div className="card p-10 text-center">
-          <p className="text-sm text-fg-muted">{t("admin.roles.loadFailed")}</p>
-          <Button variant="secondary" size="sm" className="mt-4" onClick={() => void refetch()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <LoadFailed
+          message={t("admin.roles.loadFailed")}
+          onRetry={
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              {t("common.retry")}
+            </Button>
+          }
+        />
       ) : (
-        <div className="stagger-rise grid gap-4 md:grid-cols-2">
-          {data.roles.map((role) => (
-            <RoleCard key={role.id} role={role} onEdit={() => setEditing(role)} onDelete={() => setDeleting(role)} />
-          ))}
-        </div>
+        data.roles.map((role) => <RoleCard key={role.id} role={role} onEdit={() => setEditing(role)} onDelete={() => setDeleting(role)} />)
       )}
 
       <RoleEditor
@@ -87,7 +81,7 @@ export default function RolesPage() {
         pending={actions.remove.isPending}
         onConfirm={() => deleting && actions.remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
       />
-    </>
+    </AdminPage>
   );
 }
 
@@ -97,94 +91,93 @@ function RoleCard({ role, onEdit, onDelete }: { role: AdminRole; onEdit: () => v
   const mine = me?.role?.id === role.id;
   // Only admins can change the role they're in themselves (and nobody can change Admin).
   const editable = !role.locked && (!mine || me?.role?.key === "admin");
-  const Icon = opensDashboard(role.permissions) ? ShieldCheck : UsersRound;
+  const tags = [role.key && t("admin.roles.builtIn"), mine && t("admin.roles.yourRole")].filter(Boolean);
 
   return (
-    <section className="card flex flex-col p-5 transition-transform duration-300 hover:-translate-y-0.5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <span
-          className={cn(
-            "grid size-12 shrink-0 place-items-center rounded-2xl",
-            opensDashboard(role.permissions) ? "bg-action text-white shadow-glow" : "bg-fg/6 text-fg-muted",
-          )}
-        >
-          <Icon className="size-6" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="flex flex-wrap items-center gap-2 font-display text-lg font-bold tracking-[-0.015em] text-fg">
-            <bdi>{roleName(role)}</bdi>
-            {role.key && (
-              <span className="rounded-full bg-fg/6 px-2 py-0.5 font-sans text-[0.6875rem] font-semibold tracking-normal text-fg-muted">
-                {t("admin.roles.builtIn")}
-              </span>
-            )}
-            {mine && (
-              <span className="rounded-full bg-primary-soft px-2 py-0.5 font-sans text-[0.6875rem] font-semibold tracking-normal text-primary-soft-fg">
-                {t("admin.roles.yourRole")}
-              </span>
-            )}
-          </h2>
-          {(role.key || role.description) && (
-            <p dir={role.key ? undefined : "auto"} className="mt-1 text-sm text-fg-muted">
-              {role.key ? t(`admin.roleDescriptions.${role.key}`) : role.description}
-            </p>
-          )}
-          <Link
-            to={`/admin/people?role=${role.id}`}
-            className="mt-2 inline-block rounded-sm text-[0.8125rem] font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {t("admin.roles.peopleCount", { count: role.users_count })}
-          </Link>
-        </div>
-      </div>
-
-      <div className="mt-5 flex-1 border-t border-line/80 pt-4">
-        {role.locked ? (
-          <p className="flex items-center gap-2 text-sm text-fg-muted">
-            <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
-            {t("admin.roles.locked")}
+    <section className="card grid gap-x-10 gap-y-4 p-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <div>
+        <h2 className="text-lg leading-snug font-semibold">
+          <bdi>{roleName(role)}</bdi>
+        </h2>
+        <p className="mt-0.5 text-sm text-fg-subtle">
+          <TextLink to={`/admin/people?role=${role.id}`}>{t("admin.roles.peopleCount", { count: role.users_count })}</TextLink>
+          {tags.map((tag) => ` · ${tag}`)}
+        </p>
+        {(role.key || role.description) && (
+          <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+            <bdi>{role.key ? t(`admin.roleDescriptions.${role.key}`) : role.description}</bdi>
           </p>
-        ) : role.permissions.length === 0 ? (
-          <p className="text-sm text-fg-subtle">{t("admin.roles.noPermissions")}</p>
-        ) : (
-          <ul className="flex flex-wrap gap-1.5" aria-label={t("admin.roles.form.permissions")}>
-            {role.permissions.map((permission) => (
-              <li
-                key={permission}
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-semibold",
-                  permission.startsWith("admin.") ? "bg-primary-soft text-primary-soft-fg" : "bg-fg/6 text-fg-muted",
-                )}
-              >
-                {permissionLabel(permission)}
-              </li>
-            ))}
-          </ul>
         )}
+        {!role.locked &&
+          (editable ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={onEdit}>
+                {t("admin.roles.edit")}
+              </Button>
+              {role.deletable && (
+                <Button variant="ghost" size="sm" onClick={onDelete} className="text-danger hover:bg-danger-soft hover:text-danger">
+                  {t("admin.roles.delete")}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-fg-subtle">{t("admin.roles.ownRoleNote")}</p>
+          ))}
       </div>
 
-      {!role.locked && (
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" disabled={!editable} onClick={onEdit}>
-            <Pencil className="size-3.5" aria-hidden="true" />
-            {t("admin.roles.edit")}
-          </Button>
-          {role.deletable && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!editable}
-              onClick={onDelete}
-              className="text-danger hover:bg-danger-soft hover:text-danger"
-            >
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              {t("admin.roles.delete")}
-            </Button>
-          )}
-          {!editable && <p className="text-xs text-fg-subtle">{t("admin.roles.ownRoleNote")}</p>}
-        </div>
+      {role.locked ? (
+        <p className="flex items-center gap-2.5 border-t border-line pt-4 text-[0.9375rem] text-fg-muted lg:border-t-0 lg:pt-0">
+          <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
+          {t("admin.roles.locked")}
+        </p>
+      ) : (
+        <Allows permissions={role.permissions} />
       )}
     </section>
+  );
+}
+
+/** What a role allows, area by area. Each one opens to show exactly what's on and off. */
+function Allows({ permissions }: { permissions: Permission[] }) {
+  const { t } = useTranslation();
+
+  return (
+    <ul className="-mb-2.5 divide-y divide-line border-t border-line lg:-mt-2.5 lg:border-t-0" aria-label={t("admin.roles.form.permissions")}>
+      {PERMISSION_GROUPS.map((group) => {
+        const granted = group.permissions.filter((permission) => permissions.includes(permission)).length;
+        const total = group.permissions.length;
+        return (
+          <li key={group.id}>
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center gap-3 py-2.5 text-[0.9375rem] outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <span className="flex-1">{t(`admin.roles.groups.${group.id}`)}</span>
+                <span className={cn("text-sm", granted > 0 ? "text-fg-muted" : "text-fg-subtle")}>
+                  {granted === total
+                    ? t("admin.roles.all")
+                    : granted === 0
+                      ? t("admin.roles.none")
+                      : t("admin.roles.some", { granted: formatCount(granted), total: formatCount(total) })}
+                </span>
+                <ChevronDown className="size-4 shrink-0 text-fg-subtle transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <ul className="space-y-2 pt-0.5 pb-3.5 text-sm">
+                {group.permissions.map((permission) => {
+                  const on = permissions.includes(permission);
+                  const Icon = on ? Check : Minus;
+                  return (
+                    <li key={permission} className={cn("flex items-center gap-2.5", on ? "text-fg-muted" : "text-fg-subtle")}>
+                      <Icon className={cn("size-4 shrink-0", on && "text-primary")} aria-hidden="true" />
+                      {permissionLabel(permission)}
+                      <span className="sr-only">: {t(on ? "admin.system.on" : "admin.system.off")}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -235,109 +228,65 @@ function RoleEditor({ open, role, onClose }: { open: boolean; role: AdminRole | 
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content className={`${dialogContent} top-[5vh] max-h-[90vh] max-w-xl`}>
-          <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-            <div className="flex items-start justify-between gap-4 px-6 pt-6">
-              <div>
-                <Dialog.Title className={dialogTitle}>
-                  {role ? t("admin.roles.form.editTitle", { name: roleName(role) }) : t("admin.roles.form.createTitle")}
-                </Dialog.Title>
-                <Dialog.Description className={dialogDescription}>{t("admin.roles.form.intro")}</Dialog.Description>
-              </div>
-              <Dialog.Close asChild>
-                <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" />
-              </Dialog.Close>
-            </div>
+    <Modal open={open} onOpenChange={(next) => !next && onClose()} className="top-[5vh] max-h-[90vh] max-w-xl">
+      <DialogHeader title={role ? t("admin.roles.form.editTitle", { name: roleName(role) }) : t("admin.roles.form.createTitle")} />
+      <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+        <div className="scrollbar-thin min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-6 pb-6">
+          <p className="text-sm leading-relaxed text-fg-muted">{t("admin.roles.form.intro")}</p>
+          <TextField
+            label={t("admin.roles.form.name")}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setNameError(null);
+            }}
+            placeholder={t("admin.roles.form.namePlaceholder")}
+            maxLength={50}
+            disabled={builtIn}
+            error={nameError ?? undefined}
+            hint={builtIn ? t("admin.roles.form.nameBuiltIn") : undefined}
+          />
 
-            <div className="scrollbar-thin mt-5 min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-6">
-              <TextField
-                label={t("admin.roles.form.name")}
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setNameError(null);
-                }}
-                placeholder={t("admin.roles.form.namePlaceholder")}
-                maxLength={50}
-                disabled={builtIn}
-                error={nameError ?? undefined}
-                hint={builtIn ? t("admin.roles.form.nameBuiltIn") : undefined}
-                autoFocus={!builtIn}
-              />
+          {!builtIn && (
+            <TextArea
+              label={t("admin.roles.form.description")}
+              optional
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={255}
+              rows={2}
+              placeholder={t("admin.roles.form.descriptionPlaceholder")}
+            />
+          )}
 
-              {!builtIn && (
-                <div className="space-y-1.5">
-                  <label htmlFor="role-description" className="text-[0.8125rem] font-semibold text-fg">
-                    {t("admin.roles.form.description")}{" "}
-                    <span className="font-normal text-fg-subtle">{t("admin.confirm.optional")}</span>
-                  </label>
-                  <textarea
-                    id="role-description"
-                    dir="auto"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    maxLength={255}
-                    rows={2}
-                    placeholder={t("admin.roles.form.descriptionPlaceholder")}
-                    className="w-full resize-none rounded-2xl border border-line bg-surface-2/70 px-4 py-3 text-base text-fg outline-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-fg-subtle/85 hover:border-line-strong focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15 md:text-sm"
+          {PERMISSION_GROUPS.map((group) => (
+            <fieldset key={group.id} className="border-t border-line pt-5">
+              <legend className="contents text-base font-semibold">{t(`admin.roles.groups.${group.id}`)}</legend>
+              <div className="mt-3 space-y-4">
+                {group.permissions.map((permission) => (
+                  <SwitchRow
+                    key={permission}
+                    label={permissionLabel(permission)}
+                    hint={permissionDescription(permission)}
+                    locked={!canGrant(permission) && t("admin.roles.form.cantGrant")}
+                    checked={granted.has(permission)}
+                    onChange={(on) => toggle(permission, on)}
                   />
-                </div>
-              )}
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
 
-              <fieldset>
-                <legend className="text-[0.8125rem] font-semibold text-fg">{t("admin.roles.form.permissions")}</legend>
-                <div className="mt-3 space-y-4">
-                  {PERMISSION_GROUPS.map((group) => (
-                    <div key={group.id} className="overflow-hidden rounded-[1.25rem] ring-1 ring-line">
-                      <p className="border-b border-line bg-fg/4 px-4 py-2.5 text-xs font-bold tracking-wider text-fg-muted uppercase">
-                        {t(`admin.roles.groups.${group.id}`)}
-                      </p>
-                      <ul className="divide-y divide-line/80">
-                        {group.permissions.map((permission) => {
-                          const allowed = canGrant(permission);
-                          const id = `permission-${permission}`;
-                          return (
-                            <li key={permission} className="flex items-start justify-between gap-4 px-4 py-3">
-                              <div className="min-w-0">
-                                <label htmlFor={id} className={cn("text-sm font-semibold", allowed ? "text-fg" : "text-fg-subtle")}>
-                                  {permissionLabel(permission)}
-                                </label>
-                                <p id={`${id}-hint`} className="mt-0.5 text-[0.8125rem] text-fg-muted">
-                                  {allowed ? permissionDescription(permission) : t("admin.roles.form.cantGrant")}
-                                </p>
-                              </div>
-                              <Switch
-                                id={id}
-                                checked={granted.has(permission)}
-                                disabled={!allowed}
-                                onCheckedChange={(on) => toggle(permission, on)}
-                                aria-describedby={`${id}-hint`}
-                                className="mt-0.5"
-                              />
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
-            </div>
-
-            <div className="flex justify-end gap-2 border-t border-line/80 px-6 py-4">
-              <Dialog.Close asChild>
-                <Button variant="secondary">{t("common.cancel")}</Button>
-              </Dialog.Close>
-              <Button type="submit" loading={saving}>
-                {role ? t("admin.roles.form.save") : t("admin.roles.form.create")}
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" loading={saving}>
+            {role ? t("admin.roles.form.save") : t("admin.roles.form.create")}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

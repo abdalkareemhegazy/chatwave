@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { formatCount, formatPercent } from "./charts/chartUtils";
@@ -12,13 +12,10 @@ interface Delta {
   period: string;
 }
 
-// The tint of the icon tile only: decoration, never data.
-const tones = {
-  brand: "bg-primary-soft text-primary-soft-fg",
-  sky: "bg-sky-500/12 text-sky-700 dark:text-sky-300",
-  emerald: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300",
-  amber: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-};
+/** Headline numbers side by side in one card. The gaps show as hairlines, however the tiles wrap. */
+export function StatTiles({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line xl:grid-cols-4">{children}</div>;
+}
 
 /**
  * A headline number: label, value, optional change against the previous period (with an
@@ -27,35 +24,34 @@ const tones = {
 export function StatTile({
   label,
   value,
-  icon: Icon,
-  tone = "brand",
+  unit,
   delta,
   trend,
   footnote,
 }: {
   label: string;
   value: number;
-  icon?: LucideIcon;
-  tone?: keyof typeof tones;
+  /** What the value counts, when the label doesn't say: "people". */
+  unit?: string;
   delta?: Delta;
   trend?: number[];
   footnote?: ReactNode;
 }) {
   return (
-    <div className="card flex flex-col p-5 transition-transform duration-300 hover:-translate-y-0.5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-semibold text-fg-muted">{label}</p>
-        {Icon && (
-          <span className={cn("-mt-1 -me-1 grid size-10 shrink-0 place-items-center rounded-[0.875rem]", tones[tone])}>
-            <Icon className="size-5" aria-hidden="true" />
+    <div className="flex flex-col bg-surface p-4 sm:p-5">
+      <p className="text-sm text-fg-muted">{label}</p>
+      <div className="mt-1 flex items-end justify-between gap-3">
+        <p className="text-3xl leading-tight font-semibold">
+          {formatCount(value)}
+          {unit && <span className="ms-1.5 text-sm font-normal text-fg-subtle">{unit}</span>}
+        </p>
+        {trend && (
+          <span className="hidden sm:block">
+            <Sparkline values={trend} />
           </span>
         )}
       </div>
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <p className="font-display text-[2.25rem] leading-none font-extrabold tracking-[-0.035em] text-fg tabular-nums">{formatCount(value)}</p>
-        {trend && <Sparkline values={trend} />}
-      </div>
-      <div className="mt-3.5 text-[0.8125rem] text-fg-muted">{delta ? <DeltaText delta={delta} /> : footnote}</div>
+      {(delta || footnote) && <div className="mt-auto pt-2 text-[0.8125rem] text-fg-subtle">{delta ? <DeltaText delta={delta} /> : footnote}</div>}
     </div>
   );
 }
@@ -63,7 +59,7 @@ export function StatTile({
 function DeltaText({ delta }: { delta: Delta }) {
   const { t } = useTranslation();
   const change = delta.current - delta.previous;
-  const Icon = change > 0 ? TrendingUp : change < 0 ? TrendingDown : Minus;
+  const Icon = change > 0 ? ArrowUp : ArrowDown;
   const amount =
     delta.previous > 0
       ? formatPercent(Math.round((change / delta.previous) * 100) / 100, true)
@@ -72,17 +68,12 @@ function DeltaText({ delta }: { delta: Delta }) {
         : t("admin.overview.noChange");
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      <span
-        className={cn(
-          "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold",
-          change > 0 ? "bg-success-soft text-success" : change < 0 ? "bg-danger-soft text-danger" : "bg-fg/6 text-fg-muted",
-        )}
-      >
-        <Icon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+    <>
+      <span className={cn("font-medium", change > 0 ? "text-success" : change < 0 ? "text-danger" : "text-fg-muted")}>
+        {change !== 0 && <Icon className="me-0.5 inline size-3.5 align-[-0.15em]" aria-hidden="true" />}
         <bdi>{amount}</bdi>
-      </span>
-      <span>{delta.period}</span>
-    </span>
+      </span>{" "}
+      {delta.period}
+    </>
   );
 }

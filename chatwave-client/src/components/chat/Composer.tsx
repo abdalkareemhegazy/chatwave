@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import toast from "react-hot-toast";
-import { AudioLines, Check, Loader2, Mic, Pencil, Reply, SendHorizontal, Trash2, X } from "lucide-react";
+import { AudioLines, Check, Loader2, Mic, Pencil, SendHorizontal, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Activity } from "../../api/realtime";
 import { useDictation } from "../../hooks/useDictation";
@@ -37,8 +37,9 @@ const problemText = {
 } as const satisfies Record<RecorderProblem | "no-speech" | "engine", string>;
 
 const roundButton =
-  "grid size-11 shrink-0 place-items-center rounded-full outline-none transition-[box-shadow,transform,filter,background-color,color] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90";
-const actionButton = cn(roundButton, "bg-action text-white shadow-glow hover:shadow-glow-lg hover:brightness-110");
+  "grid size-11 shrink-0 place-items-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring";
+const toolButton = cn(roundButton, "text-fg-muted hover:bg-fg/6 hover:text-fg");
+const actionButton = cn(roundButton, "bg-primary text-primary-fg hover:bg-primary-hover");
 
 interface ComposerProps {
   value: string;
@@ -59,15 +60,14 @@ interface ComposerProps {
   replyTo: Message | null;
   editing: Message | null;
   meId?: number;
-  placeholder: string;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   /** In a group: the others in it, to name with @. */
   members?: PublicUser[];
 }
 
 /**
- * The message box: an island floating over the conversation, lit up while you type. With
- * nothing typed, the send button is a microphone: it records a voice message.
+ * The message box, over the bottom of the conversation. With nothing typed, the send button
+ * is a microphone: it records a voice message.
  */
 export function Composer({
   value,
@@ -83,7 +83,6 @@ export function Composer({
   replyTo,
   editing,
   meId,
-  placeholder,
   textareaRef,
   members,
 }: ComposerProps) {
@@ -213,30 +212,26 @@ export function Composer({
   };
 
   return (
-    <div className="shrink-0 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-5 md:pb-4 lg:px-7">
+    <div className="shrink-0 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-4 md:pb-3">
       <div
         className={cn(
-          "relative rounded-[1.75rem] bg-surface p-1.5 shadow-pop ring-1 ring-line transition-shadow duration-300",
-          remaining < 0 ? "ring-2 ring-danger/70" : recording ? "ring-2 ring-danger/45" : dictating ? "ring-2 ring-primary/50" : "focus-within:ring-2 focus-within:ring-primary/50",
+          "relative rounded-[1.625rem] bg-surface p-1 shadow-bubble ring-1",
+          remaining < 0 ? "ring-danger" : dictating ? "ring-primary" : "ring-line",
         )}
       >
         {mentioning && <MentionPicker id={mentionId} people={matches} active={active} allowed={canMention} onPick={mention} />}
         {context && (
-          <div className="mb-1 flex animate-rise items-center gap-3 rounded-[1.375rem] bg-primary-soft py-2 ps-3.5 pe-1.5">
-            {editing ? (
-              <Pencil className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            ) : (
-              <Reply className="size-4 shrink-0 text-primary rtl:-scale-x-100" aria-hidden="true" />
-            )}
-            <div className="min-w-0 flex-1 border-s-2 border-primary ps-2.5">
-              <p className="text-xs font-bold text-primary">
+          <div className="relative m-1 mb-1.5 flex animate-fade-in items-center gap-2 overflow-hidden rounded-lg bg-surface-2 py-1.5 ps-4 pe-1.5 text-[0.9375rem] before:absolute before:inset-y-0 before:start-0 before:w-1 before:bg-primary">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 text-[0.8125rem] font-medium text-primary">
+                {editing && <Pencil className="size-3.5 shrink-0" aria-hidden="true" />}
                 {editing
                   ? t("chat.composer.editing")
                   : replyTo?.sender.id === meId
                     ? t("chat.composer.replyingToSelf")
                     : t("chat.composer.replyingTo", { name: replyTo?.sender.name })}
               </p>
-              <p className="text-sm text-fg-muted">
+              <p className="text-fg-muted">
                 <MessageSnippet message={context} />
               </p>
             </div>
@@ -282,8 +277,8 @@ export function Composer({
             >
               <Trash2 className="size-5" aria-hidden="true" />
             </button>
-            <p className="flex shrink-0 items-center gap-2 text-sm font-bold text-fg tabular-nums" role="timer">
-              <span className="size-2.5 animate-pulse rounded-full bg-danger shadow-[0_0_10px_var(--danger)]" aria-hidden="true" />
+            <p className="flex shrink-0 items-center gap-2 text-[0.9375rem] text-fg tabular-nums" role="timer">
+              <span className="size-2.5 animate-pulse rounded-full bg-danger" aria-hidden="true" />
               <span dir="ltr">{formatDuration(recorder.elapsedMs)}</span>
             </p>
             <LiveMeter levels={recorder.levels} />
@@ -302,13 +297,13 @@ export function Composer({
           <DictationPanel dictation={dictation} />
         ) : (
           <form
-            className="flex items-end gap-1.5"
+            className="flex items-end"
             onSubmit={(event) => {
               event.preventDefault();
               if (canSend) onSubmit();
             }}
           >
-            {!editing && <AttachMenu onPick={pick} className={cn(roundButton, "text-fg-muted hover:bg-fg/7 hover:text-primary")} />}
+            {!editing && <AttachMenu onPick={pick} className={toolButton} />}
             <textarea
               ref={textareaRef}
               rows={1}
@@ -331,14 +326,14 @@ export function Composer({
                 event.preventDefault();
                 void attachments.add(pasted);
               }}
-              placeholder={hasFiles ? t("chat.media.captionPlaceholder") : placeholder}
+              placeholder={t(hasFiles ? "chat.media.captionPlaceholder" : "chat.thread.writePlaceholder")}
               aria-label={t("chat.composer.label")}
               dir="auto"
-              className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-2 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
+              className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-2 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle"
             />
             {/* Phones have emoji on their keyboard. */}
             <EmojiButton
-              className={cn(roundButton, "hidden text-fg-muted hover:bg-fg/7 hover:text-primary sm:grid")}
+              className={cn(toolButton, "hidden sm:grid")}
               onPick={insert}
               onClose={() => textareaRef.current?.focus()}
             />
@@ -349,7 +344,7 @@ export function Composer({
                 disabled={dictation.status !== "idle" || recorder.status !== "idle"}
                 aria-label={t("chat.dictation.start")}
                 title={t("chat.dictation.start")}
-                className={cn(roundButton, "text-fg-muted hover:bg-fg/7 hover:text-primary")}
+                className={cn(toolButton, "me-1")}
               >
                 {dictation.status === "starting" ? (
                   <Loader2 className="size-5 animate-spin" aria-hidden="true" />
@@ -365,7 +360,7 @@ export function Composer({
                 disabled={recorder.status === "starting"}
                 aria-label={t("chat.voice.record")}
                 title={t("chat.voice.record")}
-                className={cn(actionButton, !canSendVoice && "bg-fg/8 bg-none text-fg-subtle shadow-none hover:shadow-none")}
+                className={cn(actionButton, !canSendVoice && "bg-fg/8 text-fg-subtle hover:bg-fg/8")}
               >
                 {recorder.status === "starting" ? (
                   <Loader2 className="size-5 animate-spin" aria-hidden="true" />
@@ -379,7 +374,7 @@ export function Composer({
                 disabled={!canSend}
                 aria-label={editing ? t("chat.composer.save") : t("chat.composer.send")}
                 title={editing ? t("chat.composer.save") : t("chat.composer.sendShort")}
-                className={cn(actionButton, "disabled:bg-fg/8 disabled:bg-none disabled:text-fg-subtle disabled:shadow-none")}
+                className={cn(actionButton, "disabled:bg-fg/8 disabled:text-fg-subtle")}
               >
                 {editing ? (
                   <Check className="size-5" aria-hidden="true" />
@@ -393,7 +388,7 @@ export function Composer({
       </div>
 
       {remaining < 500 && (
-        <p className={cn("mt-1.5 px-4 text-end text-xs font-medium", remaining < 0 ? "text-danger" : "text-fg-subtle")} aria-live="polite">
+        <p className={cn("mt-1.5 px-4 text-end text-xs", remaining < 0 ? "text-danger" : "text-fg-subtle")} aria-live="polite">
           {remaining < 0
             ? t("chat.composer.charsOver", { count: -remaining })
             : t("chat.composer.charsLeft", { count: remaining })}
@@ -429,7 +424,7 @@ function DictationPanel({ dictation }: { dictation: ReturnType<typeof useDictati
       <p
         dir="auto"
         aria-live="polite"
-        className={cn("scrollbar-thin max-h-40 overflow-y-auto px-3.5 pt-2.5 pb-1.5 text-base leading-6 md:text-[0.9375rem]", dictation.heard ? "text-fg" : "text-fg-subtle")}
+        className={cn("scrollbar-thin max-h-40 overflow-y-auto px-4 pt-3 pb-1.5 text-base leading-6", dictation.heard ? "text-fg" : "text-fg-subtle")}
       >
         {dictation.heard || note}
       </p>
@@ -439,15 +434,15 @@ function DictationPanel({ dictation }: { dictation: ReturnType<typeof useDictati
           onClick={dictation.cancel}
           aria-label={t("chat.dictation.cancel")}
           title={t("chat.dictation.cancel")}
-          className={cn(roundButton, "text-fg-muted hover:bg-fg/7 hover:text-fg")}
+          className={toolButton}
         >
           <X className="size-5" aria-hidden="true" />
         </button>
-        <p className="shrink-0 text-sm font-bold text-fg tabular-nums" role="timer">
+        <p className="shrink-0 text-[0.9375rem] text-fg tabular-nums" role="timer">
           <span dir="ltr">{formatDuration(dictation.elapsedMs)}</span>
         </p>
         {finishing || dictation.download !== null ? (
-          <p className="flex min-w-0 flex-1 items-center gap-2 text-xs font-medium text-fg-muted" role="status">
+          <p className="flex min-w-0 flex-1 items-center gap-2 text-[0.8125rem] text-fg-muted" role="status">
             <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
             <span className="truncate">{dictation.heard ? note : ""}</span>
           </p>

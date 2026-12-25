@@ -1,23 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cn, hashString, initials } from "../../lib/utils";
-
-// A gradient per person, picked from their name. Full class names so Tailwind can see them.
-const palettes = [
-  "from-violet-500 to-indigo-600",
-  "from-sky-600 to-blue-700",
-  "from-pink-500 to-rose-600",
-  "from-orange-600 to-rose-600",
-  "from-emerald-600 to-teal-700",
-  "from-fuchsia-600 to-purple-700",
-  "from-cyan-600 to-sky-700",
-  "from-indigo-500 to-blue-700",
-];
+import { cn, initials } from "../../lib/utils";
+import { personColor } from "./personColors";
 
 const sizes = {
-  sm: "size-8 text-[0.6875rem]",
-  md: "size-10 text-[0.8125rem]",
-  lg: "size-12 text-[0.9375rem]",
+  sm: "size-8 text-xs",
+  md: "size-10 text-sm",
+  lg: "size-12 text-base",
   xl: "size-16 text-xl",
   hero: "size-24 text-3xl",
   "2xl": "size-40 text-5xl",
@@ -44,36 +33,19 @@ interface AvatarProps {
 export function Avatar({ name, src, size = "md", online, className }: AvatarProps) {
   const { t } = useTranslation();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const palette = palettes[hashString(name ?? "") % palettes.length];
+  const { tint, ink } = personColor(name);
 
   return (
     <span className={cn("relative inline-flex shrink-0", className)}>
       {src && failedSrc !== src ? (
-        <img
-          src={src}
-          alt=""
-          onError={() => setFailedSrc(src)}
-          className={cn("rounded-full object-cover ring-1 ring-fg/10", sizes[size])}
-        />
+        <img src={src} alt="" onError={() => setFailedSrc(src)} className={cn("rounded-full bg-surface-3 object-cover", sizes[size])} />
       ) : (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "grid place-items-center rounded-full bg-linear-to-br font-bold tracking-wide text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.28)]",
-            sizes[size],
-            palette,
-          )}
-        >
+        <span aria-hidden="true" className={cn("grid place-items-center rounded-full leading-none font-semibold", sizes[size], tint, ink)}>
           {initials(name)}
         </span>
       )}
       {online && (
-        <span
-          className={cn(
-            "absolute end-0 bottom-0 rounded-full border-surface bg-emerald-500 shadow-[0_0_10px_rgb(16_185_129/0.7)]",
-            dots[size],
-          )}
-        >
+        <span className={cn("absolute end-0 bottom-0 rounded-full border-surface bg-online", dots[size])}>
           <span className="sr-only">{t("chat.thread.online")}</span>
         </span>
       )}

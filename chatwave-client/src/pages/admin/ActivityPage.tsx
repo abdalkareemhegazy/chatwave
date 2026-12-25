@@ -1,10 +1,10 @@
 import { useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActivity } from "../../hooks/useAdmin";
 import { cn } from "../../lib/utils";
 import { ActivityList } from "../../components/admin/ActivityList";
-import { PageHeader } from "../../components/admin/PageHeader";
+import { AdminPage, LoadFailed } from "../../components/admin/AdminPage";
+import { Pager } from "../../components/admin/Pager";
 import { Button } from "../../components/ui/Button";
 import { Skeleton } from "../../components/ui/Skeleton";
 
@@ -17,40 +17,38 @@ export default function ActivityPage() {
   const goTo = (next: number) => setParams(next > 1 ? { page: String(next) } : {}, { replace: true });
 
   return (
-    <>
-      <PageHeader title={t("admin.activityPage.title")} description={t("admin.activityPage.description")} />
-
-      <section className={cn("card p-3 transition-opacity sm:p-4", isPlaceholderData && "opacity-60")}>
-        {isPending ? (
-          <div className="space-y-3 p-2" aria-label={t("admin.activityPage.loading")}>
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-12 rounded-2xl" />
-            ))}
-          </div>
-        ) : isError || !data ? (
-          <div className="p-8 text-center">
-            <p className="text-sm text-fg-muted">{t("admin.activityPage.loadFailed")}</p>
-            <Button variant="secondary" size="sm" className="mt-4" onClick={() => void refetch()}>
+    <AdminPage title={t("admin.activityPage.title")} description={t("admin.activityPage.description")}>
+      {isPending ? (
+        <div className="card space-y-5 p-5" aria-label={t("admin.activityPage.loading")}>
+          {[70, 55, 80, 62].map((width) => (
+            <Skeleton key={width} className="h-4" style={{ width: `${width}%` }} />
+          ))}
+        </div>
+      ) : isError || !data ? (
+        <LoadFailed
+          message={t("admin.activityPage.loadFailed")}
+          onRetry={
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
               {t("common.retry")}
             </Button>
+          }
+        />
+      ) : (
+        <section className={cn("card transition-opacity", isPlaceholderData && "opacity-60")}>
+          <div className="p-5">
+            <ActivityList entries={data.data} empty={t("admin.activityPage.empty")} />
           </div>
-        ) : (
-          <ActivityList entries={data.data} empty={t("admin.activityPage.empty")} />
-        )}
-      </section>
-
-      {data && data.meta.last_page > 1 && (
-        <nav aria-label={t("admin.pagination.label")} className="mt-4 flex items-center justify-end gap-2">
-          <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => goTo(page - 1)}>
-            <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
-            {t("admin.pagination.newer")}
-          </Button>
-          <Button variant="secondary" size="sm" disabled={page >= data.meta.last_page} onClick={() => goTo(page + 1)}>
-            {t("admin.pagination.older")}
-            <ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" />
-          </Button>
-        </nav>
+          {data.meta.last_page > 1 && (
+            <Pager
+              page={page}
+              pages={data.meta.last_page}
+              previous={t("admin.pagination.newer")}
+              next={t("admin.pagination.older")}
+              onChange={goTo}
+            />
+          )}
+        </section>
       )}
-    </>
+    </AdminPage>
   );
 }

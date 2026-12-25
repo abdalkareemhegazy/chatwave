@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { FlaskConical } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { useCountdown } from "../../hooks/useCountdown";
 import { cn, formatCountdown } from "../../lib/utils";
@@ -102,8 +101,7 @@ export function VerificationCodeForm({
       </div>
 
       {devCode && (
-        <div className="flex items-center gap-3 rounded-2xl border border-dashed border-primary/35 bg-primary-soft/60 px-4 py-3 text-[0.8125rem] text-fg-muted">
-          <FlaskConical className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <div className="flex items-center gap-3 rounded-control bg-surface-2 px-3.5 py-3 text-sm text-fg-muted">
           <span className="min-w-0 flex-1">
             <Trans
               i18nKey="auth.code.dev"
@@ -128,10 +126,10 @@ export function VerificationCodeForm({
         {submitting ? submittingLabel : submitLabel}
       </Button>
 
-      <p className="text-center text-sm text-fg-muted" aria-live="polite">
+      <p className="text-center text-[0.9375rem] text-fg-muted" aria-live="polite">
         {resendHint}{" "}
         {secondsLeft > 0 ? (
-          <span className="font-medium text-fg-subtle tabular-nums">
+          <span className="font-medium whitespace-nowrap text-fg-subtle tabular-nums">
             {t("auth.code.resendIn", { time: formatCountdown(secondsLeft) })}
           </span>
         ) : (

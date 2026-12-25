@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AlertDialog, Dialog, DropdownMenu } from "radix-ui";
+import { AlertDialog, DropdownMenu } from "radix-ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Camera, Copy, ImageOff, Link2, Link2Off, LogOut, MessageCircle, MoreHorizontal, Pencil, Quote, RefreshCw, ShieldCheck, ShieldOff, UserMinus, UserPlus, X } from "lucide-react";
+import { Camera, Copy, ImageOff, Link2, Link2Off, LogOut, MessageCircle, MoreHorizontal, Pencil, RefreshCw, ShieldCheck, ShieldOff, UserMinus, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { createConversation } from "../../api/conversations";
@@ -17,16 +17,20 @@ import type { PublicUser } from "../../types/user";
 import { PhotoEditorDialog, type PickedPhoto } from "../settings/PhotoEditorDialog";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
-import { alertContent, dialogContent, dialogDescription, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
+import { DialogHeader } from "../ui/DialogHeader";
+import { alertContent, dialogDescription, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
 import { IconButton } from "../ui/IconButton";
 import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menuStyles";
+import { Modal } from "../ui/Modal";
 import { Skeleton } from "../ui/Skeleton";
 import { Switch } from "../ui/Switch";
+import { TextArea } from "../ui/TextArea";
 import { TextField } from "../ui/TextField";
-import { DisappearingCard } from "./DisappearingCard";
-import { InfoPanel, PanelAction, PhotoViewer } from "./InfoPanel";
+import { DisappearingMessages } from "./DisappearingMessages";
+import { InfoPanel, PanelAction, PanelHero, PanelSection, PhotoViewer } from "./InfoPanel";
 import { SharedMedia } from "./media/SharedMedia";
 import { PeoplePicker } from "./PeoplePicker";
+import { PersonName } from "./PersonRow";
 
 /** A group's photo, name, description, people, invite link and settings. */
 export function GroupInfoPanel({
@@ -52,46 +56,32 @@ export function GroupInfoPanel({
 
   return (
     <InfoPanel title={t("chat.groups.info")} onClose={onClose}>
-      <section className="relative flex flex-col items-center overflow-hidden rounded-3xl bg-surface px-6 pt-10 pb-6 text-center shadow-card">
-        <div aria-hidden="true" className="bg-action absolute inset-x-0 top-0 h-32 opacity-90" />
-        <div className="relative">
-          <button
-            type="button"
-            disabled={!group.avatar}
-            onClick={() => setPhotoOpen(true)}
-            aria-label={t("chat.info.viewPhoto", { name: group.name })}
-            className="rounded-full ring-4 ring-surface outline-none focus-visible:ring-ring"
-          >
-            <Avatar name={group.name} src={group.avatar} size="2xl" />
-          </button>
-          {group.can_edit && <PhotoButton hasPhoto={group.avatar !== null} saving={actions.photo.isPending} onSave={(photo) => actions.photo.mutateAsync(photo)} />}
-        </div>
-        <h3 dir="auto" className="relative mt-5 font-display text-2xl font-extrabold tracking-[-0.03em] text-fg">
-          {group.name}
-        </h3>
-        <p className="mt-1 text-sm font-medium text-fg-muted">{t("chat.groups.people", { count: group.members_count })}</p>
+      <PanelHero
+        name={group.name}
+        src={group.avatar}
+        onViewPhoto={() => setPhotoOpen(true)}
+        photoButton={group.can_edit && <PhotoButton hasPhoto={group.avatar !== null} saving={actions.photo.isPending} onSave={(photo) => actions.photo.mutateAsync(photo)} />}
+      >
+        <p className="mt-1 text-[0.9375rem] text-fg-muted">{t("chat.groups.people", { count: group.members_count })}</p>
         {group.can_edit && (
           <Button variant="secondary" size="sm" className="mt-4" onClick={() => setEditing(true)}>
             <Pencil className="size-3.5" aria-hidden="true" />
             {t("chat.groups.edit")}
           </Button>
         )}
-      </section>
+      </PanelHero>
 
       {group.description && (
-        <section className="card p-5">
-          <h4 className="flex items-center gap-2 text-xs font-bold tracking-wider text-fg-subtle uppercase">
-            <Quote className="size-3.5" aria-hidden="true" />
-            {t("chat.groups.description")}
-          </h4>
-          <p dir="auto" className="mt-2.5 text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-fg">
+        <PanelSection title={t("chat.groups.description")}>
+          <p dir="auto" className="mt-1.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
             {group.description}
           </p>
-        </section>
+        </PanelSection>
       )}
 
-      <section className="card p-1.5" aria-label={t("chat.groups.members")}>
-        <h4 className="px-3.5 pt-3 pb-2 text-xs font-bold tracking-wider text-fg-subtle uppercase">{t("chat.groups.members")}</h4>
+      <SharedMedia conversationId={conversation.id} onOpenMedia={onOpenMedia} />
+
+      <PanelSection title={t("chat.groups.members")} className="px-0 pb-2 [&>h4]:px-6 [&>h4]:pb-1.5">
         {group.can_edit && (
           <PanelAction icon={UserPlus} onClick={() => setAdding(true)}>
             {t("chat.groups.add")}
@@ -104,16 +94,16 @@ export function GroupInfoPanel({
             ))}
           </ul>
         ) : (
-          <Skeleton className="m-3 h-10 rounded-2xl" />
+          <Skeleton className="mx-6 my-2 h-10 rounded-control" />
         )}
-      </section>
+      </PanelSection>
 
-      {isAdmin && data && <InviteCard invite={data.invite} saving={actions.invite.isPending} onChange={(on) => actions.invite.mutate(on)} />}
+      {isAdmin && data && <InviteLink invite={data.invite} saving={actions.invite.isPending} onChange={(on) => actions.invite.mutate(on)} />}
 
       {isAdmin && (
-        <section className="card space-y-4 p-5">
+        <section className="space-y-4 px-6 py-5">
           {(["only_admins_send", "only_admins_edit"] as const).map((setting) => (
-            <label key={setting} className="flex items-center justify-between gap-4 text-[0.9375rem] font-semibold">
+            <label key={setting} className="flex items-center justify-between gap-4 text-[0.9375rem] leading-snug">
               {t(setting === "only_admins_send" ? "chat.groups.onlyAdminsSend" : "chat.groups.onlyAdminsEdit")}
               <Switch checked={group[setting]} disabled={actions.settings.isPending} onCheckedChange={(on) => actions.settings.mutate({ [setting]: on })} />
             </label>
@@ -121,11 +111,9 @@ export function GroupInfoPanel({
         </section>
       )}
 
-      <DisappearingCard conversation={conversation} />
+      <DisappearingMessages conversation={conversation} />
 
-      <SharedMedia conversationId={conversation.id} onOpenMedia={onOpenMedia} />
-
-      <section className="card p-1.5">
+      <section className="py-2">
         <PanelAction icon={LogOut} danger onClick={() => setLeaving(true)}>
           {t("chat.groups.leave")}
         </PanelAction>
@@ -148,7 +136,7 @@ export function GroupInfoPanel({
           <AlertDialog.Content className={`${alertContent} max-w-sm`}>
             <AlertDialog.Title className={dialogTitle}>{t("chat.groups.leaveTitle", { name: group.name })}</AlertDialog.Title>
             <AlertDialog.Description className={dialogDescription}>{t(group.members_count === 1 ? "chat.groups.leaveLast" : "chat.groups.leaveBody")}</AlertDialog.Description>
-            <div className="mt-7 flex justify-end gap-2">
+            <div className="mt-6 flex justify-end gap-2">
               <AlertDialog.Cancel asChild>
                 <Button variant="secondary">{t("common.cancel")}</Button>
               </AlertDialog.Cancel>
@@ -179,21 +167,14 @@ function MemberRow({ member: { user, role }, isAdmin, actions }: { member: Group
   });
 
   return (
-    <li className="flex items-center gap-3 rounded-[1.125rem] px-3.5 py-2">
+    <li className="flex items-center gap-3 px-6 py-2">
       <Avatar name={user.name} src={user.avatar} online={isMe ? null : user.is_online} size="md" />
-      <div className="min-w-0 flex-1">
-        <p dir="auto" className="truncate text-start text-[0.9375rem] font-semibold">
-          {isMe ? t("chat.bubble.you") : user.name}
-        </p>
-        <p dir="auto" className="truncate text-start text-xs text-fg-subtle">
-          {user.status_text}
-        </p>
-      </div>
-      {role === "admin" && <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-bold text-primary-soft-fg">{t("chat.groups.admin")}</span>}
+      <PersonName person={user} name={isMe ? t("chat.bubble.you") : user.name} />
+      {role === "admin" && <span className="shrink-0 rounded-md bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary-soft-fg">{t("chat.groups.admin")}</span>}
       {!isMe && (
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <IconButton icon={MoreHorizontal} size="sm" label={t("chat.groups.memberMenu", { name: user.name })} className="-me-1.5" />
+            <IconButton icon={MoreHorizontal} size="sm" label={t("chat.groups.memberMenu", { name: user.name })} className="-me-2" />
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={12} className={menuContent}>
@@ -222,7 +203,7 @@ function MemberRow({ member: { user, role }, isAdmin, actions }: { member: Group
   );
 }
 
-function InviteCard({ invite, saving, onChange }: { invite: string | null; saving: boolean; onChange: (on: boolean) => void }) {
+function InviteLink({ invite, saving, onChange }: { invite: string | null; saving: boolean; onChange: (on: boolean) => void }) {
   const { t } = useTranslation();
   const allowed = useAuthStore(selectCan("groups.invite"));
   const link = invite && `${window.location.origin}/join/${invite}`;
@@ -236,15 +217,12 @@ function InviteCard({ invite, saving, onChange }: { invite: string | null; savin
   };
 
   return (
-    <section className="card p-1.5" aria-label={t("chat.groups.link")}>
+    <PanelSection title={t("chat.groups.link")} className="px-0 pb-2 [&>h4]:px-6 [&>h4]:pb-1.5">
       {link ? (
         <>
-          <div className="px-3.5 pt-3 pb-2">
-            <h4 className="text-xs font-bold tracking-wider text-fg-subtle uppercase">{t("chat.groups.link")}</h4>
-            <p dir="ltr" className="mt-2 text-sm break-all text-fg-muted">
-              {link}
-            </p>
-          </div>
+          <p dir="ltr" className="px-6 pb-2 text-sm break-all text-fg-muted">
+            {link}
+          </p>
           <PanelAction icon={Copy} onClick={() => void copy()}>
             {t("chat.groups.copyLink")}
           </PanelAction>
@@ -260,10 +238,10 @@ function InviteCard({ invite, saving, onChange }: { invite: string | null; savin
       ) : (
         <PanelAction icon={Link2} disabled={saving || !allowed} onClick={() => onChange(true)}>
           <span className="block">{t("chat.groups.makeLink")}</span>
-          <span className="block text-xs font-medium text-fg-subtle">{t(allowed ? "chat.groups.makeLinkHint" : "chat.groups.linkNotAllowed")}</span>
+          <span className="mt-0.5 block text-[0.8125rem] text-fg-subtle">{t(allowed ? "chat.groups.makeLinkHint" : "chat.groups.linkNotAllowed")}</span>
         </PanelAction>
       )}
-    </section>
+    </PanelSection>
   );
 }
 
@@ -277,9 +255,9 @@ function PhotoButton({ hasPhoto, saving, onSave }: { hasPhoto: boolean; saving: 
   return (
     <div className="absolute end-1 bottom-1 flex gap-1.5">
       {hasPhoto && (
-        <IconButton icon={ImageOff} label={t("chat.groups.removePhoto")} disabled={saving} className="bg-surface shadow-pop ring-1 ring-line" onClick={() => void onSave(null)} />
+        <IconButton icon={ImageOff} label={t("chat.groups.removePhoto")} disabled={saving} className="border border-line bg-surface hover:bg-surface-2" onClick={() => void onSave(null)} />
       )}
-      <IconButton icon={Camera} label={t("chat.groups.changePhoto")} disabled={saving} className="bg-surface shadow-pop ring-1 ring-line" onClick={() => input.current?.click()} />
+      <IconButton icon={Camera} label={t("chat.groups.changePhoto")} disabled={saving} className="bg-primary text-primary-fg ring-2 ring-surface hover:bg-primary-hover hover:text-primary-fg" onClick={() => input.current?.click()} />
       <input
         ref={input}
         type="file"
@@ -313,36 +291,21 @@ function EditDialog({ open, group, saving, onClose, onSave }: { open: boolean; g
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content aria-describedby={undefined} className={`${dialogContent} top-[14vh] max-w-md`}>
-          <form onSubmit={submit} className="space-y-4 p-6">
-            <Dialog.Title className={dialogTitle}>{t("chat.groups.edit")}</Dialog.Title>
-            <TextField label={t("chat.groups.name")} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoComplete="off" />
-            <label className="block space-y-1.5">
-              <span className="text-[0.8125rem] font-semibold">{t("chat.groups.description")}</span>
-              <textarea
-                dir="auto"
-                rows={3}
-                maxLength={500}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                className="scrollbar-thin w-full resize-none rounded-2xl border border-line bg-surface-2/70 px-4 py-3 text-base text-fg outline-none focus:border-primary focus:bg-surface focus:ring-4 focus:ring-primary/15"
-              />
-            </label>
-            <div className="flex justify-end gap-2 pt-2">
-              <Dialog.Close asChild>
-                <Button variant="secondary">{t("common.cancel")}</Button>
-              </Dialog.Close>
-              <Button type="submit" loading={saving} disabled={!name.trim()}>
-                {t("common.save")}
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Modal open={open} onOpenChange={(next) => !next && onClose()} className="top-[14vh] max-w-md">
+      <DialogHeader title={t("chat.groups.edit")} />
+      <form onSubmit={submit} className="space-y-4 px-6 pt-1 pb-6">
+        <TextField label={t("chat.groups.name")} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} autoComplete="off" />
+        <TextArea label={t("chat.groups.description")} rows={3} maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} />
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="secondary" onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" loading={saving} disabled={!name.trim()}>
+            {t("common.save")}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -360,25 +323,15 @@ function AddPeopleDialog({ open, members, saving, onClose, onAdd }: { open: bool
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => !next && close()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content aria-describedby={undefined} className={`${dialogContent} top-[10vh] max-h-[80vh] max-w-md`}>
-          <div className="flex items-start justify-between gap-4 px-6 pt-6">
-            <Dialog.Title className={dialogTitle}>{t("chat.groups.add")}</Dialog.Title>
-            <Dialog.Close asChild>
-              <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" />
-            </Dialog.Close>
-          </div>
-          <PeoplePicker chosen={people} onChange={setPeople} exclude={members.map((member) => member.user.id)} />
-          <div className="flex items-center justify-between gap-3 border-t border-line/70 p-4">
-            <p className="ps-2 text-[0.8125rem] text-fg-subtle">{t("chat.groups.addHint")}</p>
-            <Button disabled={people.length === 0} loading={saving} onClick={() => onAdd(people)} className="shrink-0">
-              {t("chat.groups.addConfirm")}
-            </Button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Modal open={open} onOpenChange={(next) => !next && close()} className="top-[10vh] max-h-[80vh] max-w-md">
+      <DialogHeader title={t("chat.groups.add")} />
+      <PeoplePicker chosen={people} onChange={setPeople} exclude={members.map((member) => member.user.id)} />
+      <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-4">
+        <p className="text-[0.8125rem] text-fg-subtle">{t("chat.groups.addHint")}</p>
+        <Button disabled={people.length === 0} loading={saving} onClick={() => onAdd(people)} className="shrink-0">
+          {t("chat.groups.addConfirm")}
+        </Button>
+      </div>
+    </Modal>
   );
 }

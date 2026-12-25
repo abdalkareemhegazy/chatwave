@@ -10,7 +10,7 @@ function withMentions(text: string, names: string[]): ReactNode {
   const escaped = [...names].sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return text.split(new RegExp(`(@(?:${escaped.join("|")})(?![\\p{L}\\p{N}]))`, "u")).map((part, index) =>
     index % 2 === 1 ? (
-      <span key={index} className="font-bold">
+      <span key={index} className="font-medium text-link">
         <bdi>{part}</bdi>
       </span>
     ) : (
@@ -30,7 +30,7 @@ export function MessageText({ text, mentions = [] }: { text: string; mentions?: 
         href={part}
         target="_blank"
         rel="noopener noreferrer"
-        className="break-all underline decoration-current/40 underline-offset-2 hover:decoration-current"
+        className="break-all text-link outline-none hover:underline focus-visible:underline"
       >
         {part}
       </a>

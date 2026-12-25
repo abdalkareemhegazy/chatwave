@@ -19,7 +19,8 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
 - Settings, one page per category: Profile (photo, name, about; a new photo can be zoomed
   and positioned before it's saved), Account (email or phone,
   password), Privacy (read receipts, online status, blocked people), Language, Appearance
-  (light, dark or device theme) and Devices (where you're signed in, with remote sign-out).
+  (light, dark or device theme), Voice messages (how exact the speech engine is),
+  Notifications, and Devices (where you're signed in, with remote sign-out).
 - Roles decide what everyone can do (see [Roles](#roles)), including whether they see
   message status and may turn off read receipts or hide their online status.
 - An admin dashboard at `/admin`: activity charts, everyone's accounts (search, filters),

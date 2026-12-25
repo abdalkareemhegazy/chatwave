@@ -7,12 +7,14 @@ import { conversationKeys } from "../../hooks/useConversations";
 import { checkCalls, hangUp } from "../../lib/calls/call";
 import { ring } from "../../lib/calls/ringtone";
 import { isMuted } from "../../lib/chatList";
+import { cn } from "../../lib/utils";
 import { useCallStore } from "../../stores/callStore";
 import { useRealtimeStore } from "../../stores/realtimeStore";
 import type { Conversation } from "../../types/conversation";
 import { Avatar } from "../ui/Avatar";
+import { Button } from "../ui/Button";
+import { OneLine } from "../ui/OneLine";
 import { CallScreen } from "./CallScreen";
-import { roundCallButton } from "./styles";
 import { useCallStatus } from "./useCallStatus";
 import { VideoView } from "./VideoView";
 
@@ -67,33 +69,50 @@ function IncomingCall() {
   const { t } = useTranslation();
   const { accept } = useCall();
   const call = useCallStore((s) => s.call);
+  const box = useRef<HTMLDivElement>(null);
+
+  // Not while you're typing: the next space or Enter would answer.
+  useEffect(() => {
+    if (!document.activeElement?.matches("input, textarea")) box.current?.focus();
+  }, []);
+
   if (!call) return null;
   const video = call.kind === "video";
+  const kind = t(video ? "calls.incomingVideo" : "calls.incomingVoice");
 
   return (
     <div
+      ref={box}
+      tabIndex={-1}
       role="alertdialog"
-      aria-label={t(video ? "calls.incomingVideo" : "calls.incomingVoice")}
-      className="fixed inset-x-3 top-3 z-[70] mx-auto flex max-w-md animate-pop items-center gap-3.5 rounded-[1.75rem] bg-surface p-3.5 shadow-pop ring-1 ring-line"
+      aria-label={kind}
+      aria-live="assertive"
+      className="fixed inset-x-3 top-3 z-[70] mx-auto max-w-sm animate-pop rounded-panel bg-surface p-4 shadow-float outline-none"
     >
-      <Avatar name={call.person.name} src={call.person.avatar} size="lg" />
-      <div className="min-w-0 flex-1">
-        <p dir="auto" className="truncate text-start font-display text-base font-bold">
-          {call.person.name}
-        </p>
-        <p className="text-sm text-fg-muted">{t(video ? "calls.incomingVideo" : "calls.incomingVoice")}</p>
+      <div className="flex items-center gap-3.5">
+        <Avatar name={call.person.name} src={call.person.avatar} size="lg" />
+        <div className="min-w-0 flex-1">
+          <p className="text-lg leading-snug font-semibold">
+            <OneLine>{call.person.name}</OneLine>
+          </p>
+          <p className="text-sm text-fg-muted">{kind}</p>
+        </div>
       </div>
-      <button type="button" onClick={hangUp} aria-label={t("calls.decline")} title={t("calls.decline")} className={roundCallButton("danger")}>
-        <PhoneOff className="size-5" aria-hidden="true" />
-      </button>
-      {video && (
-        <button type="button" onClick={() => accept(false)} aria-label={t("calls.acceptVoice")} title={t("calls.acceptVoice")} className={roundCallButton("quiet")}>
-          <Phone className="size-5" aria-hidden="true" />
-        </button>
-      )}
-      <button type="button" autoFocus onClick={() => accept(video)} aria-label={t("calls.accept")} title={t("calls.accept")} className={roundCallButton("accept")}>
-        {video ? <Video className="size-5" aria-hidden="true" /> : <Phone className="size-5" aria-hidden="true" />}
-      </button>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <Button variant="danger" size="lg" onClick={hangUp}>
+          <PhoneOff className="size-5" aria-hidden="true" />
+          {t("calls.decline")}
+        </Button>
+        <Button size="lg" onClick={() => accept(video)}>
+          {video ? <Video className="size-5" aria-hidden="true" /> : <Phone className="size-5" aria-hidden="true" />}
+          {t("calls.accept")}
+        </Button>
+        {video && (
+          <Button variant="ghost" onClick={() => accept(false)} className="col-span-2">
+            {t("calls.acceptVoice")}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -107,29 +126,25 @@ function SmallCall() {
   const status = useCallStatus();
   if (!call) return null;
   const picture = theirs.camera || theirs.screen;
+  const button = "grid size-11 shrink-0 place-items-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-fg";
 
   return (
-    <div role="region" aria-label={t("calls.title")} className="fixed end-4 bottom-24 z-[60] w-64 animate-pop overflow-hidden rounded-3xl bg-neutral-900 text-white shadow-2xl ring-1 ring-white/15">
+    // Under the chat's header, away from the newest messages.
+    <div role="region" aria-label={t("calls.title")} className="dark fixed end-4 top-32 z-[60] w-72 animate-pop overflow-hidden rounded-card bg-surface text-fg shadow-float">
       {picture && <VideoView stream={remoteStream} contain={theirs.screen} className="aspect-video w-full" />}
-      <div className="flex items-center gap-2.5 p-2.5">
+      <div className="flex items-center gap-2 p-2.5">
         {!picture && <Avatar name={call.person.name} src={call.person.avatar} size="md" />}
-        <div className="min-w-0 flex-1">
-          <p dir="auto" className="truncate text-start text-sm font-bold">
-            {call.person.name}
+        <div className="min-w-0 flex-1 px-1">
+          <p className="text-sm font-semibold">
+            <OneLine>{call.person.name}</OneLine>
           </p>
-          <p className="text-xs text-white/70 tabular-nums">{status}</p>
+          <p className="truncate text-[0.8125rem] text-fg-muted tabular-nums">{status}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => useCallStore.setState({ minimized: false })}
-          aria-label={t("calls.expand")}
-          title={t("calls.expand")}
-          className="grid size-9 place-items-center rounded-full bg-white/12 outline-none hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white"
-        >
-          <Maximize2 className="size-4" aria-hidden="true" />
+        <button type="button" onClick={() => useCallStore.setState({ minimized: false })} aria-label={t("calls.expand")} title={t("calls.expand")} className={cn(button, "bg-surface-3 hover:bg-line-strong")}>
+          <Maximize2 className="size-5" aria-hidden="true" />
         </button>
-        <button type="button" onClick={hangUp} aria-label={t("calls.end")} title={t("calls.end")} className="grid size-9 place-items-center rounded-full bg-red-600 outline-none hover:bg-red-500 focus-visible:ring-2 focus-visible:ring-white">
-          <PhoneOff className="size-4" aria-hidden="true" />
+        <button type="button" onClick={hangUp} aria-label={t("calls.end")} title={t("calls.end")} className={cn(button, "bg-danger-solid text-white hover:bg-danger-solid/85")}>
+          <PhoneOff className="size-5" aria-hidden="true" />
         </button>
       </div>
     </div>

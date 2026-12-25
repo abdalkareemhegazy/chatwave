@@ -5,14 +5,14 @@ import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { Trans, useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight, Mail, MessageSquareText, UserRound } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import i18n from "../i18n";
 import { register as registerAccount, requestRegistrationCode, type AuthResponse, type CodeSent } from "../api/auth";
 import { useAuthStore } from "../stores/authStore";
 import { getErrorMessage, getFieldErrors, getRetryAfter, getStatus } from "../lib/errors";
 import { guessCountry } from "../lib/phoneCountry";
 import { cn } from "../lib/utils";
-import { AuthHeading, AuthIcon, AuthLayout } from "../components/auth/AuthLayout";
+import { AuthFooter, AuthHeading, AuthLayout } from "../components/auth/AuthLayout";
 import { MethodSwitch } from "../components/auth/MethodSwitch";
 import { PasswordStrength } from "../components/auth/PasswordStrength";
 import { VerificationCodeForm } from "../components/auth/VerificationCodeForm";
@@ -214,7 +214,6 @@ function DetailsStep({
 
         <TextField
           label={t("auth.fields.name")}
-          icon={UserRound}
           placeholder={t("auth.fields.namePlaceholder")}
           autoComplete="name"
           error={errors.name?.message}
@@ -227,7 +226,6 @@ function DetailsStep({
               label={t("auth.fields.email")}
               type="email"
               dir="ltr"
-              icon={Mail}
               placeholder={t("auth.fields.emailPlaceholder")}
               autoComplete="email"
               autoCapitalize="none"
@@ -275,24 +273,16 @@ function DetailsStep({
           {...register("password_confirmation")}
         />
 
-        <Button type="submit" size="lg" loading={pending} className="group w-full">
-          {pending ? (
-            method === "phone" ? t("auth.register.texting") : t("auth.register.creating")
-          ) : (
-            <>
-              {method === "phone" ? t("auth.register.submitPhone") : t("auth.register.submitEmail")}
-              <ArrowRight
-                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
-                aria-hidden="true"
-              />
-            </>
-          )}
+        <Button type="submit" size="lg" loading={pending} className="w-full">
+          {method === "phone"
+            ? t(pending ? "auth.register.texting" : "auth.register.submitPhone")
+            : t(pending ? "auth.register.creating" : "auth.register.submitEmail")}
         </Button>
       </form>
 
-      <p className="mt-7 border-t border-line/80 pt-6 text-center text-sm text-fg-muted">
+      <AuthFooter>
         {t("auth.register.haveAccount")} <TextLink to="/login">{t("auth.register.signIn")}</TextLink>
-      </p>
+      </AuthFooter>
     </>
   );
 }
@@ -358,7 +348,7 @@ function VerifyPhoneStep({
       <button
         type="button"
         onClick={onBack}
-        className={cn(textLinkStyles, "mb-6 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg hover:no-underline")}
+        className={cn(textLinkStyles, "mb-5 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg hover:no-underline")}
       >
         <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("auth.register.verify.changeNumber")}
@@ -373,11 +363,7 @@ function VerifyPhoneStep({
             components={{ phone: <span dir="ltr" className="font-medium whitespace-nowrap text-fg" /> }}
           />
         }
-      >
-        <AuthIcon>
-          <MessageSquareText className="size-6" aria-hidden="true" />
-        </AuthIcon>
-      </AuthHeading>
+      />
 
       {detailsError && (
         <Alert className="mb-5">

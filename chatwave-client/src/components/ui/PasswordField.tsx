@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TextField, type TextFieldProps } from "./TextField";
 
@@ -10,7 +10,6 @@ export function PasswordField(props: Omit<TextFieldProps, "type" | "trailing">) 
 
   return (
     <TextField
-      icon={LockKeyhole}
       {...props}
       type={visible ? "text" : "password"}
       trailing={

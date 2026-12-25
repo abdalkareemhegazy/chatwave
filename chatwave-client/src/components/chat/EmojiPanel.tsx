@@ -56,7 +56,7 @@ export function EmojiPanel({ onPick }: { onPick: (emoji: string) => void }) {
       {/* The picker keeps its own styles inside; these are the settings it offers. */}
       <div
         ref={boxRef}
-        className="h-full [&_em-emoji-picker]:h-full [&_em-emoji-picker]:w-full [&_em-emoji-picker]:[--border-radius:18px] [&_em-emoji-picker]:[--font-family:inherit] [&_em-emoji-picker]:[--rgb-accent:106,68,245] [&_em-emoji-picker]:[--rgb-background:transparent] [&_em-emoji-picker]:[--shadow:none]"
+        className="h-full [&_em-emoji-picker]:h-full [&_em-emoji-picker]:w-full [&_em-emoji-picker]:[--border-radius:12px] [&_em-emoji-picker]:[--font-family:inherit] [&_em-emoji-picker]:[--rgb-accent:10,122,88] [&_em-emoji-picker]:[--rgb-background:transparent] [&_em-emoji-picker]:[--shadow:none]"
       />
     </div>
   );

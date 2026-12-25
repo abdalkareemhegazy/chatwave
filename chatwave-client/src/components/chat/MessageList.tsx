@@ -49,9 +49,15 @@ interface MessageListProps {
 
 interface Row {
   message: Message;
+  /** The first of a run from the same person. */
   first: boolean;
-  last: boolean;
 }
+
+/** Where a day's label is held, below the top of the list ("top-2"). */
+const LABEL_TOP = 8;
+
+/** What the conversation itself says: days, and things that happened. */
+const chip = "rounded-lg bg-surface px-3 py-1 text-[0.8125rem] text-fg-muted shadow-bubble";
 
 function groupByDay(messages: Message[]) {
   const days: { key: string; label: string; rows: Row[] }[] = [];
@@ -72,7 +78,6 @@ function groupByDay(messages: Message[]) {
     days.at(-1)!.rows.push({
       message,
       first: !sameRun(messages[i - 1], message),
-      last: !sameRun(message, messages[i + 1]),
     });
   });
   return days;
@@ -168,9 +173,25 @@ export function MessageList({
     if (jumpTo && !isLoading) void goTo.current(jumpTo.messageId);
   }, [jumpTo, isLoading]);
 
+  // Each day's label stays at the top while you scroll through that day, then gets out of
+  // the way. Marked on the elements themselves, so scrolling doesn't draw the list again.
+  const scrollingTimer = useRef(0);
+  const markStuckDays = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const { top } = el.getBoundingClientRect();
+    for (const day of el.querySelectorAll("section")) day.toggleAttribute("data-stuck", day.getBoundingClientRect().top < top + LABEL_TOP);
+  };
+  useLayoutEffect(markStuckDays, [days, isLoading]);
+  useEffect(() => () => window.clearTimeout(scrollingTimer.current), []);
+
   const onScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
+    markStuckDays();
+    el.toggleAttribute("data-scrolling", true);
+    window.clearTimeout(scrollingTimer.current);
+    scrollingTimer.current = window.setTimeout(() => el.removeAttribute("data-scrolling"), 1200);
     const bottom = Math.abs(el.scrollTop) < 80;
     if (bottom !== atBottom) {
       setAtBottom(bottom);
@@ -185,9 +206,9 @@ export function MessageList({
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className="scrollbar-thin fade-bottom flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain"
+        className="scrollbar-thin flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain"
       >
-        <div role="log" aria-label={t("chat.messages.label")} className="w-full px-3 pt-4 pb-6 md:px-6 lg:px-8">
+        <div role="log" aria-label={t("chat.messages.label")} className="@container w-full px-3 pt-4 pb-4 md:px-[5%]">
           <div ref={topRef} />
 
           {isLoading ? (
@@ -204,12 +225,10 @@ export function MessageList({
 
               {days.map((day) => (
                 <section key={day.key} aria-label={day.label}>
-                  <div className="sticky top-2 z-10 my-4 flex justify-center">
-                    <span className="rounded-full bg-surface/80 px-3.5 py-1 text-xs font-semibold text-fg-muted shadow-soft ring-1 ring-line backdrop-blur-md">
-                      {day.label}
-                    </span>
+                  <div className="pointer-events-none sticky top-2 z-10 my-4 flex justify-center">
+                    <span className={cn(chip, "transition-opacity duration-300 [[data-stuck]_&]:opacity-0 [[data-scrolling]_[data-stuck]_&]:opacity-100")}>{day.label}</span>
                   </div>
-                  {day.rows.map(({ message, first, last }) => message.type === "system" ? (
+                  {day.rows.map(({ message, first }) => message.type === "system" ? (
                     <Notice key={message.id} message={message} />
                   ) : message.type === "call" ? (
                     <CallNotice key={message.id} message={message} mine={message.sender.id === meId} canCall={canInteract} />
@@ -221,7 +240,6 @@ export function MessageList({
                       mine={message.sender.id === meId}
                       status={statusOf(message, receipts, meId)}
                       first={first}
-                      last={last}
                       showSender={showSender}
                       canInteract={canInteract}
                       canReact={canInteract || conversation?.type === "group"}
@@ -260,12 +278,12 @@ export function MessageList({
           type="button"
           onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
           className={cn(
-            "absolute end-5 bottom-5 inline-flex h-11 animate-pop items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-pop outline-none transition-[transform,filter] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring active:scale-95",
-            hasUnseen ? "bg-action text-white" : "w-11 justify-center border border-line bg-surface/90 px-0 text-fg backdrop-blur-md",
+            "absolute end-4 bottom-4 inline-flex h-11 animate-pop items-center gap-2 rounded-full px-4 text-sm font-medium shadow-pop outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring",
+            hasUnseen ? "bg-primary text-primary-fg hover:bg-primary-hover" : "w-11 justify-center bg-surface px-0 text-fg-muted hover:text-fg",
           )}
           aria-label={hasUnseen ? t("chat.messages.jumpNew") : t("chat.messages.jumpLatest")}
         >
-          <ArrowDown className="size-4" aria-hidden="true" />
+          <ArrowDown className="size-5" aria-hidden="true" />
           {hasUnseen && <span>{t("chat.messages.newMessages")}</span>}
         </button>
       )}
@@ -279,8 +297,8 @@ function ActivityBubble({ conversationId }: { conversationId: number }) {
   if (people.length === 0) return null;
   // The header says who, in words.
   return (
-    <div aria-hidden="true" className="mt-3.5 flex origin-bottom-left animate-bubble-in rtl:origin-bottom-right">
-      <span className="flex h-10 items-center gap-1.5 rounded-[1.375rem] rounded-es-[0.4rem] bg-bubble-in px-4 text-fg-subtle shadow-soft ring-1 ring-line">
+    <div aria-hidden="true" className="mt-3 flex animate-bubble-in">
+      <span className="flex h-9 items-center gap-1.5 rounded-bubble bg-bubble-in px-3.5 text-fg-subtle shadow-bubble">
         {people.every((person) => person.activity === "recording") && <Mic className="me-0.5 size-4 text-danger" />}
         {[0, 1, 2].map((dot) => (
           <span key={dot} className="size-1.5 animate-typing rounded-full bg-current" style={{ animationDelay: `${dot * 160}ms` }} />
@@ -293,8 +311,8 @@ function ActivityBubble({ conversationId }: { conversationId: number }) {
 /** Something that happened in the group: "Maya added Sam". */
 function Notice({ message }: { message: Message }) {
   return (
-    <div id={`message-${message.id}`} className="my-2.5 flex justify-center rounded-3xl px-4">
-      <span className="max-w-md rounded-2xl bg-surface/75 px-3.5 py-1 text-center text-xs leading-snug font-medium text-fg-muted shadow-soft ring-1 ring-line">
+    <div id={`message-${message.id}`} className="my-2.5 flex justify-center rounded-lg px-4">
+      <span className={cn(chip, "max-w-md text-center leading-snug")}>
         <MessageSnippet message={message} className="text-balance" />
       </span>
     </div>
@@ -310,20 +328,23 @@ function CallNotice({ message, mine, canCall }: { message: Message; mine: boolea
   const missed = call.outcome !== "answered";
   const Icon = call.kind === "video" ? Video : missed && !mine ? PhoneMissed : mine ? PhoneOutgoing : PhoneIncoming;
   return (
-    <div id={`message-${message.id}`} className={cn("mt-3.5 flex rounded-3xl", mine ? "justify-end" : "justify-start")}>
+    <div id={`message-${message.id}`} className={cn("mt-3 flex rounded-bubble", mine ? "justify-end" : "justify-start")}>
       <button
         type="button"
         disabled={!canCall}
         title={canCall ? t("calls.callAgain") : undefined}
         onClick={() => start(message.conversation_id, call.kind)}
-        className="flex items-center gap-3 rounded-[1.375rem] bg-surface px-3 py-2.5 text-start shadow-soft ring-1 ring-line outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring enabled:hover:ring-line-strong"
+        className={cn(
+          "flex min-w-52 items-center gap-3 rounded-bubble p-2 pe-4 text-start shadow-bubble outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          mine ? "bg-bubble-out" : "bg-bubble-in",
+        )}
       >
-        <span className={cn("grid size-10 place-items-center rounded-full", missed && !mine ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary-soft-fg")}>
-          <Icon className="size-[1.125rem] rtl:-scale-x-100" aria-hidden="true" />
+        <span className={cn("grid size-10 place-items-center rounded-full bg-fg/6", missed && !mine ? "text-danger" : "text-fg-muted")}>
+          <Icon className="size-5 rtl:-scale-x-100" aria-hidden="true" />
         </span>
         <span>
-          <span className="block text-sm font-semibold">{describeCall(call, mine, t)}</span>
-          <time dateTime={message.created_at} className="block text-xs text-fg-subtle">
+          <span className="block text-[0.9375rem]">{describeCall(call, mine, t)}</span>
+          <time dateTime={message.created_at} className={cn("block text-xs", mine ? "text-bubble-out-muted" : "text-fg-subtle")}>
             {formatTime(message.created_at)}
           </time>
         </span>
@@ -339,14 +360,11 @@ function ConversationStart({ conversation }: { conversation: Conversation }) {
 
   return (
     <div className="flex flex-col items-center px-4 pt-10 pb-2 text-center">
-      <span className="relative grid place-items-center">
-        <span aria-hidden="true" className="absolute size-24 rounded-full bg-primary/25 blur-2xl" />
-        <Avatar name={name} src={conversation.avatar} size="xl" className="relative rounded-full ring-4 ring-surface/80" />
-      </span>
-      <h3 dir="auto" className="mt-4 font-display text-xl font-extrabold tracking-[-0.02em]">
+      <Avatar name={name} src={conversation.avatar} size="xl" />
+      <h3 dir="auto" className="mt-3 text-lg font-semibold">
         {name}
       </h3>
-      <p className="mt-2.5 max-w-xs rounded-2xl bg-surface/75 px-4 py-2 text-[0.8125rem] leading-snug font-medium text-fg-muted shadow-soft ring-1 ring-line">
+      <p className={cn(chip, "mt-2 max-w-sm py-1.5 leading-snug text-balance")}>
         {conversation.type === "group"
           ? t("chat.messages.groupStart")
           : t("chat.messages.privateStart", { name: firstName })}
@@ -369,7 +387,7 @@ function MessagesSkeleton() {
     <div aria-label={t("chat.messages.loading")} className="space-y-2 pt-6">
       {rows.map((row, i) => (
         <div key={i} className={cn("flex", row.mine ? "justify-end" : "justify-start")}>
-          <Skeleton className={cn("h-11 rounded-[1.375rem]", row.width)} />
+          <Skeleton className={cn("h-10 rounded-bubble", row.width)} />
         </div>
       ))}
     </div>

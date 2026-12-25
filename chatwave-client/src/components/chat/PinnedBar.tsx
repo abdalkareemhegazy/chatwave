@@ -21,14 +21,14 @@ export function PinnedBar({ conversationId, canUnpin, onGoTo }: { conversationId
   const current = pins[index % pins.length];
 
   return (
-    <div className="flex shrink-0 animate-fade-in items-center gap-1 border-b border-line/70 bg-surface/80 pe-2 md:pe-4">
+    <div className="flex shrink-0 animate-fade-in items-center gap-1 border-b border-line bg-surface pe-3">
       <button
         type="button"
         onClick={() => {
           onGoTo(current.id);
           setIndex((i) => (i + 1) % pins.length);
         }}
-        className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 text-start outline-none transition-colors hover:bg-fg/4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:px-6"
+        className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 text-start outline-none transition-colors duration-150 hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:px-5"
       >
         {pins.length > 1 ? (
           <span className="flex h-8 w-1 shrink-0 flex-col gap-0.5" aria-hidden="true">
@@ -40,12 +40,12 @@ export function PinnedBar({ conversationId, canUnpin, onGoTo }: { conversationId
           <Pin className="size-4 shrink-0 text-primary" aria-hidden="true" />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold text-primary">
+          <span className="block text-[0.8125rem] leading-snug font-medium text-primary">
             {pins.length > 1
               ? t("chat.pins.titleMany", { index: formatNumber((index % pins.length) + 1), total: formatNumber(pins.length) })
               : t("chat.pins.title")}
           </span>
-          <span className="block text-sm text-fg-muted">
+          <span className="block text-sm leading-snug text-fg-muted">
             <MessageSnippet message={current} />
           </span>
         </span>

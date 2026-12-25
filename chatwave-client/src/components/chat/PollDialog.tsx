@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { Dialog } from "radix-ui";
-import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { usePolls } from "../../hooks/usePolls";
 import { Button } from "../ui/Button";
-import { dialogContent, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
-import { IconButton } from "../ui/IconButton";
+import { DialogHeader } from "../ui/DialogHeader";
+import { Modal } from "../ui/Modal";
 import { Switch } from "../ui/Switch";
 import { TextField } from "../ui/TextField";
 
@@ -14,14 +12,9 @@ const MAX_OPTIONS = 10;
 
 export function PollDialog({ conversationId, open, onClose }: { conversationId: number; open: boolean; onClose: () => void }) {
   return (
-    <Dialog.Root open={open} onOpenChange={(value) => !value && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content aria-describedby={undefined} className={`${dialogContent} top-[6vh] max-h-[88vh] max-w-md`}>
-          <PollForm conversationId={conversationId} onClose={onClose} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Modal open={open} onOpenChange={(value) => !value && onClose()} className="top-[6vh] max-h-[88vh] max-w-md">
+      <PollForm conversationId={conversationId} onClose={onClose} />
+    </Modal>
   );
 }
 
@@ -56,14 +49,9 @@ function PollForm({ conversationId, onClose }: { conversationId: number; onClose
         create.mutate({ question: question.trim(), options: filled, multiple, anonymous }, { onSuccess: onClose });
       }}
     >
-      <div className="flex items-start justify-between gap-4 px-6 pt-6">
-        <Dialog.Title className={dialogTitle}>{t("polls.new")}</Dialog.Title>
-        <Dialog.Close asChild>
-          <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" />
-        </Dialog.Close>
-      </div>
-      <div className="scrollbar-thin min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5">
-        <TextField label={t("polls.question")} value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={255} autoComplete="off" dir="auto" autoFocus />
+      <DialogHeader title={t("polls.new")} />
+      <div className="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pt-1 pb-6">
+        <TextField label={t("polls.question")} value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={255} autoComplete="off" />
         {options.map((option, index) => (
           <TextField
             key={index}
@@ -72,18 +60,17 @@ function PollForm({ conversationId, onClose }: { conversationId: number; onClose
             onChange={(event) => change(index, event.target.value)}
             maxLength={100}
             autoComplete="off"
-            dir="auto"
           />
         ))}
         {repeated && (
-          <p role="alert" className="text-sm font-medium text-danger">
+          <p role="alert" className="text-sm text-danger">
             {t("polls.repeated")}
           </p>
         )}
-        <div className="space-y-3 pt-2">
+        <div className="space-y-4 pt-2">
           {switches.map(({ id, label, checked, set }) => (
             <div key={id} className="flex items-center justify-between gap-4">
-              <label htmlFor={id} className="text-sm font-medium">
+              <label htmlFor={id} className="text-[0.9375rem]">
                 {label}
               </label>
               <Switch id={id} checked={checked} onCheckedChange={set} />
@@ -91,7 +78,7 @@ function PollForm({ conversationId, onClose }: { conversationId: number; onClose
           ))}
         </div>
       </div>
-      <div className="flex justify-end border-t border-line/70 p-4">
+      <div className="flex justify-end border-t border-line px-6 py-4">
         <Button type="submit" disabled={!question.trim() || filled.length < 2 || repeated} loading={create.isPending}>
           {t("polls.send")}
         </Button>

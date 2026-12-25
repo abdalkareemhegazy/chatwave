@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
-import { Dialog } from "radix-ui";
-import { Check, SendHorizontal, X } from "lucide-react";
+import { SendHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useConversations } from "../../hooks/useConversations";
 import { useMessageActions } from "../../hooks/useMessageActions";
 import { sortChats } from "../../lib/chatList";
-import { cn } from "../../lib/utils";
 import type { Message } from "../../types/message";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
-import { dialogContent, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
-import { IconButton } from "../ui/IconButton";
+import { CheckMark } from "../ui/CheckMark";
+import { DialogHeader } from "../ui/DialogHeader";
+import { listRow } from "../ui/listStyles";
+import { Modal } from "../ui/Modal";
+import { OneLine } from "../ui/OneLine";
 import { SearchInput } from "../ui/SearchInput";
 import { MessageSnippet } from "./MessageSnippet";
 
@@ -20,14 +21,9 @@ const MAX = 10;
 /** Sends a message on to other chats. */
 export function ForwardDialog({ message, onClose }: { message: Message | null; onClose: () => void }) {
   return (
-    <Dialog.Root open={message !== null} onOpenChange={(open) => !open && onClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content aria-describedby={undefined} className={`${dialogContent} top-[10vh] max-h-[80vh] max-w-md`}>
-          {message && <ForwardForm message={message} onClose={onClose} />}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Modal open={message !== null} onOpenChange={(open) => !open && onClose()} className="top-[10vh] max-h-[80vh] max-w-md">
+      {message && <ForwardForm message={message} onClose={onClose} />}
+    </Modal>
   );
 }
 
@@ -45,19 +41,14 @@ function ForwardForm({ message, onClose }: { message: Message; onClose: () => vo
 
   return (
     <>
-      <div className="flex items-start justify-between gap-4 px-6 pt-6">
-        <Dialog.Title className={dialogTitle}>{t("chat.forward.title")}</Dialog.Title>
-        <Dialog.Close asChild>
-          <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" />
-        </Dialog.Close>
-      </div>
-      <div className="mx-6 mt-3 rounded-xl border-s-[3px] border-primary bg-primary-soft px-3 py-2 text-sm text-fg-muted">
+      <DialogHeader title={t("chat.forward.title")} />
+      <div className="mx-5 mb-3 rounded-lg bg-surface-2 px-3.5 py-2.5 text-[0.9375rem] text-fg-muted">
         <MessageSnippet message={message} className="line-clamp-2" />
       </div>
-      <div className="px-6 pt-4 pb-3">
-        <SearchInput value={search} onChange={setSearch} label={t("chat.list.search")} autoFocus />
+      <div className="px-5 pb-3">
+        <SearchInput value={search} onChange={setSearch} label={t("chat.list.search")} />
       </div>
-      <ul className="scrollbar-thin min-h-44 flex-1 space-y-0.5 overflow-y-auto border-t border-line/70 p-2.5">
+      <ul className="scrollbar-thin min-h-44 flex-1 overflow-y-auto border-t border-line p-2">
         {chats.map((chat) => {
           const checked = chosen.includes(chat.id);
           return (
@@ -67,25 +58,20 @@ function ForwardForm({ message, onClose }: { message: Message; onClose: () => vo
                 role="checkbox"
                 aria-checked={checked}
                 onClick={() => toggle(chat.id)}
-                className="flex w-full items-center gap-3 rounded-[1.125rem] px-3 py-2 text-start outline-none transition-colors hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring"
+                className={listRow}
               >
                 <Avatar name={chat.name} src={chat.avatar} size="md" />
-                <span dir="auto" className="min-w-0 flex-1 truncate text-start text-[0.9375rem] font-semibold">
-                  {chat.name}
+                <span className="min-w-0 flex-1">
+                  <OneLine className="text-[0.9375rem]">{chat.name}</OneLine>
                 </span>
-                <span
-                  aria-hidden="true"
-                  className={cn("grid size-5 shrink-0 place-items-center rounded-full transition-colors", checked ? "bg-action text-white" : "ring-2 ring-line-strong ring-inset")}
-                >
-                  {checked && <Check className="size-3.5" strokeWidth={3} />}
-                </span>
+                <CheckMark checked={checked} />
               </button>
             </li>
           );
         })}
-        {chats.length === 0 && <li className="px-3 py-8 text-center text-sm text-fg-muted">{t("chat.list.noMatch", { query: search.trim() })}</li>}
+        {chats.length === 0 && <li className="px-3 py-8 text-center text-[0.9375rem] text-fg-muted">{t("chat.list.noMatch", { query: search.trim() })}</li>}
       </ul>
-      <div className="flex justify-end border-t border-line/70 p-4">
+      <div className="flex justify-end border-t border-line px-5 py-4">
         <Button
           disabled={chosen.length === 0}
           loading={forward.isPending}

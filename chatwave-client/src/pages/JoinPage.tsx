@@ -7,7 +7,10 @@ import { getInvite, joinGroup } from "../api/groups";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { buttonStyles } from "../components/ui/buttonStyles";
+import { Logo } from "../components/ui/Logo";
 import { Skeleton } from "../components/ui/Skeleton";
+import { TextLink } from "../components/ui/TextLink";
+import { useBandAtTop } from "../hooks/useApplyTheme";
 import { upsertConversation } from "../hooks/useConversations";
 import { getErrorMessage } from "../lib/errors";
 
@@ -17,6 +20,7 @@ export default function JoinPage() {
   const { token = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  useBandAtTop();
   const invite = useQuery({ queryKey: ["invite", token], queryFn: ({ signal }) => getInvite(token, signal) });
   const join = useMutation({
     mutationFn: () => joinGroup(token),
@@ -28,8 +32,11 @@ export default function JoinPage() {
   });
 
   return (
-    <main className="grid min-h-dvh place-items-center p-4">
-      <div className="panel flex w-full max-w-sm flex-col items-center rounded-panel px-7 py-9 text-center">
+    <main className="flex min-h-dvh flex-col items-center px-4 pb-10">
+      <div className="absolute icon-pattern inset-x-0 top-0 flex h-64 justify-center bg-band pt-8 [--pattern:rgb(255_255_255/0.05)]">
+        <Logo inverted className="h-fit" />
+      </div>
+      <div className="relative mt-32 flex w-full max-w-sm flex-col items-center rounded-panel bg-surface px-7 py-9 text-center shadow-float">
         {invite.isPending ? (
           <>
             <Skeleton className="size-24 rounded-full" />
@@ -37,38 +44,36 @@ export default function JoinPage() {
           </>
         ) : invite.isError ? (
           <>
-            <span className="grid size-14 place-items-center rounded-2xl bg-fg/5 text-fg-subtle">
-              <Link2Off className="size-7" aria-hidden="true" />
-            </span>
-            <h1 className="mt-5 font-display text-xl font-extrabold tracking-tight">{t("chat.join.failed")}</h1>
-            <p className="mt-2 text-sm text-fg-muted">{getErrorMessage(invite.error)}</p>
+            <Link2Off className="size-10 text-fg-subtle" strokeWidth={1.75} aria-hidden="true" />
+            <h1 className="mt-4 text-xl leading-snug font-semibold">{t("chat.join.failed")}</h1>
+            <p className="mt-2 text-fg-muted">{getErrorMessage(invite.error)}</p>
           </>
         ) : (
           <>
             <Avatar name={invite.data.name} src={invite.data.avatar} size="hero" />
-            <h1 dir="auto" className="mt-5 font-display text-2xl font-extrabold tracking-[-0.03em]">
+            <h1 dir="auto" className="mt-4 text-2xl leading-snug font-bold">
               {invite.data.name}
             </h1>
-            <p className="mt-1 text-sm font-medium text-fg-muted">{t("chat.groups.people", { count: invite.data.members_count })}</p>
+            <p className="mt-1 text-fg-muted">{t("chat.groups.people", { count: invite.data.members_count })}</p>
             {invite.data.description && (
-              <p dir="auto" className="mt-4 text-[0.9375rem] text-fg-muted">
+              <p dir="auto" className="mt-4 text-fg-muted">
                 {invite.data.description}
               </p>
             )}
             {invite.data.is_member ? (
-              <Link to={`/chat/${invite.data.conversation_id}`} className={buttonStyles({ className: "mt-7 w-full" })}>
+              <Link to={`/chat/${invite.data.conversation_id}`} className={buttonStyles({ size: "lg", className: "mt-7 w-full" })}>
                 {t("chat.join.open")}
               </Link>
             ) : (
-              <Button className="mt-7 w-full" loading={join.isPending} onClick={() => join.mutate()}>
+              <Button size="lg" className="mt-7 w-full" loading={join.isPending} onClick={() => join.mutate()}>
                 {t("chat.join.join")}
               </Button>
             )}
           </>
         )}
-        <Link to="/chat" className="mt-4 rounded-sm text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+        <TextLink to="/chat" className="mt-5 text-[0.9375rem]">
           {t("chat.thread.backToChats")}
-        </Link>
+        </TextLink>
       </div>
     </main>
   );

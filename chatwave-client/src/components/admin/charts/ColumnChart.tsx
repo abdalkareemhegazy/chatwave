@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "../../../lib/utils";
 import type { DayValue } from "./AreaChart";
 import { ChartTooltip } from "./ChartTooltip";
-import { formatCount, formatDay, labelIndexes, niceTicks, stepThrough, useElementWidth, useIsRtl } from "./chartUtils";
+import { formatCount, formatDay, LABEL_SPACE, labelIndexes, niceTicks, stepThrough, useElementWidth, useIsRtl } from "./chartUtils";
 
 /** A column with a 4px rounded top and a square foot on the baseline. */
 function columnPath(center: number, width: number, baseline: number, top: number): string {
@@ -68,7 +68,7 @@ export function ColumnChart({
       aria-label={t("admin.chart.keys", { description })}
       onKeyDown={onKeyDown}
       onBlur={() => setActive(null)}
-      className="relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       style={{ height }}
     >
       {width > 0 && (
@@ -88,7 +88,7 @@ export function ColumnChart({
               </text>
             </g>
           ))}
-          {labelIndexes(points.length, Math.floor(plotWidth / 64)).map((i) => (
+          {labelIndexes(points.length, Math.floor(plotWidth / LABEL_SPACE)).map((i) => (
             <text key={i} x={center(i)} y={height - 8} textAnchor={i === points.length - 1 ? "end" : "middle"} className="fill-fg-subtle text-[11px]">
               {formatDay(points[i].date, weekdays ? "axis-weekday" : "axis")}
             </text>

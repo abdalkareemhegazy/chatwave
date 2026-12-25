@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { FolderOpen, Images, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSharedMedia } from "../../../hooks/useMedia";
 import type { SharedKind } from "../../../api/media";
@@ -32,8 +31,8 @@ export function SharedMedia({
   const messages = shared.data?.pages.flatMap((page) => page.messages) ?? [];
 
   return (
-    <section className="card p-3" aria-label={t("chat.media.shared")}>
-      <div role="tablist" className="mb-3 flex gap-1 rounded-2xl bg-fg/5 p-1">
+    <section aria-label={t("chat.media.shared")} className="px-6 pt-2 pb-5">
+      <div role="tablist" className="mb-4 flex border-b border-line">
         {TABS.map((tab) => (
           <button
             key={tab.kind}
@@ -42,8 +41,8 @@ export function SharedMedia({
             aria-selected={kind === tab.kind}
             onClick={() => setKind(tab.kind)}
             className={cn(
-              "flex-1 rounded-xl px-3 py-1.5 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-              kind === tab.kind ? "bg-surface text-fg shadow-soft" : "text-fg-muted hover:text-fg",
+              "-mb-px h-11 flex-1 border-b-2 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              kind === tab.kind ? "border-primary text-primary" : "border-transparent text-fg-muted hover:text-fg",
             )}
           >
             {t(tab.label)}
@@ -52,34 +51,34 @@ export function SharedMedia({
       </div>
 
       {shared.isPending ? (
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-3 gap-1">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="aspect-square rounded-xl" />
+            <Skeleton key={i} className="aspect-square" />
           ))}
         </div>
       ) : shared.isError ? (
-        <p className="p-3 text-sm text-fg-muted">{getErrorMessage(shared.error)}</p>
+        <p className="py-3 text-[0.9375rem] text-fg-muted">{getErrorMessage(shared.error)}</p>
       ) : messages.length === 0 ? (
-        <Nothing icon={kind === "media" ? Images : FolderOpen} text={t(kind === "media" ? "chat.media.noMedia" : "chat.media.noFiles")} />
+        <p className="py-5 text-center text-[0.9375rem] text-fg-subtle">{t(kind === "media" ? "chat.media.noMedia" : "chat.media.noFiles")}</p>
       ) : kind === "media" ? (
-        <ul className="grid grid-cols-3 gap-1.5">
+        <ul className="grid grid-cols-3 gap-1">
           {messages.flatMap((message) =>
             visualMedia(message).map((media) => (
-              <li key={media.id} className="aspect-square overflow-hidden rounded-xl">
+              <li key={media.id} className="aspect-square overflow-hidden rounded-md">
                 <Tile media={media} onOpen={() => onOpenMedia(media.id, [...messages].reverse())} />
               </li>
             )),
           )}
         </ul>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="space-y-2.5">
           {messages.flatMap((message) =>
             (message.media ?? [])
               .filter((media) => media.kind === "file")
               .map((media) => (
                 <li key={media.id}>
                   <FileRow media={media} />
-                  <p className="mt-0.5 px-3 text-xs text-fg-subtle">{formatDayLabel(message.created_at)}</p>
+                  <p className="mt-1 px-2 text-xs text-fg-subtle">{formatDayLabel(message.created_at)}</p>
                 </li>
               )),
           )}
@@ -92,14 +91,5 @@ export function SharedMedia({
         </Button>
       )}
     </section>
-  );
-}
-
-function Nothing({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
-  return (
-    <p className="flex flex-col items-center gap-2 px-3 py-6 text-center text-sm text-fg-subtle">
-      <Icon className="size-6" aria-hidden="true" />
-      {text}
-    </p>
   );
 }

@@ -35,9 +35,9 @@ export function ChatMenu({ conversation, open, onOpenChange }: { conversation: C
         <DropdownMenu.Trigger
           aria-label={t("chat.organize.menu", { name })}
           title={t("chat.bubble.more")}
-          className="grid size-7 place-items-center rounded-full bg-surface text-fg-muted shadow-soft ring-1 ring-line outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
+          className="grid size-7 place-items-center rounded-full text-fg-muted outline-none hover:bg-fg/8 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ChevronDown className="size-4" aria-hidden="true" />
+          <ChevronDown className="size-5" aria-hidden="true" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content align="end" sideOffset={6} collisionPadding={12} className={menuContent}>
@@ -93,7 +93,7 @@ export function ChatMenu({ conversation, open, onOpenChange }: { conversation: C
             <AlertDialog.Description className={dialogDescription}>
               {t(confirming === "delete" ? "chat.organize.deleteBody" : "chat.organize.clearBody")}
             </AlertDialog.Description>
-            <div className="mt-7 flex justify-end gap-2">
+            <div className="mt-6 flex justify-end gap-2">
               <AlertDialog.Cancel asChild>
                 <Button variant="secondary">{t("common.cancel")}</Button>
               </AlertDialog.Cancel>

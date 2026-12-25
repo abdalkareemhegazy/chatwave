@@ -26,7 +26,7 @@ export function EmojiButton({ onPick, onClose, className }: { onPick: (emoji: st
             event.preventDefault();
             onClose();
           }}
-          className="z-50 w-[21.5rem] max-w-[calc(100vw-1.5rem)] origin-(--radix-popover-content-transform-origin) animate-pop rounded-3xl border border-line bg-surface p-1.5 shadow-pop outline-none"
+          className="z-50 w-[21.5rem] max-w-[calc(100vw-1.5rem)] origin-(--radix-popover-content-transform-origin) animate-pop rounded-card bg-surface p-1.5 shadow-pop outline-none"
         >
           <EmojiPanel onPick={onPick} />
         </Popover.Content>

@@ -16,8 +16,8 @@ export function IconButton({ icon: Icon, label, size = "md", className, type = "
       aria-label={label}
       title={label}
       className={cn(
-        "inline-grid shrink-0 place-items-center rounded-full text-fg-muted transition-[background-color,color,transform] duration-200",
-        "hover:bg-fg/7 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-50",
+        "inline-grid shrink-0 place-items-center rounded-full text-fg-muted transition-colors duration-150",
+        "hover:bg-fg/6 hover:text-fg active:bg-fg/10 disabled:pointer-events-none disabled:opacity-50",
         "outline-none focus-visible:ring-2 focus-visible:ring-ring",
         size === "md" ? "size-10" : "size-8",
         className,

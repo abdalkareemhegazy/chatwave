@@ -1,15 +1,15 @@
-import type { ReactNode } from "react";
-import { Link, Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
+import { useState, type ReactNode } from "react";
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, History, KeyRound, LayoutDashboard, Server, Users, type LucideIcon } from "lucide-react";
 import { useSession } from "../../hooks/useSession";
-import { signInIdentifier } from "../../lib/account";
+import { useUnread } from "../../hooks/useUnread";
 import { cn } from "../../lib/utils";
 import { useAuthStore } from "../../stores/authStore";
 import type { Permission } from "../../types/user";
-import { Avatar } from "../../components/ui/Avatar";
+import { NavRail } from "../../components/chat/NavRail";
+import { StarredDialog } from "../../components/chat/StarredDialog";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
-import { Logo, LogoMark } from "../../components/ui/Logo";
 import { ThemeToggle } from "../../components/ui/ThemeToggle";
 import ActivityPage from "./ActivityPage";
 import OverviewPage from "./OverviewPage";
@@ -58,119 +58,82 @@ export default function AdminApp() {
   );
 }
 
+/** The rail everyone knows from the chats, the dashboard's sections, and the open page. */
 function AdminLayout() {
   const { t } = useTranslation();
-  const user = useAuthStore((s) => s.user);
+  const { pathname } = useLocation();
   const allowed = useAllowedSections();
+  const unread = useUnread();
+  const [starredOpen, setStarredOpen] = useState(false);
   // Keeps the role fresh: someone who loses admin access is sent back to the chat.
   useSession();
 
   return (
-    <div className="min-h-dvh lg:flex lg:gap-3 lg:p-3">
-      {/* Wide screens: a floating glass sidebar. */}
-      <aside className="panel sticky top-3 hidden h-[calc(100dvh-1.5rem)] w-[17rem] shrink-0 flex-col rounded-panel lg:flex">
-        <div className="flex h-[4.5rem] items-center gap-2.5 px-5">
-          <Logo />
-          <AdminPill />
-        </div>
-        <nav aria-label={t("admin.nav.label")} className="flex-1 space-y-1 px-3 pt-2">
+    <div className="flex h-dvh overflow-hidden bg-surface">
+      <NavRail active="admin" unread={unread} onStarred={() => setStarredOpen(true)} className="hidden md:flex" />
+
+      <aside className="hidden w-60 shrink-0 flex-col border-e border-line lg:flex">
+        <p className="flex h-16 shrink-0 items-center px-5 text-xl font-bold">{t("admin.nav.label")}</p>
+        <nav aria-label={t("admin.nav.label")} className="px-2">
           {allowed.map(({ id, to, icon: Icon, end }) => (
             <NavLink
-              key={to}
+              key={id}
               to={to}
               end={end}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold outline-none transition-[background-color,color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-ring",
-                  isActive ? "bg-action text-white shadow-glow" : "text-fg-muted hover:bg-fg/6 hover:text-fg",
+                  "flex h-12 items-center gap-4 rounded-card px-4 text-[0.9375rem] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  isActive ? "bg-surface-3/80" : "hover:bg-surface-2",
                 )
               }
             >
-              <Icon className="size-[1.125rem]" aria-hidden="true" />
+              <Icon className="size-5 shrink-0 text-fg-muted" aria-hidden="true" />
               {t(`admin.nav.${id}`)}
             </NavLink>
           ))}
         </nav>
-        <div className="space-y-2 p-3">
-          <Link
-            to="/chat"
-            className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-fg-muted outline-none transition-colors hover:bg-fg/6 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowLeft className="size-[1.125rem] rtl:rotate-180" aria-hidden="true" />
-            {t("admin.nav.backToChats")}
-          </Link>
-          <div className="flex items-center gap-2">
-            <LanguageToggle className="flex-1 justify-center" />
-            <ThemeToggle />
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl bg-fg/4 px-3 py-2.5">
-            <Avatar name={user?.name} src={user?.avatar} />
-            <div className="min-w-0">
-              <p dir="auto" className="truncate text-sm font-bold text-fg">
-                {user?.name}
-              </p>
-              <p className="truncate text-xs text-fg-subtle">
-                <span dir="ltr">{signInIdentifier(user)}</span>
-              </p>
-            </div>
-          </div>
-        </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
-        {/* Phones and tablets: a top bar with tabs. */}
-        <header className="sticky top-0 z-20 border-b border-line/70 bg-surface/80 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
-          <div className="flex h-14 items-center justify-between gap-3 px-4">
-            <div className="flex items-center gap-2.5">
-              <LogoMark className="sm:hidden" />
-              <Logo className="hidden sm:inline-flex" />
-              <AdminPill />
-            </div>
-            <div className="flex items-center gap-1">
-              <LanguageToggle compact className="h-9 gap-1.5 bg-transparent px-2.5 shadow-none ring-0 backdrop-blur-none hover:bg-fg/6" />
-              <ThemeToggle className="size-9 hover:bg-fg/6" />
-              <Link
-                to="/chat"
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-semibold text-fg-muted outline-none hover:bg-fg/6 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
-                {t("admin.nav.chats")}
-              </Link>
-            </div>
-          </div>
-          <nav aria-label={t("admin.nav.label")} className="scrollbar-thin flex gap-1 overflow-x-auto px-3 pb-2.5">
-            {allowed.map(({ id, to, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isActive ? "bg-action text-white shadow-glow" : "text-fg-muted hover:bg-fg/6",
-                  )
-                }
-              >
-                <Icon className="size-4" aria-hidden="true" />
-                {t(`admin.nav.${id}`)}
-              </NavLink>
-            ))}
-          </nav>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Phones have no rail. */}
+        <header className="flex h-14 shrink-0 items-center gap-1.5 px-2 md:hidden">
+          <Link
+            to="/chat"
+            aria-label={t("chat.thread.backToChats")}
+            className="grid size-10 shrink-0 place-items-center rounded-full text-fg-muted outline-none transition-colors duration-150 hover:bg-fg/6 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
+          </Link>
+          <p className="me-auto text-xl font-bold">{t("admin.nav.label")}</p>
+          <LanguageToggle compact className="size-10 justify-center px-0 [&_span]:text-sm [&_svg]:hidden" />
+          <ThemeToggle />
         </header>
+        {/* The sections as tabs, where there's no room for them beside the page. */}
+        <nav aria-label={t("admin.nav.label")} className="flex shrink-0 overflow-x-auto [scrollbar-width:none] border-b border-line px-2 lg:hidden">
+          {allowed.map(({ id, to, end }) => (
+            <NavLink
+              key={id}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                cn(
+                  "grid h-12 shrink-0 grow place-items-center border-b-2 px-3 text-sm font-medium outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grow-0 sm:px-5",
+                  isActive ? "border-primary text-primary" : "border-transparent text-fg-muted hover:text-fg",
+                )
+              }
+            >
+              {t(`admin.nav.${id}`)}
+            </NavLink>
+          ))}
+        </nav>
 
-        <main className="mx-auto w-full max-w-[1240px] animate-fade-in px-4 py-6 sm:px-6 lg:px-7 lg:py-7">
+        {/* Keyed by the page, so each one opens at its top. */}
+        <main key={pathname} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto bg-canvas">
           <Outlet />
         </main>
       </div>
-    </div>
-  );
-}
 
-function AdminPill() {
-  const { t } = useTranslation();
-  return (
-    <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[0.625rem] font-bold tracking-wider text-primary-soft-fg uppercase ring-1 ring-primary/20">
-      {t("admin.badge")}
-    </span>
+      <StarredDialog open={starredOpen} onOpenChange={setStarredOpen} />
+    </div>
   );
 }

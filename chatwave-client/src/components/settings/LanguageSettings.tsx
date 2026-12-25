@@ -2,7 +2,7 @@ import { RadioGroup } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../../hooks/useLanguage";
 import { LANGUAGES, type Language } from "../../i18n/languages";
-import { ChoiceCheck } from "./ChoiceCheck";
+import { CheckMark } from "../ui/CheckMark";
 import { choiceCard } from "./choiceStyles";
 import { SettingsCard } from "./SettingsCard";
 
@@ -18,7 +18,7 @@ export function LanguageSettings() {
   const { language, changeLanguage } = useLanguage();
 
   return (
-    <SettingsCard title={t("settings.language.title")} description={t("settings.language.description")}>
+    <SettingsCard description={t("settings.language.description")}>
       <RadioGroup.Root
         value={language}
         onValueChange={(value) => void changeLanguage(value as Language)}
@@ -32,23 +32,19 @@ export function LanguageSettings() {
               aria-hidden="true"
               dir={LANGUAGES[code].dir}
               lang={code}
-              className="thread-wallpaper flex h-28 flex-col justify-end gap-1.5 rounded-2xl bg-surface p-3 ring-1 ring-line"
+              className="relative icon-pattern flex h-28 flex-col items-start justify-center gap-1.5 overflow-hidden rounded-md bg-chat px-3 text-sm"
             >
-              <span className="w-fit max-w-full truncate rounded-2xl rounded-es-md bg-bubble-in px-3 py-1.5 text-[0.8125rem] text-bubble-in-fg shadow-soft ring-1 ring-line">
-                {samples[code].incoming}
-              </span>
-              <span className="bubble-out ms-auto w-fit max-w-full truncate rounded-2xl rounded-ee-md px-3 py-1.5 text-[0.8125rem]">
-                {samples[code].outgoing}
-              </span>
+              <span className="max-w-full truncate rounded-bubble rounded-ss-none bg-bubble-in px-2.5 py-1.5 shadow-bubble">{samples[code].incoming}</span>
+              <span className="max-w-full self-end truncate rounded-bubble rounded-se-none bg-bubble-out px-2.5 py-1.5 shadow-bubble">{samples[code].outgoing}</span>
             </span>
-            <span className="mt-2.5 flex items-center justify-between gap-2 px-1.5 pb-0.5">
+            <span className="mt-2 flex items-center justify-between gap-2 px-1 py-0.5">
               <span>
-                <span lang={code} className="block text-[0.9375rem] font-bold text-fg">
+                <span lang={code} className="block text-[0.9375rem]">
                   {LANGUAGES[code].name}
                 </span>
-                <span className="block text-xs text-fg-muted">{t(`settings.language.${LANGUAGES[code].dir}`)}</span>
+                <span className="block text-[0.8125rem] text-fg-subtle">{t(`settings.language.${LANGUAGES[code].dir}`)}</span>
               </span>
-              <ChoiceCheck />
+              <CheckMark checked={language === code} />
             </span>
           </RadioGroup.Item>
         ))}

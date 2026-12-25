@@ -7,5 +7,5 @@ export function VideoView({ stream, mirrored = false, contain = false, className
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream;
   }, [stream]);
-  return <video ref={ref} autoPlay playsInline muted className={cn("bg-neutral-950", contain ? "object-contain" : "object-cover", mirrored && "-scale-x-100", className)} />;
+  return <video ref={ref} autoPlay playsInline muted className={cn("bg-black", contain ? "object-contain" : "object-cover", mirrored && "-scale-x-100", className)} />;
 }

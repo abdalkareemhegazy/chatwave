@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Navigate, useMatch } from "react-router-dom";
-import { useConversations } from "../hooks/useConversations";
 import { useRealtime } from "../hooks/useRealtime";
 import { useSession } from "../hooks/useSession";
-import { cn, formatNumber } from "../lib/utils";
-import { isMuted } from "../lib/chatList";
+import { useUnread } from "../hooks/useUnread";
+import { cn } from "../lib/utils";
 import { useUIStore } from "../stores/uiStore";
 import { ConversationView } from "../components/chat/ConversationView";
 import { EmptyThread } from "../components/chat/EmptyThread";
@@ -17,12 +16,12 @@ import { SettingsHome, SettingsPage } from "../components/settings/SettingsPage"
 import { findSettingsCategory } from "../components/settings/settingsCategories";
 
 /**
- * The signed-in app: glass panels floating over the aurora. A narrow rail, a list on the
- * start side and what's open from it.
+ * The signed-in app: a narrow rail, a list on the start side and what's open from it, split
+ * by hairlines.
  *   /chat/:id        the chat list and a conversation
  *   /chat/:id/info   the same, with the contact info panel open
  *   /settings/:id    the settings menu and one settings page
- * Phones show one panel at a time, edge to edge, and no rail.
+ * Phones show one column at a time, and no rail.
  */
 export default function ChatPage() {
   const conversationMatch = useMatch("/chat/:conversationId/*");
@@ -40,7 +39,7 @@ export default function ChatPage() {
   const setChatListHidden = useUIStore((s) => s.setChatListHidden);
   const listHidden = activeId !== null && chatListHidden;
   const listClass = cn(
-    "panel w-full overflow-hidden md:w-[18.5rem] md:rounded-panel lg:w-[21.5rem] xl:w-96",
+    "w-full border-line bg-surface md:w-[19rem] md:border-e lg:w-[22.5rem] xl:w-[25.5rem]",
     listHidden ? "hidden" : showDetail ? "hidden md:flex" : "flex",
   );
 
@@ -69,7 +68,7 @@ export default function ChatPage() {
   }, []);
 
   return (
-    <div className="flex h-dvh overflow-hidden md:gap-3 md:p-3">
+    <div className="flex h-dvh overflow-hidden bg-surface">
       <NavRail active={onSettings ? "settings" : "chats"} unread={unread} onStarred={() => setStarredOpen(true)} className="hidden md:flex" />
 
       {onSettings ? (
@@ -78,7 +77,7 @@ export default function ChatPage() {
         <Sidebar activeId={activeId} onNewChat={() => setNewChatOpen(true)} onStarred={() => setStarredOpen(true)} className={listClass} />
       )}
 
-      <main className={cn("panel-dim min-w-0 flex-1 flex-col overflow-hidden md:rounded-panel", showDetail ? "flex" : "hidden md:flex")}>
+      <main className={cn("min-w-0 flex-1 flex-col overflow-hidden", showDetail ? "flex" : "hidden md:flex")}>
         {onSettings ? (
           sectionId === undefined ? (
             <SettingsHome />
@@ -98,22 +97,4 @@ export default function ChatPage() {
       <StarredDialog open={starredOpen} onOpenChange={setStarredOpen} />
     </div>
   );
-}
-
-/**
- * Unread messages in other conversations (not muted or archived ones): shown on the rail, and as "(3) ChatWave" in the
- * tab title.
- */
-function useUnread(activeId: number | null): number {
-  const { data: conversations } = useConversations();
-  const unread = conversations?.reduce((sum, c) => sum + (c.id === activeId || c.archived_at || isMuted(c) ? 0 : c.unread_count), 0) ?? 0;
-
-  useEffect(() => {
-    document.title = unread > 0 ? `(${formatNumber(unread)}) ChatWave` : "ChatWave";
-    return () => {
-      document.title = "ChatWave";
-    };
-  }, [unread]);
-
-  return unread;
 }

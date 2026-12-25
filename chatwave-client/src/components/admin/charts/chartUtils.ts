@@ -70,6 +70,9 @@ export function formatDay(date: string, style: "axis" | "axis-weekday" | "long" 
   return parseDay(date).toLocaleDateString(formatLocale(), options);
 }
 
+/** Room for one date under a chart, the longer Arabic months included. */
+export const LABEL_SPACE = 88;
+
 /** Evenly spaced indexes for axis labels, always ending on the last point. */
 export function labelIndexes(count: number, maxLabels: number): number[] {
   if (count <= 0) return [];

@@ -19,7 +19,8 @@
     "or": "or",
     "copyright": "© {{year}} ChatWave",
     "clearSearch": "Clear search",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "optional": "(optional)"
   },
   "language": {
     "label": "Language",
@@ -86,23 +87,27 @@
   },
   "auth": {
     "intro": {
-      "eyebrow": "Messaging for teams",
-      "headline": "Conversations your team can <hl>count on.</hl>",
-      "body": "Know the moment a message is delivered and seen, sign in with your email or phone number, and use ChatWave in English or Arabic.",
-      "preview": {
-        "contact": "Lina Haddad",
-        "online": "Online",
-        "incoming": "Can you send the final slides before the call?",
-        "outgoing": "Sent them a minute ago. Take a look!",
-        "typing": "Lina is typing…",
-        "reply": "Got them, thank you! 🙌",
-        "label": "A conversation: your message goes from sent, to delivered, to seen."
-      },
+      "headline": "Message, call, and read your voice messages",
+      "body": "ChatWave is a messaging app for people and groups: messages, photos, files, and voice and video calls, in English and Arabic.",
       "features": {
-        "status": "See when messages are delivered and seen",
-        "phone": "Sign in with your email or phone number",
-        "languages": "Available in English and Arabic"
-      }
+        "voice": {
+          "title": "Voice messages as text",
+          "body": "Read a voice message when you can't listen. Your own device turns it into text."
+        },
+        "calls": {
+          "title": "Voice and video calls",
+          "body": "Share your screen, with live captions of what's being said."
+        },
+        "groups": {
+          "title": "Groups that stay tidy",
+          "body": "Polls, mentions, pinned messages, and messages scheduled for later."
+        },
+        "privacy": {
+          "title": "Privacy you control",
+          "body": "Hide when you're online or have read a message, and let messages disappear."
+        }
+      },
+      "featuresLabel": "What ChatWave does"
     },
     "methods": {
       "email": "Email",
@@ -110,7 +115,7 @@
     },
     "fields": {
       "email": "Email",
-      "emailPlaceholder": "you@company.com",
+      "emailPlaceholder": "name@example.com",
       "phone": "Phone number",
       "password": "Password",
       "name": "Full name",
@@ -146,10 +151,9 @@
       "again": "Type it again"
     },
     "login": {
-      "title": "Welcome back",
-      "description": "Sign in to pick up your conversations where you left off.",
+      "title": "Sign in",
+      "description": "Carry on your conversations where you left off.",
       "method": "Sign in with",
-      "passwordPlaceholder": "Your password",
       "forgot": "Forgot password?",
       "remember": "Keep me signed in for 30 days",
       "submit": "Sign in",
@@ -161,8 +165,8 @@
       "suspended": "This account has been suspended. Contact your administrator if you think this is a mistake."
     },
     "register": {
-      "title": "Create your account",
-      "description": "Start chatting in less than a minute.",
+      "title": "Create an account",
+      "description": "It takes less than a minute.",
       "method": "Sign up with",
       "phoneHint": "We'll text you a code to confirm it's yours.",
       "confirm": "Confirm password",
@@ -285,7 +289,6 @@
       "loading": "Loading conversation",
       "contactInfo": "Contact info",
       "close": "Close chat (Esc)",
-      "messagePlaceholder": "Message {{name}}",
       "writePlaceholder": "Write a message"
     },
     "blocked": {
@@ -372,7 +375,6 @@
     },
     "newChat": {
       "title": "New chat",
-      "description": "Find someone by name, their full email address, or their phone number with the country code.",
       "search": "Name, email or phone",
       "minChars": "Type at least 2 characters to search.",
       "searchFailed": "Search isn't working right now. Please try again.",
@@ -380,7 +382,8 @@
       "noMatchHint": "Try their full email address, or their phone number starting with + and the country code.",
       "opening": "Opening chat",
       "searching": "Searching",
-      "startFailed": "We couldn't start that conversation."
+      "startFailed": "We couldn't start that conversation.",
+      "known": "People you chat with"
     },
     "info": {
       "title": "Contact info",
@@ -748,7 +751,6 @@
     },
     "privacy": {
       "receipts": {
-        "title": "Read receipts",
         "label": "Send read receipts",
         "hint": "When this is off, people won't see when you've read their messages, and you won't see when they've read yours. Delivered ticks still show.",
         "locked": "Your role doesn't allow turning this off.",
@@ -757,7 +759,6 @@
         "noStatus": "Message status is turned off for your role, so your messages don't show ticks."
       },
       "online": {
-        "title": "Online status",
         "label": "Show when I'm online",
         "hint": "People you chat with see \"Online\" or \"Last seen\" under your name. Turn this off to keep both private.",
         "locked": "Your role doesn't allow hiding this.",
@@ -833,16 +834,13 @@
     }
   },
   "admin": {
-    "badge": "Admin",
     "nav": {
       "label": "Admin",
       "overview": "Overview",
       "people": "People",
       "roles": "Roles",
       "activity": "Activity",
-      "system": "System",
-      "backToChats": "Back to chats",
-      "chats": "Chats"
+      "system": "System"
     },
     "pagination": {
       "label": "Pages",
@@ -858,7 +856,6 @@
       "keys": "{{description}}. Use the arrow keys to read each day."
     },
     "confirm": {
-      "optional": "(optional)",
       "adminsOnly": "Only admins see this."
     },
     "roleNames": {
@@ -912,8 +909,6 @@
       "loadFailed": "We couldn't load the overview.",
       "vsPrevious": "vs previous {{period}}",
       "noChange": "No change",
-      "messagesLast": "Messages, last {{period}}",
-      "signUpsLast": "New accounts, last {{period}}",
       "activeToday": "Active today",
       "onlineNow": "{{count}} online now",
       "people": "People",
@@ -1002,7 +997,6 @@
       "phone": "Phone",
       "verified": "Verified",
       "joined": "Joined",
-      "joinedOn": "Joined {{date}}",
       "lastActive": "Last active",
       "neverSignedIn": "Never signed in",
       "changeRole": "Change role",
@@ -1054,7 +1048,8 @@
         "roleFailed": "The role wasn't changed.",
         "signedOut": "{{name}} is signed out on every device",
         "signOutFailed": "They weren't signed out."
-      }
+      },
+      "title": "Account details"
     },
     "activityPage": {
       "title": "Activity",
@@ -1108,8 +1103,6 @@
       "ownRoleNote": "You can't change the role you're in. Ask an admin.",
       "edit": "Edit",
       "delete": "Delete",
-      "dashboardAccess": "Opens the admin dashboard",
-      "noPermissions": "No permissions",
       "loadFailed": "We couldn't load the roles.",
       "loading": "Loading roles",
       "form": {
@@ -1291,7 +1284,10 @@
         "deleted": "Role deleted",
         "saveFailed": "The role wasn't saved.",
         "deleteFailed": "The role wasn't deleted."
-      }
+      },
+      "all": "All",
+      "none": "None",
+      "some": "{{granted}} of {{total}}"
     }
   },
   "calls": {

@@ -16,7 +16,7 @@ export interface Part {
 
 /**
  * One whole split into a few parts, read at a glance: 28px blocks with 2px gaps, each share
- * printed inside when it fits (white, which reads best on these fills), names in the legend.
+ * printed inside when it fits, names in the legend.
  */
 export function SegmentedBar({ parts, label }: { parts: Part[]; label: string }) {
   const rtl = useIsRtl();
@@ -56,7 +56,7 @@ export function SegmentedBar({ parts, label }: { parts: Part[]; label: string })
                 onFocus={() => setActive(index)}
                 onBlur={() => setActive(null)}
                 className={cn(
-                  "flex h-full items-center rounded px-2 text-xs font-semibold text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
+                  "flex h-full items-center rounded px-2 text-xs font-semibold text-viz-ink outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
                   part.color,
                   active !== null && active !== index && "opacity-60",
                 )}
@@ -87,7 +87,7 @@ export function SegmentedBar({ parts, label }: { parts: Part[]; label: string })
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5" aria-hidden="true">
         {parts.map((part) => (
           <li key={part.key} className="flex items-center gap-2 text-[0.8125rem] text-fg-muted">
-            <span className={cn("size-2.5 rounded-[3px]", part.color)} />
+            <span className={cn("size-2.5 rounded-sm", part.color)} />
             {part.label}
           </li>
         ))}
