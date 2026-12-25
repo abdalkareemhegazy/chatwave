@@ -65,53 +65,41 @@ See [AUDIT.md](AUDIT.md) for the October 2026 security audit and what changed.
 
 ## Run it locally
 
-**API** (http://127.0.0.1:8000):
+Two commands, both inside `chatwave-api`. The first gets the copy ready: it installs the
+packages for the API and the client, makes `.env`, creates the database with sample people,
+and sets up real-time updates. It's safe to run again.
 
 ```bash
 cd chatwave-api
-composer install
-cp .env.example .env
-php artisan key:generate
-php artisan migrate --seed
-php artisan serve
+composer setup
 ```
 
-`migrate` offers to create the SQLite database the first time; answer yes. Seeding adds
-sample people and conversations when `APP_ENV=local`.
-
-Password reset emails are sent from the queue, so run a worker in a second terminal:
+The second starts everything in one window (the API, real-time updates, emails, scheduled
+messages and the client). Keep it open; Ctrl+C stops it all.
 
 ```bash
-php artisan queue:work
+composer dev
 ```
+
+Then open http://localhost:5173 and sign in with a [demo account](#demo-accounts).
 
 With the default `MAIL_MAILER=log`, emails (including reset codes) are written to
 `storage/logs/laravel.log` instead of being sent.
 
-**Client** (http://localhost:5173):
+### Or start each part yourself
 
-```bash
-cd chatwave-client
-npm install
-npm run dev
-```
+Each in its own terminal. Only the first two are required.
+
+| In | Command | For |
+|---|---|---|
+| `chatwave-api` | `php artisan serve` | The API, on http://127.0.0.1:8000 |
+| `chatwave-client` | `npm run dev` | The client, on http://localhost:5173 |
+| `chatwave-api` | `php artisan reverb:start` | Real-time updates (otherwise the app checks every few seconds) |
+| `chatwave-api` | `php artisan schedule:work` | Sending scheduled messages on the minute |
+| `chatwave-api` | `php artisan queue:work` | Password reset emails |
 
 The client calls `http://127.0.0.1:8000/api` unless `VITE_API_URL` says otherwise
 (see `chatwave-client/.env.example`).
-
-**Real-time** (optional). Once, inside `chatwave-api`:
-
-```bash
-php artisan chatwave:setup-realtime
-```
-
-It writes the keys to `.env`. Then keep this running in its own terminal:
-
-```bash
-php artisan reverb:start
-```
-
-`composer dev` starts the API, the queue worker and Reverb together.
 
 ### Demo accounts
 
@@ -204,15 +192,25 @@ the code to `SetLocale::SUPPORTED` and the profile's `locale` rule in the API.
 
 ## Updating an existing copy
 
-After `git pull`, install the new packages and update the database:
+Stop the app first (Ctrl+C), then:
 
 ```bash
-cd chatwave-api && composer install && php artisan migrate
+git pull
+cd chatwave-api
+composer setup
+composer dev
 ```
 
-```bash
-cd chatwave-client && npm install
-```
+## If it doesn't start
+
+- **`php -v` must say 8.4.1 or newer, and `node -v` 22 or newer.** `composer setup` stops
+  with "your php version does not satisfy that requirement" otherwise.
+- **"Port 5173 is already in use", or "Failed to listen on 127.0.0.1:8000":** the app is
+  still running in another window. Close it there (Ctrl+C) and try again.
+- **The sign-in page says "Can't reach ChatWave":** the API isn't running. Look for its
+  error in the window where `composer dev` runs.
+- **"could not find driver":** in `php.ini` (`php --ini` shows where it is), remove the `;`
+  before `extension=pdo_sqlite` and `extension=sqlite3`.
 
 ## If `php artisan migrate` fails
 

@@ -14,7 +14,8 @@ const isolation = {
 }
 
 export default defineConfig({
-  server: { headers: isolation },
+  // Always this address: the API only answers the ones it knows (CORS_ALLOWED_ORIGINS).
+  server: { port: 5173, strictPort: true, headers: isolation },
   preview: { headers: isolation },
   plugins: [
     react(),
