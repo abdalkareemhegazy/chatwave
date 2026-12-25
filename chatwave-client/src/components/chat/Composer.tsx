@@ -5,7 +5,7 @@ import { AudioLines, Check, Loader2, Mic, Pencil, SendHorizontal, Trash2, X } fr
 import { useTranslation } from "react-i18next";
 import type { Activity } from "../../api/realtime";
 import { useDictation } from "../../hooks/useDictation";
-import { canRecordVoice, useVoiceRecorder, type RecorderProblem } from "../../hooks/useVoiceRecorder";
+import { useVoiceRecorder, type RecorderProblem } from "../../hooks/useVoiceRecorder";
 import { cn, isTouchDevice } from "../../lib/utils";
 import { formatDuration } from "../../lib/voice/waveform";
 import { selectCan, useAuthStore } from "../../stores/authStore";
@@ -29,6 +29,7 @@ const MAX_HEIGHT = 216;
 const problemText = {
   denied: "chat.voice.problems.denied",
   "no-microphone": "chat.voice.problems.noMicrophone",
+  insecure: "chat.voice.problems.insecure",
   unsupported: "chat.voice.problems.unsupported",
   "too-short": "chat.voice.problems.tooShort",
   failed: "chat.voice.problems.failed",
@@ -116,8 +117,9 @@ export function Composer({
     onProblem: (problem) => toast.error(t(problemText[problem]), { id: "voice-problem" }),
   });
   const dictating = dictation.status === "listening" || dictation.status === "finishing";
-  // With nothing typed (and nothing being edited), offer the microphone instead of Send.
-  const offerVoice = !editing && !hasFiles && value.trim().length === 0 && canRecordVoice();
+  // With nothing typed (and nothing being edited), offer the microphone instead of Send. It's
+  // there even where recording can't work, to say why.
+  const offerVoice = !editing && !hasFiles && value.trim().length === 0;
 
   /** Changes the text and puts the cursor there at once: the next key may already be on its way. */
   const replaceText = (text: string, cursor: number) => {
@@ -337,7 +339,7 @@ export function Composer({
               onPick={insert}
               onClose={() => textareaRef.current?.focus()}
             />
-            {canDictate && canRecordVoice() && (
+            {canDictate && (
               <button
                 type="button"
                 onClick={() => void dictation.start()}

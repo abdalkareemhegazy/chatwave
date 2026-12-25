@@ -44,7 +44,7 @@ class SetUpTest extends TestCase
         $this->app->detectEnvironment(fn () => 'local');
         config(['app.key' => '']);
 
-        $this->artisan('chatwave:setup')->assertSuccessful()->expectsOutputToContain('composer dev');
+        $this->artisan('chatwave:setup')->assertSuccessful()->expectsOutputToContain('"composer dev" (or "composer phone"');
 
         $this->assertStringStartsWith('base64:', $this->env('APP_KEY'));
         $this->assertSame('reverb', $this->env('BROADCAST_CONNECTION'));

@@ -87,6 +87,26 @@ Then open http://localhost:5173 and sign in with a [demo account](#demo-accounts
 With the default `MAIL_MAILER=log`, emails (including reset codes) are written to
 `storage/logs/laravel.log` instead of being sent.
 
+### On your phone
+
+```bash
+composer phone
+```
+
+It starts the same things as `composer dev`, and opens the app to phones on the same Wi-Fi:
+it prints an address such as `https://192.168.1.49:5173` to open on the phone. On the
+computer it's still http://localhost:5173. There is nothing to configure.
+
+- **It has to be that address.** Browsers only give the microphone and the camera to `https`
+  pages, so on a plain `http://192.168…` address voice messages, dictation and calls can't
+  work. The app says so when you try.
+- **The first time, the phone warns that the connection isn't private,** because the
+  certificate was made on your own computer. Choose **Advanced**, then **Proceed** (on an
+  iPhone: **Show Details**, then **visit this website**).
+- **If it doesn't open,** check that both are on the same Wi-Fi. Windows asks once whether
+  Node.js may be reached from your network: allow it.
+- Anyone on that Wi-Fi can open the app while this runs, so use it on a network you trust.
+
 ### Or start each part yourself
 
 Each in its own terminal. Only the first two are required.
@@ -100,7 +120,7 @@ Each in its own terminal. Only the first two are required.
 | `chatwave-api` | `php artisan queue:work` | Password reset emails |
 
 The client calls `http://127.0.0.1:8000/api` unless `VITE_API_URL` says otherwise
-(see `chatwave-client/.env.example`).
+(see `chatwave-client/.env.example`). For a phone, start it with `VITE_PHONE=1` set.
 
 ### Demo accounts
 
@@ -212,6 +232,8 @@ composer dev
   error in the window where `composer dev` runs.
 - **"could not find driver":** in `php.ini` (`php --ini` shows where it is), remove the `;`
   before `extension=pdo_sqlite` and `extension=sqlite3`.
+- **On a phone, recording says it needs a secure address:** start the app with
+  [`composer phone`](#on-your-phone) and open the `https` address it prints.
 
 ## If `php artisan migrate` fails
 
@@ -242,6 +264,7 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
 |---|---|---|---|
 | `VITE_API_URL` | client | `http://127.0.0.1:8000/api` | Where the API is. |
 | `CORS_ALLOWED_ORIGINS` | API | `*` | Comma-separated origins allowed to call the API. Set it to the client's origin in production. |
+| `TRUSTED_PROXIES` | API | | Behind a proxy that handles HTTPS: its address (comma separated), or `*` when nothing else can reach the API. Links to photos and files then start with `https` too. |
 | `AUTH_TOKEN_LIFETIME` | API | `1440` | Minutes a sign-in token lasts. |
 | `AUTH_REMEMBER_TOKEN_LIFETIME` | API | `43200` | Minutes it lasts with "Keep me signed in" (30 days). |
 | `QUEUE_CONNECTION` | API | `database` | Reset emails and texts need a queue worker; `sync` sends them during the request instead. |
@@ -256,7 +279,7 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
 ## Deploying
 
 - Set `APP_ENV=production`, `APP_DEBUG=false` and `CORS_ALLOWED_ORIGINS`, and serve both
-  apps over HTTPS.
+  apps over HTTPS. If a proxy in front of the API handles HTTPS, set `TRUSTED_PROXIES` too.
 - Keep a queue worker running (`php artisan queue:work`).
 - Keep Reverb running (`php artisan reverb:start`) behind HTTPS, for real-time.
 - Serve `sw.js` and `index.html` with `Cache-Control: no-cache`, so updates arrive at once

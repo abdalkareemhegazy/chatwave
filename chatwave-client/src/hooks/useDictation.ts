@@ -2,13 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getReady, transcribe } from "../lib/speech/engine";
 import { useUIStore } from "../stores/uiStore";
 import {
-  canRecordVoice,
   currentLevel,
   LIVE_BARS,
   meter,
   microphoneProblem,
   openMicrophone,
   pickFormat,
+  recordingObstacle,
   SAMPLE_MS,
   type RecorderProblem,
 } from "./useVoiceRecorder";
@@ -127,8 +127,9 @@ export function useDictation({
 
   const start = useCallback(async () => {
     if (session.current || status !== "idle") return;
-    if (!canRecordVoice()) {
-      handlers.current.onProblem("unsupported");
+    const obstacle = recordingObstacle();
+    if (obstacle) {
+      handlers.current.onProblem(obstacle);
       return;
     }
     setStatus("starting");

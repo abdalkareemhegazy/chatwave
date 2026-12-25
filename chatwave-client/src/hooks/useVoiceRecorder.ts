@@ -12,7 +12,7 @@ const MIN_VOICE_MS = 600;
 export const SAMPLE_MS = 80;
 export const LIVE_BARS = 36;
 
-export type RecorderProblem = "denied" | "no-microphone" | "unsupported" | "too-short" | "failed";
+export type RecorderProblem = "denied" | "no-microphone" | "insecure" | "unsupported" | "too-short" | "failed";
 
 interface Session {
   stream: MediaStream;
@@ -55,6 +55,7 @@ export function currentLevel(analyser: AnalyserNode, buffer: Float32Array<ArrayB
 export function meter(stream: MediaStream): { context: AudioContext; analyser: AnalyserNode } | null {
   try {
     const context = new AudioContext();
+    void context.resume().catch(() => {}); // Safari starts it paused.
     const analyser = context.createAnalyser();
     analyser.fftSize = 1024;
     context.createMediaStreamSource(stream).connect(analyser);
@@ -64,8 +65,10 @@ export function meter(stream: MediaStream): { context: AudioContext; analyser: A
   }
 }
 
-export function canRecordVoice(): boolean {
-  return typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== "undefined";
+/** What stops this page from recording at all, if anything. Browsers keep the microphone for https addresses. */
+export function recordingObstacle(): "insecure" | "unsupported" | null {
+  if (!window.isSecureContext) return "insecure";
+  return typeof navigator.mediaDevices?.getUserMedia === "function" && typeof MediaRecorder !== "undefined" ? null : "unsupported";
 }
 
 /**
@@ -109,8 +112,9 @@ export function useVoiceRecorder({
 
   const start = useCallback(async () => {
     if (session.current || status !== "idle") return;
-    if (!canRecordVoice()) {
-      handlers.current.onProblem("unsupported");
+    const obstacle = recordingObstacle();
+    if (obstacle) {
+      handlers.current.onProblem(obstacle);
       return;
     }
 

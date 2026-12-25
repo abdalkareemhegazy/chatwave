@@ -39,7 +39,7 @@ class SetUp extends Command
             $this->callSilently(SetUpRealtime::class);
         }
 
-        $this->components->info('Ready. Start everything with "composer dev", then open http://localhost:5173');
+        $this->components->info('Ready. Start everything with "composer dev" (or "composer phone", to open it on your phone too), then open http://localhost:5173');
 
         return self::SUCCESS;
     }

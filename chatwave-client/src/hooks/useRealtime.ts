@@ -90,6 +90,13 @@ function createHandlers(queryClient: QueryClient) {
   } satisfies { [K in keyof Signals]: (signal: Signals[K]) => void };
 }
 
+/** Where the page itself is, for when the real-time server is behind the same address (scripts/phone.ts). */
+function pageAddress() {
+  const { hostname, port, protocol } = window.location;
+  const secure = protocol === "https:";
+  return { host: hostname, port: Number(port) || (secure ? 443 : 80), secure };
+}
+
 /**
  * Connects to the real-time server while signed in, if there is one. New messages, ticks,
  * edits and so on then arrive the moment they happen. When the connection drops, the app
@@ -111,13 +118,13 @@ export function useRealtime() {
       const [{ default: Echo }, { default: Pusher }] = await Promise.all([import("laravel-echo"), import("pusher-js")]);
       if (stopped) return;
 
-      const host = config.host || new URL(api.defaults.baseURL ?? "", window.location.href).hostname;
+      const { host, port, secure } = import.meta.env.VITE_PHONE ? pageAddress() : config;
       const pusher = new Pusher(config.key, {
         cluster: "",
-        wsHost: host,
-        wsPort: config.port,
-        wssPort: config.port,
-        forceTLS: config.secure,
+        wsHost: host || new URL(api.defaults.baseURL ?? "", window.location.href).hostname,
+        wsPort: port,
+        wssPort: port,
+        forceTLS: secure,
         enabledTransports: ["ws", "wss"],
         disableStats: true,
         channelAuthorization: {

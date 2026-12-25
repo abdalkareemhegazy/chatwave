@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { phoneAddress } from './scripts/phone.ts'
 
 /**
  * With these, browsers let the speech engine use several processor cores at once, which
@@ -20,6 +21,8 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // `composer phone`: the app on a phone too.
+    process.env.VITE_PHONE ? phoneAddress() : null,
   ],
   // The speech engine (src/lib/speech) runs in a module worker.
   worker: {

@@ -6,7 +6,7 @@ Setup and configuration are in the [main README](../README.md).
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173
+npm run dev       # http://localhost:5173 (with VITE_PHONE=1 set, phones on the Wi-Fi too)
 npm run lint
 npm run check:locales   # every language has every translation
 npm run build
@@ -67,4 +67,7 @@ npm run build
   history, polling, optimistic sending and edit/delete logic.
 - `src/stores`: session (token and user), theme and hidden chat list, and the outbox of
   messages being sent.
+- `scripts/phone.ts`: a Vite plugin for `composer phone`. This computer's network address
+  answers with https, and passes the API and the real-time server on, so the phone needs one
+  address and gets the microphone.
 - `src/lib/axios.ts`: API client; a 401 on an authenticated request signs the user out.
