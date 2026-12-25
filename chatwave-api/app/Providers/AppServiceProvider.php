@@ -61,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureRateLimiting(): void
     {
         RateLimiter::for('api', function (Request $request) {
-            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+            return Limit::perMinute($request->user() ? 300 : 120)->by($request->user()?->id ?: $request->ip());
         });
 
         // Coarse per-IP limit for sign-in and sign-up. LoginRequest adds a per-account limit.

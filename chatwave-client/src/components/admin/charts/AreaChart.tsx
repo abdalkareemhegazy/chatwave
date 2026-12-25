@@ -1,7 +1,7 @@
-import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ChartTooltip } from "./ChartTooltip";
-import { formatCount, formatDay, labelIndexes, niceTicks, stepThrough, useElementWidth, useIsRtl } from "./chartUtils";
+import { formatCount, formatDay, LABEL_SPACE, labelIndexes, niceTicks, stepThrough, useElementWidth, useIsRtl } from "./chartUtils";
 
 export interface DayValue {
   date: string;
@@ -9,7 +9,7 @@ export interface DayValue {
 }
 
 /**
- * One series over time: a 2px line over a soft wash, the last value labelled at its end.
+ * One series over time: a 2px line over a light, even wash, the last value labelled at its end.
  * A crosshair snaps to the nearest day on hover; arrow keys do the same from the keyboard.
  * In Arabic the chart is mirrored (time runs right to left, the axis sits on the right).
  */
@@ -30,7 +30,6 @@ export function AreaChart({
   const rtl = useIsRtl();
   const [ref, width] = useElementWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
-  const washId = `wash-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
   const ticks = niceTicks(Math.max(0, ...points.map((point) => point.value)));
   const top = ticks[ticks.length - 1];
@@ -70,7 +69,7 @@ export function AreaChart({
       aria-label={t("admin.chart.keys", { description })}
       onKeyDown={onKeyDown}
       onBlur={() => setActive(null)}
-      className="relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       style={{ height }}
     >
       {width > 0 && (
@@ -91,19 +90,13 @@ export function AreaChart({
               </text>
             </g>
           ))}
-          {labelIndexes(points.length, Math.floor(plotWidth / 64)).map((i) => (
+          {labelIndexes(points.length, Math.floor(plotWidth / LABEL_SPACE)).map((i) => (
             <text key={i} x={x(i)} y={height - 8} textAnchor={i === last ? "end" : "middle"} className="fill-fg-subtle text-[11px]">
               {formatDay(points[i].date, weekdays ? "axis-weekday" : "axis")}
             </text>
           ))}
 
-          <defs>
-            <linearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" style={{ stopColor: "var(--viz-1)", stopOpacity: 0.26 }} />
-              <stop offset="1" style={{ stopColor: "var(--viz-1)", stopOpacity: 0.02 }} />
-            </linearGradient>
-          </defs>
-          <path d={area} fill={`url(#${washId})`} />
+          <path d={area} className="fill-viz-1" fillOpacity={0.1} />
           <path d={line} fill="none" className="stroke-viz-1" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
 
           {active !== null && (

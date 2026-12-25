@@ -1,4 +1,8 @@
 import { env, pipeline, Tensor } from "@huggingface/transformers";
+// The engine's runtime is served with the app, not from someone else's CDN.
+import runtimeModule from "onnxruntime-web/ort-wasm-simd-threaded.mjs?url";
+import runtimeBinary from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
+import { isSilent, timeWords, type SpeechChunk } from "./align";
 import { SAMPLE_RATE, type TranscribeEvent, type TranscribeRequest } from "./models";
 
 /**
@@ -9,7 +13,7 @@ import { SAMPLE_RATE, type TranscribeEvent, type TranscribeRequest } from "./mod
 
 // Just the parts of the library's speech pipeline used here.
 interface SpeechPipeline {
-  (audio: Float32Array, options: Record<string, unknown>): Promise<{ text: string } | { text: string }[]>;
+  (audio: Float32Array, options: Record<string, unknown>): Promise<{ text: string; chunks?: SpeechChunk[] }>;
   processor: (audio: Float32Array) => Promise<{ input_features: unknown }>;
   model: {
     (inputs: Record<string, unknown>): Promise<{ logits: { data: Float32Array } }>;
@@ -33,6 +37,7 @@ const scope = self as unknown as {
 const modelsUrl = import.meta.env.VITE_SPEECH_MODELS_URL as string | undefined;
 if (modelsUrl) env.remoteHost = modelsUrl.endsWith("/") ? modelsUrl : `${modelsUrl}/`;
 env.allowLocalModels = false;
+if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = { mjs: runtimeModule, wasm: runtimeBinary };
 
 let loaded: { model: string; pipe: Promise<SpeechPipeline> } | null = null;
 
@@ -89,14 +94,24 @@ async function detectLanguage(pipe: SpeechPipeline, audio: Float32Array, candida
 async function transcribe(request: TranscribeRequest): Promise<void> {
   const { id, audio, model, candidates } = request;
   const pipe = await load(model, (progress) => scope.postMessage({ id, type: "loading", progress }));
+  if (audio.length === 0 || isSilent(audio, SAMPLE_RATE)) {
+    scope.postMessage({ id, type: "done", text: "", language: request.language ?? "", words: [] });
+    return;
+  }
   scope.postMessage({ id, type: "listening" });
 
   const language = request.language ?? (await detectLanguage(pipe, audio, candidates));
   // Whisper hears 30 seconds at a time; longer recordings are done in overlapping pieces.
-  const output = await pipe(audio, { language, task: "transcribe", chunk_length_s: 30, stride_length_s: 5 });
-  const text = (Array.isArray(output) ? output.map((part) => part.text).join(" ") : output.text).trim();
+  const output = await pipe(audio, {
+    language,
+    task: "transcribe",
+    chunk_length_s: 30,
+    stride_length_s: 5,
+    return_timestamps: true,
+  });
+  const words = timeWords(output.chunks ?? [], audio, SAMPLE_RATE);
 
-  scope.postMessage({ id, type: "done", text, language });
+  scope.postMessage({ id, type: "done", text: output.text.trim(), language, words });
 }
 
 // One at a time, in the order asked.

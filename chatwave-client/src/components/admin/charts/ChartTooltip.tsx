@@ -23,14 +23,14 @@ export function ChartTooltip({
   return (
     <div
       role="status"
-      className="pointer-events-none absolute z-10 min-w-[8.5rem] -translate-x-1/2 -translate-y-full rounded-2xl bg-surface/92 px-3.5 py-2.5 shadow-pop ring-1 ring-line backdrop-blur-md"
+      className="pointer-events-none absolute z-10 min-w-34 -translate-x-1/2 -translate-y-full rounded-control bg-surface px-3.5 py-2.5 shadow-pop"
       style={{ left, top: y - 10 }}
     >
-      <p className="text-[0.6875rem] font-medium text-fg-subtle">{title}</p>
+      <p className="text-xs text-fg-subtle">{title}</p>
       {rows.map((row) => (
         <p key={row.key} className="mt-1 flex items-center gap-2">
           <span aria-hidden="true" className={`h-0.5 w-3 rounded-full ${row.swatch}`} />
-          <span className="text-sm font-bold text-fg tabular-nums">{row.value}</span>
+          <span className="text-sm font-semibold">{row.value}</span>
           <span className="text-xs text-fg-muted">{row.label}</span>
         </p>
       ))}

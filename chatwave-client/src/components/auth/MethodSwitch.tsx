@@ -1,17 +1,13 @@
 import { useRef, type KeyboardEvent } from "react";
-import { Mail, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import type { ContactMethod } from "./contact";
 
-const options = [
-  { value: "email", icon: Mail },
-  { value: "phone", icon: Smartphone },
-] as const;
+const options = ["email", "phone"] as const;
 
 /**
- * A segmented control: email address or phone number. A radio group for assistive tech:
- * one tab stop, and the arrow keys switch between the two.
+ * Email address or phone number, as two tabs over the form. A radio group for assistive
+ * tech: one tab stop, and the arrow keys switch between the two.
  */
 export function MethodSwitch({
   value,
@@ -41,18 +37,17 @@ export function MethodSwitch({
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn("relative grid grid-cols-2 rounded-full bg-fg/6 p-1 shadow-[inset_0_1px_2px_rgb(0_0_0/0.06)]", className)}
+      className={cn("relative grid grid-cols-2 border-b border-line", className)}
     >
-      {/* The pill that slides under the chosen method. */}
+      {/* The line under the chosen one. */}
       <span
         aria-hidden="true"
         className={cn(
-          "absolute inset-y-1 start-1 w-[calc(50%-0.25rem)] rounded-full bg-surface shadow-[0_1px_2px_rgb(20_18_43/0.1),0_6px_16px_-6px_rgb(74_52_180/0.35)] ring-1 ring-line",
-          "transition-transform duration-500 ease-(--ease-out-expo) motion-reduce:transition-none",
+          "absolute start-0 -bottom-px h-0.5 w-1/2 bg-primary transition-transform duration-200 ease-out",
           value === "phone" && "translate-x-full rtl:-translate-x-full",
         )}
       />
-      {options.map(({ value: option, icon: Icon }) => (
+      {options.map((option) => (
         <button
           key={option}
           ref={(element) => {
@@ -64,11 +59,10 @@ export function MethodSwitch({
           tabIndex={value === option ? 0 : -1}
           onClick={() => value !== option && onChange(option, "pointer")}
           className={cn(
-            "relative z-10 flex h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            value === option ? "text-fg" : "text-fg-muted hover:text-fg",
+            "h-11 rounded-t-lg text-[0.9375rem] font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            value === option ? "text-primary" : "text-fg-muted hover:bg-fg/4 hover:text-fg",
           )}
         >
-          <Icon className={cn("size-4 transition-colors duration-300", value === option && "text-primary")} aria-hidden="true" />
           {t(`auth.methods.${option}`)}
         </button>
       ))}

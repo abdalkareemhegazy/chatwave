@@ -1,7 +1,7 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
-Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
-    return (int) $user->id === (int) $id;
-});
+// Everyone has one private channel, carrying "something changed" signals (App\Events\Signal).
+Broadcast::channel('user.{id}', fn (User $user, int $id) => (int) $user->id === $id);

@@ -11,6 +11,11 @@ export async function createConversation(userId: number): Promise<Conversation> 
   return res.data.conversation;
 }
 
+export async function setDisappearing(id: number, seconds: number | null): Promise<Conversation> {
+  const res = await api.put(`/conversations/${id}/disappearing`, { seconds });
+  return res.data.conversation;
+}
+
 export async function getConversation(id: number): Promise<Conversation> {
   const res = await api.get(`/conversations/${id}`);
   return res.data.conversation;

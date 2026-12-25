@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Camera, Loader2, UserRound } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { removeAvatar, updateProfile, uploadAvatar } from "../../api/profile";
@@ -17,6 +17,7 @@ import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/TextField";
 import { PhotoEditorDialog, type PickedPhoto } from "./PhotoEditorDialog";
+import { SettingsCard } from "./SettingsCard";
 
 // The picture someone picks is cropped and scaled down before it's uploaded, so it can be
 // much larger than what the server accepts (2 MB); this only keeps out the absurd.
@@ -123,22 +124,17 @@ export function ProfileSettings() {
   });
 
   return (
-    <section className="card overflow-hidden">
-      <div aria-hidden="true" className="bg-action relative h-28 overflow-hidden">
-        <div className="absolute -end-16 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.55),transparent)]" />
-        <div className="absolute -start-10 -bottom-28 size-64 rounded-full bg-[radial-gradient(closest-side,rgb(244_114_182/0.4),transparent)]" />
-      </div>
-      <div className="px-5 pb-6 sm:px-7 sm:pb-7">
-      <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
-        <div className="relative -mt-12 rounded-full ring-4 ring-surface">
+    <SettingsCard>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+        <div className="relative">
           <Avatar name={user?.name} src={user?.avatar} size="hero" />
           {upload.isPending && (
-            <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 backdrop-blur-[2px]">
+            <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50">
               <Loader2 className="size-6 animate-spin text-white" aria-label={t("settings.profile.uploading")} />
             </span>
           )}
         </div>
-        <div className="pt-4">
+        <div className="min-w-0 flex-1 basis-56">
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
@@ -155,7 +151,7 @@ export function ProfileSettings() {
               </Button>
             )}
           </div>
-          <p className="mt-2 text-xs text-fg-subtle">{t("settings.profile.photoHint")}</p>
+          <p className="mt-2.5 text-[0.8125rem] leading-relaxed text-fg-subtle">{t("settings.profile.photoHint")}</p>
         </div>
         <input
           ref={fileInput}
@@ -178,12 +174,11 @@ export function ProfileSettings() {
 
       <form
         noValidate
-        className="mt-6 space-y-5 border-t border-line/80 pt-6"
+        className="mt-6 space-y-5 border-t border-line pt-6"
         onSubmit={handleSubmit((values) => save.mutate(values))}
       >
         <TextField
           label={t("settings.profile.displayName")}
-          icon={UserRound}
           autoComplete="name"
           error={errors.name?.message}
           {...register("name")}
@@ -207,7 +202,6 @@ export function ProfileSettings() {
           )}
         </div>
       </form>
-      </div>
 
       <PhotoEditorDialog
         photo={picked}
@@ -216,6 +210,6 @@ export function ProfileSettings() {
         onSave={(photo) => upload.mutate(photo)}
         onError={() => toast.error(t("settings.profile.editor.exportFailed"))}
       />
-    </section>
+    </SettingsCard>
   );
 }

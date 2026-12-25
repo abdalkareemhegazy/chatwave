@@ -10,6 +10,7 @@ use App\Http\Requests\Auth\SendRegistrationCodeRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Realtime;
 use App\Services\Sms\SmsException;
 use App\Services\Sms\SmsSender;
 use App\Services\VerificationCodeService;
@@ -101,7 +102,7 @@ class AuthController extends Controller
         return $this->tokenResponse($request, $user, remember: $request->boolean('remember'));
     }
 
-    public function logout(Request $request): JsonResponse
+    public function logout(Request $request, Realtime $realtime): JsonResponse
     {
         $user = $request->user();
         $token = $user->currentAccessToken();
@@ -115,6 +116,7 @@ class AuthController extends Controller
             'is_online' => false,
             'last_seen_at' => now(),
         ])->saveQuietly());
+        $realtime->presenceChanged($user);
 
         return response()->json([
             'message' => __('Logged out successfully.'),

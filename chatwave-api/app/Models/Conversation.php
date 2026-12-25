@@ -11,8 +11,11 @@ class Conversation extends Model
 
     protected $fillable = [
         'type',
+        'disappear_after',
         'created_by',
     ];
+
+    protected $casts = ['disappear_after' => 'integer'];
 
     public function creator()
     {
@@ -22,7 +25,7 @@ class Conversation extends Model
     public function participants()
     {
         return $this->belongsToMany(User::class, 'conversation_participants')
-            ->withPivot('role', 'joined_at', 'last_read_at', 'last_delivered_message_id', 'last_read_message_id', 'muted_until')
+            ->withPivot('role', 'joined_at', 'last_read_at', 'last_delivered_message_id', 'last_read_message_id', 'muted_until', 'pinned_at', 'archived_at', 'cleared_message_id', 'hidden_at')
             ->withTimestamps();
     }
 
@@ -44,6 +47,12 @@ class Conversation extends Model
     public function isPrivate(): bool
     {
         return $this->type === 'private';
+    }
+
+    /** Someone's place in it: "admin" or "member" in a group, null when they aren't in it. */
+    public function roleOf(User $user): ?string
+    {
+        return $this->participants->firstWhere('id', $user->getKey())?->pivot->role;
     }
 
     public function hasParticipant(User $user): bool

@@ -8,8 +8,9 @@ use App\Models\Message;
 use App\Models\User;
 
 /**
- * How far the other person in a private chat has got, as the viewer may see it:
- * the newest message delivered to their app, and the newest they've read.
+ * How far the others in a chat have got, as the viewer may see it: the newest message
+ * delivered to their apps, and the newest they've read. In a group, that's how far
+ * everyone has got (the message info says who exactly).
  *
  * - Only people whose role has "messages.status" see message status at all.
  * - "Seen" needs both people to share read receipts: turning yours off also hides
@@ -24,26 +25,28 @@ final class MessageReceipts
     ) {}
 
     /**
-     * Null when the viewer can't see message status in this conversation (group chats,
-     * or their role doesn't include it). Needs the conversation's participants loaded.
+     * Null when the viewer's role doesn't include message status. Needs the conversation's participants loaded.
      */
     public static function for(Conversation $conversation, User $viewer): ?self
     {
-        if ($conversation->type !== 'private' || ! $viewer->hasPermission(Permission::MessageStatus)) {
+        if (! $viewer->hasPermission(Permission::MessageStatus)) {
             return null;
         }
 
-        $other = $conversation->participants->first(fn (User $participant) => $participant->isNot($viewer));
+        $others = $conversation->participants->filter(fn (User $participant) => $participant->isNot($viewer));
 
-        if (! $other) {
+        if ($others->isEmpty()) {
             return null;
         }
 
-        $read = $other->pivot?->last_read_message_id;
-        $delivered = max((int) $other->pivot?->last_delivered_message_id, (int) $read);
-        $showsRead = $other->sendsReadReceipts() && $viewer->sendsReadReceipts();
+        $read = fn (User $person) => (int) $person->pivot?->last_read_message_id;
+        $delivered = $others->min(fn (User $person) => max((int) $person->pivot?->last_delivered_message_id, $read($person)));
+        // Someone who turned read receipts off doesn't hold back the others' in a group.
+        $sharing = $viewer->sendsReadReceipts() ? $others->filter(fn (User $person) => $person->sendsReadReceipts()) : collect();
+        // But nobody has seen what hasn't reached everyone.
+        $seen = $sharing->isEmpty() ? 0 : min($delivered, $sharing->min($read));
 
-        return new self($delivered ?: null, $showsRead && $read ? (int) $read : null);
+        return new self($delivered ?: null, $seen ?: null);
     }
 
     /**

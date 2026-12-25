@@ -1,19 +1,18 @@
-import { useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { Ban, CheckCheck, LockKeyhole } from "lucide-react";
 import { updateProfile } from "../../api/profile";
 import { useBlockActions, useBlockedPeople } from "../../hooks/useBlocks";
 import { useUpdateCurrentUser } from "../../hooks/useSession";
 import { getErrorMessage } from "../../lib/errors";
 import { selectCan, useAuthStore } from "../../stores/authStore";
 import type { User } from "../../types/user";
+import { PersonName } from "../chat/PersonRow";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Skeleton } from "../ui/Skeleton";
-import { Switch } from "../ui/Switch";
 import { SettingsCard } from "./SettingsCard";
+import { LockedNote, SwitchRow } from "../ui/SwitchRow";
 
 /** Settings › Privacy: read receipts, who sees when you're online, and the people you've blocked. */
 export function PrivacySettings() {
@@ -24,34 +23,30 @@ export function PrivacySettings() {
 
   return (
     <>
-      <SettingsCard title={t("settings.privacy.receipts.title")}>
-        <PrivacySwitch
-          setting="read_receipts"
-          allowed={canHideReceipts}
-          label={t("settings.privacy.receipts.label")}
-          hint={t("settings.privacy.receipts.hint")}
-          locked={t("settings.privacy.receipts.locked")}
-          savedOn={t("settings.privacy.receipts.on")}
-          savedOff={t("settings.privacy.receipts.off")}
-        />
-        {!seesStatus && (
-          <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-fg/5 px-4 py-3 text-sm text-fg-muted">
-            <CheckCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {t("settings.privacy.receipts.noStatus")}
-          </p>
-        )}
-      </SettingsCard>
-
-      <SettingsCard title={t("settings.privacy.online.title")}>
-        <PrivacySwitch
-          setting="show_online_status"
-          allowed={canHidePresence}
-          label={t("settings.privacy.online.label")}
-          hint={t("settings.privacy.online.hint")}
-          locked={t("settings.privacy.online.locked")}
-          savedOn={t("settings.privacy.online.shown")}
-          savedOff={t("settings.privacy.online.hidden")}
-        />
+      <SettingsCard>
+        <div className="space-y-5">
+          <div>
+            <PrivacySwitch
+              setting="read_receipts"
+              allowed={canHideReceipts}
+              label={t("settings.privacy.receipts.label")}
+              hint={t("settings.privacy.receipts.hint")}
+              locked={t("settings.privacy.receipts.locked")}
+              savedOn={t("settings.privacy.receipts.on")}
+              savedOff={t("settings.privacy.receipts.off")}
+            />
+            {!seesStatus && <LockedNote className="mt-2">{t("settings.privacy.receipts.noStatus")}</LockedNote>}
+          </div>
+          <PrivacySwitch
+            setting="show_online_status"
+            allowed={canHidePresence}
+            label={t("settings.privacy.online.label")}
+            hint={t("settings.privacy.online.hint")}
+            locked={t("settings.privacy.online.locked")}
+            savedOn={t("settings.privacy.online.shown")}
+            savedOff={t("settings.privacy.online.hidden")}
+          />
+        </div>
       </SettingsCard>
 
       <BlockedPeopleCard />
@@ -83,7 +78,6 @@ function PrivacySwitch({
   savedOff: string;
 }) {
   const { t } = useTranslation();
-  const id = useId();
   const user = useAuthStore((s) => s.user);
   const updateUser = useUpdateCurrentUser();
   const checked = !allowed || (user?.[setting] ?? true);
@@ -106,31 +100,7 @@ function PrivacySwitch({
     },
   });
 
-  return (
-    <div className="flex items-start justify-between gap-6">
-      <div>
-        <label htmlFor={id} className="text-[0.9375rem] font-semibold text-fg">
-          {label}
-        </label>
-        <p id={`${id}-hint`} className="mt-1 text-sm leading-relaxed text-fg-muted">
-          {hint}
-        </p>
-        {!allowed && (
-          <p className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
-            <LockKeyhole className="size-3.5 shrink-0" aria-hidden="true" />
-            {locked}
-          </p>
-        )}
-      </div>
-      <Switch
-        id={id}
-        checked={checked}
-        disabled={!allowed}
-        onCheckedChange={(on) => mutation.mutate(on)}
-        aria-describedby={`${id}-hint`}
-      />
-    </div>
-  );
+  return <SwitchRow label={label} hint={hint} locked={!allowed && locked} checked={checked} onChange={(on) => mutation.mutate(on)} />;
 }
 
 function BlockedPeopleCard() {
@@ -152,29 +122,15 @@ function BlockedPeopleCard() {
       ) : isError || !people ? (
         <p className="text-sm text-fg-muted">{t("settings.privacy.blocked.loadFailed")}</p>
       ) : people.length === 0 ? (
-        <div className="flex items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-fg/6 text-fg-subtle">
-            <Ban className="size-5" aria-hidden="true" />
-          </span>
-          <p className="text-sm text-fg-muted">{t("settings.privacy.blocked.empty")}</p>
-        </div>
+        <p className="text-sm text-fg-subtle">{t("settings.privacy.blocked.empty")}</p>
       ) : (
-        <ul className="divide-y divide-line/80">
+        <ul className="divide-y divide-line">
           {people.map((person) => {
             const firstName = person.name.split(" ")[0];
             return (
               <li key={person.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <Avatar name={person.name} src={person.avatar} />
-                <div className="min-w-0 flex-1">
-                  <p dir="auto" className="truncate text-sm font-semibold text-fg">
-                    {person.name}
-                  </p>
-                  {person.status_text && (
-                    <p dir="auto" className="truncate text-xs text-fg-subtle">
-                      {person.status_text}
-                    </p>
-                  )}
-                </div>
+                <PersonName person={person} />
                 <Button
                   variant="secondary"
                   size="sm"

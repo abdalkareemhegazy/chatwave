@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Messages\StoreMessageRequest;
 use App\Http\Requests\Messages\UpdateMessageRequest;
@@ -9,13 +10,19 @@ use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\MessageMedia;
+use App\Models\Upload;
+use App\Services\Attachments;
 use App\Services\ConversationService;
+use App\Services\Realtime;
+use App\Support\Mentions;
 use App\Support\MessageReceipts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -23,19 +30,29 @@ use Throwable;
  */
 class MessageController extends Controller
 {
-    public function __construct(protected ConversationService $conversationService) {}
+    private const PAGE = 30;
+
+    private const MAX_PAGE = 300;
+
+    public function __construct(protected ConversationService $conversationService, protected Realtime $realtime, protected Attachments $attachments) {}
 
     public function index(Request $request, Conversation $conversation): JsonResponse
     {
         // Fetching messages means the viewer's app has them.
         $this->conversationService->markDelivered($request->user(), $conversation);
 
+        $page = $request->validate([
+            // Load at least back to this message (jumping to a quote or a search result).
+            'until' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
         // Paginate on the unique, ever-increasing id. Paginating on created_at alone
         // skipped messages that shared a timestamp (common: second-level precision).
         $messages = $conversation->messages()
+            ->visibleTo($request->user())
             ->with(Message::RESOURCE_RELATIONS)
             ->orderByDesc('id')
-            ->cursorPaginate(30);
+            ->cursorPaginate($this->pageSize($conversation, $page['until'] ?? null, Cursor::fromEncoded($request->query('cursor'))));
 
         $receipts = MessageReceipts::for($conversation->load('participants'), $request->user());
 
@@ -47,8 +64,15 @@ class MessageController extends Controller
         ]);
     }
 
+    /**
+     * Text, a voice message, or files (see StoreMessageRequest).
+     */
     public function store(StoreMessageRequest $request, Conversation $conversation): JsonResponse
     {
+        if ($request->filled('attachments')) {
+            return $this->storeAttachments($request, $conversation);
+        }
+
         /** @var UploadedFile|null $audio */
         $audio = $request->file('audio');
         // Recordings go on the private disk: only participants may download them.
@@ -67,6 +91,7 @@ class MessageController extends Controller
 
                 if ($audio) {
                     $message->media()->create([
+                        'kind' => 'voice',
                         'file_path' => $path,
                         'file_name' => 'voice-message.'.pathinfo($path, PATHINFO_EXTENSION),
                         'file_size' => $audio->getSize(),
@@ -75,9 +100,7 @@ class MessageController extends Controller
                         'waveform' => array_map('intval', $request->validated('waveform') ?? []),
                     ]);
                 }
-
-                // Keeps the conversation list sorted by latest activity.
-                $conversation->touch();
+                Mentions::save($message, $request->user());
 
                 return $message;
             });
@@ -89,12 +112,60 @@ class MessageController extends Controller
             throw $e;
         }
 
-        $message->load(Message::RESOURCE_RELATIONS);
-        $receipts = MessageReceipts::for($conversation->load('participants'), $request->user());
+        $this->conversationService->messageSent($message, $request->user());
 
-        return response()->json([
-            'message' => (new MessageResource($message))->withReceipts($receipts),
-        ], 201);
+        return $this->respond($request, $message, 201);
+    }
+
+    /**
+     * Photos and videos, or files. The message's type is what's in it: "image", "video", or
+     * "file" as soon as one of them is just a file.
+     */
+    private function storeAttachments(StoreMessageRequest $request, Conversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+        $attachments = collect($request->validated('attachments'));
+        $uploads = Upload::where('user_id', $user->id)->findMany($attachments->pluck('upload_id'))->keyBy('id');
+
+        foreach ($attachments as $index => $attachment) {
+            if (! $uploads->get($attachment['upload_id'])?->isComplete()) {
+                throw ValidationException::withMessages(["attachments.{$index}.upload_id" => __("That file hasn't finished uploading. Try again.")]);
+            }
+        }
+
+        $infos = $attachments->map(fn ($attachment) => $this->attachments->inspect($uploads[$attachment['upload_id']], (bool) ($attachment['as_file'] ?? false)));
+        $kinds = $infos->pluck('kind')->unique();
+        abort_if($kinds->contains('file') && ! $user->hasPermission(Permission::SendFiles), 403, __("Your role doesn't allow sending files."));
+        abort_if($kinds->diff(['file'])->isNotEmpty() && ! $user->hasPermission(Permission::SendMedia), 403, __("Your role doesn't allow sending photos and videos."));
+
+        $message = $this->attachments->guard(fn (array &$stored) => DB::transaction(function () use ($request, $conversation, $user, $attachments, $uploads, $infos, $kinds, &$stored) {
+            $message = $conversation->messages()->create([
+                'sender_id' => $user->id,
+                'type' => $kinds->contains('file') ? 'file' : ($kinds->contains('image') ? 'image' : 'video'),
+                'body' => $request->validated('body'),
+                'reply_to_id' => $request->validated('reply_to_id'),
+            ]);
+            foreach ($attachments as $index => $attachment) {
+                $this->attachments->attach($message, $uploads[$attachment['upload_id']], $infos[$index], $attachment, $stored);
+            }
+            $message->forceFill(['search_text' => $message->searchText()])->saveQuietly();
+            Mentions::save($message, $user);
+
+            return $message;
+        }));
+
+        $uploads->each->delete();
+        $this->conversationService->messageSent($message, $user);
+
+        return $this->respond($request, $message, 201);
+    }
+
+    /**
+     * One message, for apps that heard it changed.
+     */
+    public function show(Request $request, Message $message): JsonResponse
+    {
+        return $this->respond($request, $message);
     }
 
     public function update(UpdateMessageRequest $request, Message $message): JsonResponse
@@ -104,17 +175,26 @@ class MessageController extends Controller
             'is_edited' => true,
             'edited_at' => now(),
         ]);
+        Mentions::save($message, $request->user());
 
-        $message->load(Message::RESOURCE_RELATIONS);
+        $this->realtime->messageChanged($message, $request->user(), 'edited');
 
-        return response()->json([
-            'message' => new MessageResource($message),
-        ]);
+        return $this->respond($request, $message);
     }
 
-    public function destroy(Message $message): JsonResponse
+    private function respond(Request $request, Message $message, int $status = 200): JsonResponse
     {
-        // "Removed for everyone" includes the recording itself, not just the message row.
+        $message->load(Message::RESOURCE_RELATIONS);
+        $receipts = MessageReceipts::for($message->conversation->load('participants'), $request->user());
+
+        return response()->json([
+            'message' => (new MessageResource($message))->withReceipts($receipts),
+        ], $status);
+    }
+
+    public function destroy(Request $request, Message $message): JsonResponse
+    {
+        // "Removed for everyone" includes the files themselves, not just the message row.
         $media = $message->media()->get();
 
         DB::transaction(function () use ($message) {
@@ -122,7 +202,9 @@ class MessageController extends Controller
             $message->delete();
         });
 
-        Storage::disk(MessageMedia::DISK)->delete($media->pluck('file_path')->all());
+        Storage::disk(MessageMedia::DISK)->delete($media->flatMap(fn (MessageMedia $item) => $item->paths())->all());
+
+        $this->realtime->messageChanged($message, $request->user(), 'deleted');
 
         return response()->json([
             'message' => __('Message deleted successfully.'),
@@ -140,6 +222,25 @@ class MessageController extends Controller
         return response()->json([
             'message' => __('Messages marked as read.'),
         ]);
+    }
+
+    /**
+     * Usually 30. When jumping back to a message: enough to reach it with a few before it
+     * for context, but never more than MAX_PAGE at once (the app then asks again).
+     */
+    private function pageSize(Conversation $conversation, ?int $until, ?Cursor $cursor): int
+    {
+        if ($until === null) {
+            return self::PAGE;
+        }
+
+        $before = $cursor?->toArray()['id'] ?? null;
+        $needed = $conversation->messages()
+            ->where('id', '>=', $until)
+            ->when($before, fn ($query) => $query->where('id', '<', $before))
+            ->count();
+
+        return max(self::PAGE, min(self::MAX_PAGE, $needed + 10));
     }
 
     /**

@@ -4,65 +4,42 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * The "Aurora" design system: glass panels floating over a soft field of light, an iris
- * (violet to indigo) brand, pill-shaped controls and large radii. Components use the
- * semantic tokens below, so light and dark are a variable swap.
+ * How ChatWave looks: flat surfaces split by hairlines, one green for what you act on, and
+ * warm neutrals for the rest. Only what really floats has a shadow (menus, dialogs, the
+ * sign-in form). No gradients, glows or glass. Components use the semantic tokens below, so
+ * light and dark are a variable swap.
  */
 @theme {
-  --font-sans: "Plus Jakarta Sans Variable", "Readex Pro Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, "Noto Sans", "Noto Sans Arabic", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
-  --font-display: "Plus Jakarta Sans Variable", "Readex Pro Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    sans-serif;
+  /* One family for Arabic and Latin. */
+  --font-sans: "Vazirmatn Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    "Noto Sans Arabic", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 
-  /* Iris: the ChatWave brand violet. */
-  --color-brand-50: #f4f2ff;
-  --color-brand-100: #ebe7ff;
-  --color-brand-200: #d9d2ff;
-  --color-brand-300: #bcaeff;
-  --color-brand-400: #9b85ff;
-  --color-brand-500: #7d5cff;
-  --color-brand-600: #6a44f5;
-  --color-brand-700: #5a34d8;
-  --color-brand-800: #4a2cb0;
-  --color-brand-900: #3e298c;
-  --color-brand-950: #251854;
-
-  /* Floating panels (the app's columns) and the cards inside them. */
-  --radius-panel: 1.75rem;
-  --radius-card: 1.5rem;
+  /* Buttons and fields, message bubbles, groups of content, dialogs. Round things are `rounded-full`. */
+  --radius-control: 0.625rem;
+  --radius-bubble: 0.625rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  --animate-fade-in: fade-in 200ms ease-out both;
-  --animate-rise: rise 560ms var(--ease-out-expo) both;
-  --animate-pop: pop 240ms var(--ease-out-expo) both;
+  --animate-fade-in: fade-in 160ms ease-out both;
+  --animate-pop: pop 160ms var(--ease-out-expo) both;
   --animate-shake: shake 380ms ease-in-out;
   --animate-typing: typing 1.2s ease-in-out infinite;
   --animate-flash: flash 1.4s ease-out;
-  --animate-bubble-in: bubble-in 320ms var(--ease-spring) both;
-  --animate-slide-in: slide-in 320ms var(--ease-out-expo) both;
-  --animate-float: float 7s ease-in-out infinite;
-  --animate-drift-a: drift-a 22s ease-in-out infinite;
-  --animate-drift-b: drift-b 26s ease-in-out infinite;
-  --animate-drift-c: drift-c 30s ease-in-out infinite;
-  --animate-glow-pulse: glow-pulse 2.4s ease-in-out infinite;
+  --animate-bubble-in: bubble-in 180ms ease-out both;
+  --animate-slide-in: slide-in 220ms var(--ease-out-expo) both;
+  --animate-loading: loading 1.1s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
       opacity: 0;
     }
   }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-  }
   @keyframes pop {
     from {
       opacity: 0;
-      transform: scale(0.95);
+      transform: scale(0.97);
     }
   }
   @keyframes shake {
@@ -89,73 +66,34 @@
   }
   @keyframes flash {
     from {
-      box-shadow: 0 0 0 5px color-mix(in oklab, var(--primary) 45%, transparent);
+      box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 45%, transparent);
     }
   }
-  /* A message you just sent settles into place. */
+  /* A message you just sent. */
   @keyframes bubble-in {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.92);
+      transform: translateY(6px);
     }
   }
   /* Drawers come in from their own side: set --slide-x (negative in right-to-left layouts). */
   @keyframes slide-in {
     from {
       opacity: 0;
-      transform: translateX(var(--slide-x, 28px));
+      transform: translateX(var(--slide-x, 24px));
     }
   }
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0);
+  @keyframes loading {
+    from {
+      transform: translateX(-100%);
     }
-    50% {
-      transform: translateY(-10px);
-    }
-  }
-  @keyframes drift-a {
-    0%,
-    100% {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-    50% {
-      transform: translate3d(7%, 9%, 0) scale(1.14);
-    }
-  }
-  @keyframes drift-b {
-    0%,
-    100% {
-      transform: translate3d(0, 0, 0) scale(1.06);
-    }
-    50% {
-      transform: translate3d(-9%, -6%, 0) scale(0.94);
-    }
-  }
-  @keyframes drift-c {
-    0%,
-    100% {
-      transform: translate3d(0, 0, 0) scale(0.96);
-    }
-    50% {
-      transform: translate3d(5%, -8%, 0) scale(1.1);
-    }
-  }
-  @keyframes glow-pulse {
-    0%,
-    100% {
-      opacity: 0.55;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.08);
+    to {
+      transform: translateX(250%);
     }
   }
 }
 
-/* Semantic colors and elevation. Components use these, so light/dark is a variable swap. */
+/* Semantic colors and elevation. Text pairs are at least 4.5:1, icons and outlines 3:1. */
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -163,6 +101,7 @@
   --color-surface-3: var(--surface-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-control: var(--control);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
   --color-fg-subtle: var(--fg-subtle);
@@ -178,156 +117,125 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
-  /* Charts (admin dashboard): validated series hues, plus a quiet gray for context marks. */
+  --color-online: var(--online);
+  --color-band: var(--band);
+  --color-band-muted: var(--band-muted);
+  /* A conversation. */
+  --color-chat: var(--chat);
+  --color-bubble-in: var(--bubble-in);
+  --color-bubble-out: var(--bubble-out);
+  --color-bubble-out-muted: var(--bubble-out-muted);
+  --color-seen: var(--seen);
+  --color-link: var(--link);
+  /* Charts (admin dashboard): validated series hues, text on them, and a quiet gray for context. */
   --color-viz-1: var(--viz-1);
   --color-viz-2: var(--viz-2);
+  --color-viz-ink: var(--viz-ink);
   --color-viz-muted: var(--viz-muted);
-  --color-bubble-out-fg: var(--bubble-out-fg);
-  --color-bubble-in: var(--bubble-in);
-  --color-bubble-in-fg: var(--bubble-in-fg);
   --color-ring: var(--ring);
 
-  --shadow-soft: var(--elev-1);
-  --shadow-card: var(--elev-2);
-  --shadow-pop: var(--elev-3);
-  --shadow-glow: var(--glow);
-  --shadow-glow-lg: var(--glow-lg);
+  --shadow-bubble: var(--elev-bubble);
+  --shadow-pop: var(--elev-pop);
+  --shadow-float: var(--elev-float);
 }
 
-:root {
+/* ".light" is for a light sample inside the dark app (Settings > Appearance). */
+:root,
+.light {
   color-scheme: light;
-  --canvas: #f1f0fa;
+  --canvas: #f4f2ee;
   --surface: #ffffff;
-  --surface-2: #f4f3fb;
-  --surface-3: #e8e6f4;
-  --line: #e8e6f2;
-  --line-strong: #d3d0e5;
-  --fg: #14122b;
-  --fg-muted: #4f4c69;
-  --fg-subtle: #6a6785;
-  --primary: #6a44f5;
-  --primary-hover: #5a34d8;
+  --surface-2: #f5f4f1;
+  --surface-3: #e9e7e2;
+  --line: #e6e3dd;
+  --line-strong: #cfcbc3;
+  --control: #838c86;
+  --fg: #111b17;
+  --fg-muted: #4a5650;
+  --fg-subtle: #5f6a64;
+  --primary: #0a7a58;
+  --primary-hover: #086548;
   --primary-fg: #ffffff;
-  --primary-soft: #eeeaff;
-  --primary-soft-fg: #4a2cb0;
-  --danger: #cc2f47;
-  --danger-solid: #d1344b;
-  --danger-soft: #fdecef;
-  --success: #0a7c50;
-  --success-soft: #e2f6ec;
-  --warning: #9a5600;
-  --warning-soft: #fdf1dd;
-  --ring: rgb(106 68 245 / 0.55);
+  --primary-soft: #dcf2e7;
+  --primary-soft-fg: #075a41;
+  --danger: #c0312f;
+  --danger-solid: #c6322f;
+  --danger-soft: #fdeceb;
+  --success: #12713f;
+  --success-soft: #e0f4e6;
+  --warning: #875300;
+  --warning-soft: #fcf0d6;
+  --online: #1fa35c;
+  --ring: rgb(10 122 88 / 0.6);
+  --band: #0a5c45;
+  --band-muted: #cbe6db;
 
-  /* The action gradient: primary buttons, your own message bubbles, the logo. White text on both ends. */
-  --grad-from: #7a4dfb;
-  --grad-to: #4b5ff0;
-  --bubble-out-fg: #ffffff;
+  --chat: #eee9e1;
+  --pattern: rgb(17 27 23 / 0.055);
   --bubble-in: #ffffff;
-  --bubble-in-fg: #14122b;
+  --bubble-out: #d8f6df;
+  --bubble-out-muted: #47635a;
+  --seen: #1277c4;
+  --link: #0b659b;
 
-  /* Decorative only (headline highlights, glows): never behind small text. */
-  --hero-1: #7a4dfb;
-  --hero-2: #4f7df9;
-  --hero-3: #12b5d6;
+  --viz-1: #0a7a58;
+  --viz-2: #1f6fd1;
+  --viz-ink: #ffffff;
+  --viz-muted: #b7b4ac;
 
-  /* Checked with the dataviz validator on white: lightness, chroma, CVD and contrast all pass. */
-  --viz-1: #6a44f5;
-  --viz-2: #eb6834;
-  --viz-muted: #b3b0c6;
-
-  /* Glass panels: a translucent fill, a hairline, a highlight along the top edge, a tinted shadow. */
-  --panel-fill: rgb(255 255 255 / 0.74);
-  --panel-dim-fill: rgb(255 255 255 / 0.42);
-  --panel-shadow:
-    0 0 0 1px rgb(20 18 43 / 0.05), 0 1px 2px rgb(20 18 43 / 0.04), 0 28px 56px -32px rgb(74 52 180 / 0.32),
-    inset 0 1px 0 rgb(255 255 255 / 0.85);
-  --card-shadow: 0 0 0 1px rgb(20 18 43 / 0.06), 0 1px 2px rgb(20 18 43 / 0.04), 0 14px 32px -18px rgb(74 52 180 / 0.2);
-  --elev-1: 0 1px 2px rgb(20 18 43 / 0.06), 0 2px 8px -2px rgb(20 18 43 / 0.06);
-  --elev-2: 0 1px 2px rgb(20 18 43 / 0.04), 0 14px 32px -18px rgb(74 52 180 / 0.24);
-  --elev-3: 0 28px 64px -20px rgb(40 28 110 / 0.34), 0 10px 24px -10px rgb(20 18 43 / 0.14);
-  --glow: 0 10px 24px -10px rgb(106 68 245 / 0.62), inset 0 1px 0 rgb(255 255 255 / 0.26);
-  --glow-lg: 0 16px 34px -10px rgb(106 68 245 / 0.78), inset 0 1px 0 rgb(255 255 255 / 0.32);
-
-  /* The field of light behind everything, and the dots behind a conversation. */
-  --aurora-1: rgb(124 92 255 / 0.24);
-  --aurora-2: rgb(56 189 248 / 0.2);
-  --aurora-3: rgb(244 114 182 / 0.16);
-  --aurora-4: rgb(45 212 191 / 0.14);
-  --dot: rgb(20 18 43 / 0.085);
-  --thread-tint: rgb(106 68 245 / 0.05);
-  --grid-line: rgb(20 18 43 / 0.05);
-  /* Sign-in pages: three larger lights that drift. */
-  --blob-1: rgb(124 92 255 / 0.4);
-  --blob-2: rgb(56 189 248 / 0.34);
-  --blob-3: rgb(244 114 182 / 0.26);
+  --elev-bubble: 0 1px 0.5px rgb(17 27 23 / 0.13);
+  --elev-pop: 0 1px 3px rgb(17 27 23 / 0.12), 0 8px 24px -4px rgb(17 27 23 / 0.16);
+  --elev-float: 0 1px 2px rgb(17 27 23 / 0.08), 0 18px 48px -12px rgb(17 27 23 / 0.28);
 }
 
 .dark {
   color-scheme: dark;
-  --canvas: #07070e;
-  --surface: #13131f;
-  --surface-2: #1b1b2b;
-  --surface-3: #26263a;
-  --line: #222235;
-  --line-strong: #34344e;
-  --fg: #eeedf9;
-  --fg-muted: #aeacc8;
-  --fg-subtle: #8d8aab;
-  --primary: #a797ff;
-  --primary-hover: #bcafff;
-  --primary-fg: #140b3d;
-  --primary-soft: rgb(141 120 255 / 0.17);
-  --primary-soft-fg: #cdc4ff;
-  --danger: #ff7d8e;
-  --danger-solid: #d1344b;
-  --danger-soft: rgb(255 125 142 / 0.14);
-  --success: #4fd69a;
-  --success-soft: rgb(79 214 154 / 0.14);
-  --warning: #f5b94f;
-  --warning-soft: rgb(245 185 79 / 0.14);
-  --ring: rgb(167 151 255 / 0.6);
+  --canvas: #0c1210;
+  --surface: #121a17;
+  --surface-2: #19231f;
+  --surface-3: #25302b;
+  --line: #212c27;
+  --line-strong: #35433d;
+  --control: #64736c;
+  --fg: #e8eeeb;
+  --fg-muted: #a4b0aa;
+  --fg-subtle: #8c9992;
+  --primary: #2fbf87;
+  --primary-hover: #52d0a0;
+  --primary-fg: #04211a;
+  --primary-soft: #143a2c;
+  --primary-soft-fg: #8fe3c1;
+  --danger: #ff8a84;
+  --danger-solid: #c6322f;
+  --danger-soft: #3a1b1b;
+  --success: #5fd39a;
+  --success-soft: #153626;
+  --warning: #efb95a;
+  --warning-soft: #362a12;
+  --online: #35c178;
+  --ring: rgb(47 191 135 / 0.65);
+  --band: #0b3a2d;
+  --band-muted: #a9cfc0;
 
-  --grad-from: #7a4dfb;
-  --grad-to: #4b5ff0;
-  --bubble-out-fg: #ffffff;
-  --bubble-in: #1e1e30;
-  --bubble-in-fg: #eeedf9;
+  --chat: #0a100e;
+  --pattern: rgb(232 238 235 / 0.04);
+  --bubble-in: #1e2925;
+  --bubble-out: #12493a;
+  --bubble-out-muted: #a3cbbb;
+  --seen: #5ec3f7;
+  --link: #7cc7f5;
 
-  --hero-1: #a78bfa;
-  --hero-2: #6ea8ff;
-  --hero-3: #4fd4f2;
+  --viz-1: #2fae7d;
+  --viz-2: #4d8fe0;
+  --viz-ink: #0b0b0b;
+  --viz-muted: #45524c;
 
-  /* Validated against the dark surface (#13131f). */
-  --viz-1: #8f7bff;
-  --viz-2: #d95926;
-  --viz-muted: #4b4a66;
-
-  --panel-fill: rgb(19 19 31 / 0.72);
-  --panel-dim-fill: rgb(14 14 24 / 0.5);
-  --panel-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.07), 0 32px 64px -32px rgb(0 0 0 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --card-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), 0 18px 40px -22px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --elev-1: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px -2px rgb(0 0 0 / 0.35);
-  --elev-2: 0 18px 40px -22px rgb(0 0 0 / 0.7);
-  --elev-3: 0 0 0 1px rgb(255 255 255 / 0.06), 0 28px 64px -16px rgb(0 0 0 / 0.8);
-  --glow: 0 10px 26px -10px rgb(122 77 251 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.22);
-  --glow-lg: 0 16px 38px -10px rgb(122 77 251 / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.28);
-
-  --aurora-1: rgb(124 92 255 / 0.3);
-  --aurora-2: rgb(56 189 248 / 0.15);
-  --aurora-3: rgb(236 72 153 / 0.14);
-  --aurora-4: rgb(45 212 191 / 0.1);
-  --dot: rgb(255 255 255 / 0.055);
-  --thread-tint: transparent;
-  --grid-line: rgb(255 255 255 / 0.045);
-  --blob-1: rgb(124 92 255 / 0.42);
-  --blob-2: rgb(56 189 248 / 0.2);
-  --blob-3: rgb(236 72 153 / 0.2);
+  --elev-bubble: 0 1px 0.5px rgb(0 0 0 / 0.3);
+  --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.05), 0 10px 32px rgb(0 0 0 / 0.55);
+  --elev-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 20px 56px rgb(0 0 0 / 0.55);
 }
 
 @layer base {
-  /* The canvas is painted on <html>, so the aurora (behind <body>) shows through. */
   html {
     background-color: var(--canvas);
     -webkit-text-size-adjust: 100%;
@@ -338,46 +246,19 @@
     @apply font-sans text-fg antialiased;
   }
 
-  /* Plus Jakarta Sans has a very narrow word space (0.17em); open it to a normal one.
-     Arabic text is set in Readex Pro, whose own spacing is already right. */
-  html:not(:lang(ar)) body {
-    word-spacing: 0.07em;
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
-  /* Browsers reset word spacing on form controls; buttons and fields should match the page. */
-  button,
-  input,
-  select,
-  textarea {
-    word-spacing: inherit;
-  }
-
-  /* The aurora: four soft lights in the corners, fixed behind every page. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      radial-gradient(46rem 32rem at 0% 0%, var(--aurora-1), transparent 70%),
-      radial-gradient(40rem 30rem at 100% 0%, var(--aurora-2), transparent 70%),
-      radial-gradient(42rem 32rem at 100% 100%, var(--aurora-3), transparent 70%),
-      radial-gradient(38rem 28rem at 0% 100%, var(--aurora-4), transparent 70%);
-  }
-
-  /* Arabic is joined-up writing: letter-spacing breaks the joins, and tight line heights
-     clip its marks. Headings keep their size, but not their tracking. */
+  /* Arabic is joined-up writing: letter-spacing breaks the joins. */
   html:lang(ar) body * {
     letter-spacing: normal !important;
   }
 
-  html:lang(ar) .font-display {
-    line-height: 1.35;
-  }
-
   ::selection {
-    background: color-mix(in oklab, var(--primary) 30%, transparent);
+    background: color-mix(in oklab, var(--primary) 28%, transparent);
   }
 
   button:not(:disabled),
@@ -393,95 +274,27 @@
   }
 }
 
-/* A column of the app: frosted glass over the aurora. */
-@utility panel {
-  background-color: var(--panel-fill);
-  box-shadow: var(--panel-shadow);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
-}
-
-/* The same glass with more of the aurora showing: the stage that cards and bubbles sit on. */
-@utility panel-dim {
-  background-color: var(--panel-dim-fill);
-  box-shadow: var(--panel-shadow);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
-}
-
-/* A group of content on a panel. */
+/* A group of content on the canvas. */
 @utility card {
-  border-radius: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
   background-color: var(--surface);
-  box-shadow: var(--card-shadow);
 }
 
-/* The action gradient, for the one thing on screen that matters most. */
-@utility bg-action {
-  background-image: linear-gradient(135deg, var(--grad-from), var(--grad-to));
-}
+/* A very faint pattern of line icons over the element's own color, for a `relative` or
+   `absolute` element. --pattern is their color. */
+@utility icon-pattern {
+  isolation: isolate;
 
-/* Your own messages. */
-@utility bubble-out {
-  background-image: linear-gradient(135deg, var(--grad-from), var(--grad-to));
-  color: var(--bubble-out-fg);
-  box-shadow:
-    0 12px 24px -16px rgb(106 68 245 / 0.75),
-    inset 0 1px 0 rgb(255 255 255 / 0.18);
-}
-
-/* Large display text only: the highlight in a headline. */
-@utility text-gradient {
-  background-image: linear-gradient(100deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-/* A quiet dot grid behind a conversation. */
-@utility thread-wallpaper {
-  background-color: var(--thread-tint);
-  background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
-  background-size: 22px 22px;
-}
-
-/* Fine lines that fade toward the edges (sign-in backdrop). */
-@utility grid-overlay {
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 40%, #000 30%, transparent 100%);
-  mask-image: radial-gradient(ellipse 75% 65% at 50% 40%, #000 30%, transparent 100%);
-}
-
-/* Content dissolves at the bottom edge instead of being cut off (above the message box). */
-@utility fade-bottom {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
-}
-
-/* Loading placeholders: a slow sheen. */
-@utility shimmer {
-  background-image: linear-gradient(
-    100deg,
-    color-mix(in oklab, var(--surface-3) 85%, transparent) 20%,
-    color-mix(in oklab, var(--surface-2) 70%, transparent) 40%,
-    color-mix(in oklab, var(--surface-3) 85%, transparent) 60%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.8s linear infinite;
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--pattern);
+    -webkit-mask: url("./assets/chat-pattern.svg") 0 0 / 378px 324px;
+    mask: url("./assets/chat-pattern.svg") 0 0 / 378px 324px;
   }
 }
 
@@ -494,80 +307,52 @@
   cursor: pointer;
 
   &::-webkit-slider-runnable-track {
-    height: 0.375rem;
+    height: 0.25rem;
     border-radius: 999px;
     background: linear-gradient(
       var(--range-angle, 90deg),
       var(--primary) var(--range-fill, 0%),
-      color-mix(in oklab, var(--fg) 14%, transparent) var(--range-fill, 0%)
+      color-mix(in oklab, var(--fg) 16%, transparent) var(--range-fill, 0%)
     );
   }
   &::-moz-range-track {
-    height: 0.375rem;
+    height: 0.25rem;
     border-radius: 999px;
     background: linear-gradient(
       var(--range-angle, 90deg),
       var(--primary) var(--range-fill, 0%),
-      color-mix(in oklab, var(--fg) 14%, transparent) var(--range-fill, 0%)
+      color-mix(in oklab, var(--fg) 16%, transparent) var(--range-fill, 0%)
     );
   }
   &::-webkit-slider-thumb {
     appearance: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    margin-top: -0.4375rem;
+    width: 1rem;
+    height: 1rem;
+    margin-top: -0.375rem;
+    border: 0;
     border-radius: 999px;
-    border: 2px solid var(--primary);
-    background: #fff;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+    background: var(--primary);
     transition: box-shadow 150ms ease-out;
   }
   &::-moz-range-thumb {
     width: 1rem;
     height: 1rem;
+    border: 0;
     border-radius: 999px;
-    border: 2px solid var(--primary);
-    background: #fff;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+    background: var(--primary);
   }
   &:focus-visible {
     outline: none;
   }
   &:focus-visible::-webkit-slider-thumb {
-    box-shadow:
-      0 0 0 4px var(--ring),
-      0 2px 6px rgb(0 0 0 / 0.25);
+    box-shadow: 0 0 0 4px var(--ring);
   }
   &:focus-visible::-moz-range-thumb {
-    box-shadow:
-      0 0 0 4px var(--ring),
-      0 2px 6px rgb(0 0 0 / 0.25);
+    box-shadow: 0 0 0 4px var(--ring);
   }
   &:disabled {
     cursor: not-allowed;
     opacity: 0.5;
-  }
-}
-
-/* Children rise in one after another (sign-in pages, empty states). */
-@utility stagger-rise {
-  & > * {
-    animation: var(--animate-rise);
-  }
-  & > :nth-child(2) {
-    animation-delay: 70ms;
-  }
-  & > :nth-child(3) {
-    animation-delay: 140ms;
-  }
-  & > :nth-child(4) {
-    animation-delay: 210ms;
-  }
-  & > :nth-child(5) {
-    animation-delay: 280ms;
-  }
-  & > :nth-child(6) {
-    animation-delay: 350ms;
   }
 }
 

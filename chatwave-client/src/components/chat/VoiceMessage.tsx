@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { Captions, Loader2, Pause, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isLanguage, LANGUAGES } from "../../i18n/languages";
-import { transcribe, type Transcript } from "../../lib/speech/engine";
-import { savedTranscript, saveTranscript } from "../../lib/speech/transcripts";
+import { useSaveTranscript } from "../../hooks/useMessages";
+import { transcribe } from "../../lib/speech/engine";
+import { savedTranscript } from "../../lib/speech/transcripts";
 import { cn } from "../../lib/utils";
 import { loadRecording } from "../../lib/voice/recordings";
 import { fit, formatDuration } from "../../lib/voice/waveform";
 import type { VoiceRecording } from "../../stores/outboxStore";
+import { selectCan, useAuthStore } from "../../stores/authStore";
 import { useUIStore, VOICE_SPEEDS } from "../../stores/uiStore";
-import type { MessageMedia } from "../../types/message";
+import type { Message, MessageMedia, Transcript } from "../../types/message";
 
 const BARS = 40;
 /** How far an arrow key moves through a recording. */
@@ -54,19 +56,17 @@ interface VoiceMessageProps {
   media?: MessageMedia | null;
   /** …one still on its way out, straight from the recorder. */
   local?: VoiceRecording;
-  /** Sent messages can be converted to text, remembered under this id. */
-  messageId?: number;
-  /** On your own (colored) bubble. */
-  mine: boolean;
-  /** The time and ticks, shown at the end of the last line. */
-  meta: ReactNode;
+  /** The sent message, whose text can be shown. */
+  message?: Message;
+  /** When it was sent, and the ticks: at the end of the last line. */
+  time: ReactNode;
 }
 
 /**
  * A voice message: play and pause, a waveform you can drag through, the playback speed,
  * and (once sent) converting it to text on this device.
  */
-export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessageProps) {
+export function VoiceMessage({ media, local, message, time }: VoiceMessageProps) {
   const { t } = useTranslation();
   const speed = useUIStore((s) => s.voiceSpeed);
   const setSpeed = useUIStore((s) => s.setVoiceSpeed);
@@ -83,6 +83,10 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
   const bars = fit(media?.waveform ?? local?.waveform, BARS);
   const mediaId = media?.id;
   const localBlob = local?.blob;
+
+  const allowed = useAuthStore(selectCan("voice.transcribe"));
+  const [saved] = useState(() => (message ? savedTranscript(message.id) : null));
+  const transcript = media?.transcript ?? saved;
 
   const recording = (): Promise<Blob> => {
     if (localBlob) return Promise.resolve(localBlob);
@@ -163,6 +167,21 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
     }
   };
 
+  const playFrom = async (ms: number) => {
+    await seek(ms);
+    if (audioRef.current?.paused) await toggle();
+  };
+
+  // "timeupdate" comes only four times a second: too slow to follow the words.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      const audio = audioRef.current;
+      if (audio && !audio.paused) setCurrentMs(audio.currentTime * 1000);
+    }, 70);
+    return () => window.clearInterval(timer);
+  }, [playing]);
+
   const changeSpeed = () => {
     const next = VOICE_SPEEDS[(VOICE_SPEEDS.indexOf(speed) + 1) % VOICE_SPEEDS.length];
     setSpeed(next);
@@ -188,19 +207,17 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
   };
 
   const Icon = loading ? Loader2 : playing ? Pause : Play;
+  const hasText = message && media && (allowed || transcript);
 
   return (
-    <div className="w-[min(17.5rem,68vw)]">
+    <div className="w-72 max-w-full pt-0.5">
       <div className="flex items-center gap-2.5">
         <button
           type="button"
           onClick={() => void toggle()}
           disabled={loading}
           aria-label={playing ? t("chat.voice.pause") : t("chat.voice.play")}
-          className={cn(
-            "grid size-10 shrink-0 place-items-center rounded-full outline-none transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-ring active:scale-90",
-            mine ? "bg-white text-brand-600 focus-visible:ring-white" : "bg-action text-white shadow-glow",
-          )}
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-fg outline-none transition-colors duration-150 hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
         >
           <Icon className={cn("size-[1.125rem]", loading && "animate-spin", !loading && !playing && "translate-x-px")} fill={loading ? "none" : "currentColor"} aria-hidden="true" />
         </button>
@@ -221,10 +238,7 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
           }}
           onPointerMove={(event) => event.buttons > 0 && seekToPointer(event)}
           onKeyDown={onTrackKeyDown}
-          className={cn(
-            "flex h-9 min-w-0 flex-1 cursor-pointer touch-none items-center gap-[2px] rounded-lg outline-none focus-visible:ring-2",
-            mine ? "focus-visible:ring-white/80" : "focus-visible:ring-ring",
-          )}
+          className="flex h-9 min-w-0 flex-1 cursor-pointer touch-none items-center gap-[2px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {bars.map((level, index) => (
             <span
@@ -233,7 +247,7 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
               style={{ height: `${Math.max(12, level)}%` }}
               className={cn(
                 "min-w-0 flex-1 rounded-full transition-colors duration-150",
-                (index + 0.5) / BARS <= progress ? (mine ? "bg-white" : "bg-primary") : mine ? "bg-white/40" : "bg-fg/20",
+                (index + 0.5) / BARS <= progress ? "bg-primary" : "bg-fg/25",
               )}
             />
           ))}
@@ -244,44 +258,72 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
           onClick={changeSpeed}
           aria-label={t("chat.voice.speed", { speed })}
           title={t("chat.voice.speed", { speed })}
-          className={cn(
-            "h-7 w-11 shrink-0 rounded-full text-xs font-bold tabular-nums outline-none transition-colors focus-visible:ring-2",
-            mine ? "bg-white/20 text-white hover:bg-white/30 focus-visible:ring-white/80" : "bg-fg/8 text-fg-muted hover:bg-fg/12 hover:text-fg focus-visible:ring-ring",
-          )}
+          className="h-7 w-11 shrink-0 rounded-full bg-fg/8 text-xs font-medium text-fg-muted tabular-nums outline-none transition-colors duration-150 hover:bg-fg/12 hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span dir="ltr">{speed}×</span>
         </button>
       </div>
 
-      <div className={cn("mt-1 flex items-center justify-between gap-3 ps-[3.125rem] text-[0.6875rem] leading-none font-medium", mine ? "text-white/95" : "text-fg-subtle")}>
+      <div className="flex items-center justify-between gap-3 ps-[3.125rem] text-xs text-fg-muted">
         <span className="tabular-nums" dir="ltr">
           {formatDuration(playing || currentMs > 0 ? currentMs : durationMs)}
         </span>
-        <span dir="auto" className="select-none">
-          {meta}
-        </span>
+        {!hasText && time}
       </div>
 
-      {messageId !== undefined && <VoiceTranscript messageId={messageId} recording={recording} mine={mine} />}
+      {hasText && (
+        <VoiceTranscript
+          message={message}
+          media={media}
+          transcript={transcript}
+          allowed={allowed}
+          recording={recording}
+          currentMs={playing ? currentMs : null}
+          onWord={(startMs) => void playFrom(startMs)}
+          time={time}
+        />
+      )}
     </div>
   );
 }
 
-type TranscriptState =
-  | { status: "idle" }
-  | { status: "loading"; progress: number }
-  | { status: "listening" }
-  | { status: "done"; transcript: Transcript; shown: boolean }
-  | { status: "failed" };
+type Work = { status: "loading"; progress: number } | { status: "listening" } | { status: "failed" } | null;
 
-/** "Convert to text": runs the speech engine on this device and remembers the result. */
-function VoiceTranscript({ messageId, recording, mine }: { messageId: number; recording: () => Promise<Blob>; mine: boolean }) {
+/** Voice messages the engine has already tried by itself since the app opened. */
+const tried = new Set<number>();
+
+/**
+ * The text of a voice message. The speech engine writes it on this device: by itself for
+ * messages on screen (once an engine has been downloaded), or when asked.
+ */
+function VoiceTranscript({
+  message,
+  media,
+  transcript,
+  allowed,
+  recording,
+  currentMs,
+  onWord,
+  time,
+}: {
+  message: Message;
+  media: MessageMedia;
+  transcript: Transcript | null;
+  /** Your role lets you convert voice messages. */
+  allowed: boolean;
+  recording: () => Promise<Blob>;
+  /** Where playback is, or null when it isn't playing. */
+  currentMs: number | null;
+  onWord: (startMs: number) => void;
+  time: ReactNode;
+}) {
   const { t } = useTranslation();
   const model = useUIStore((s) => s.speechModel);
-  const [state, setState] = useState<TranscriptState>(() => {
-    const saved = savedTranscript(messageId);
-    return saved ? { status: "done", transcript: saved, shown: true } : { status: "idle" };
-  });
+  const automatic = useUIStore((s) => s.autoTranscribe && s.speechDownloaded.includes(s.speechModel));
+  const save = useSaveTranscript(message);
+  const [work, setWork] = useState<Work>(null);
+  const [shown, setShown] = useState(true);
+  const root = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -291,94 +333,176 @@ function VoiceTranscript({ messageId, recording, mine }: { messageId: number; re
   }, []);
 
   const convert = async (language?: string) => {
-    const update = (next: TranscriptState) => mounted.current && setState(next);
+    const update = (next: Work) => mounted.current && setWork(next);
+    tried.add(message.id);
     update({ status: "listening" });
     try {
-      const transcript = await transcribe(await recording(), {
+      const result = await transcribe(await recording(), {
         model,
         language,
         onLoading: (progress) => update({ status: "loading", progress }),
         onListening: () => update({ status: "listening" }),
       });
-      saveTranscript(messageId, transcript);
-      update({ status: "done", transcript, shown: true });
+      // Silence has no language; the server wants one anyway.
+      await save(media.id, { ...result, language: result.language || language || "en" });
+      if (mounted.current) setShown(true);
+      update(null);
     } catch {
       update({ status: "failed" });
     }
   };
 
-  const quiet = cn(
-    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 disabled:pointer-events-none",
-    mine ? "bg-white/15 text-white hover:bg-white/25 focus-visible:ring-white/80" : "bg-fg/6 text-fg-muted hover:bg-fg/10 hover:text-fg focus-visible:ring-ring",
+  // Automatic: when the message comes into view and nobody has written it down yet.
+  const convertRef = useRef(convert);
+  useEffect(() => {
+    convertRef.current = convert;
+  });
+  const wanted = automatic && allowed && !transcript;
+  useEffect(() => {
+    const element = root.current;
+    if (!wanted || !element || tried.has(message.id)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || tried.has(message.id)) return;
+      observer.disconnect();
+      void convertRef.current();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [wanted, message.id]);
+
+  const action =
+    "inline-flex items-center gap-1.5 rounded-sm text-[0.8125rem] font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
+  const lastLine = (children: ReactNode) => (
+    <div className="mt-1.5 flex items-end justify-between gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">{children}</div>
+      {time}
+    </div>
   );
-  const rule = cn("mt-2.5 border-t pt-2.5", mine ? "border-white/25" : "border-line");
 
-  if (state.status === "idle" || state.status === "failed") {
+  if (work?.status === "loading" || work?.status === "listening") {
+    const percent = work.status === "loading" ? Math.round(work.progress * 100) : null;
     return (
-      <div className="mt-2.5">
-        {state.status === "failed" && (
-          <p role="alert" className={cn("mb-2 text-xs font-medium", mine ? "text-white" : "text-danger")}>
-            {t("chat.voice.convertFailed")}
-          </p>
-        )}
-        <button type="button" onClick={() => void convert()} className={quiet}>
-          <Captions className="size-3.5" aria-hidden="true" />
-          {state.status === "failed" ? t("common.retry") : t("chat.voice.convert")}
-        </button>
-      </div>
-    );
-  }
-
-  if (state.status === "loading" || state.status === "listening") {
-    const percent = state.status === "loading" ? Math.round(state.progress * 100) : null;
-    return (
-      <div className="mt-2.5" role="status">
-        <p className={cn("flex items-center gap-2 text-xs font-medium", mine ? "text-white/95" : "text-fg-muted")}>
-          <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
-          {percent === null ? t("chat.voice.converting") : t("chat.voice.gettingReady", { percent })}
-        </p>
+      <div role="status">
         {percent !== null && (
-          <div className={cn("mt-2 h-1 overflow-hidden rounded-full", mine ? "bg-white/25" : "bg-fg/10")} aria-hidden="true">
-            <div className={cn("h-full rounded-full transition-[width] duration-300", mine ? "bg-white" : "bg-primary")} style={{ width: `${percent}%` }} />
+          <div className="mt-2.5 mb-0.5 h-1 overflow-hidden rounded-full bg-fg/10" aria-hidden="true">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percent}%` }} />
           </div>
         )}
+        {lastLine(
+          <span className="flex items-center gap-2 text-[0.8125rem] text-fg-muted">
+            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            {percent === null ? t("chat.voice.converting") : t("chat.voice.gettingReady", { percent })}
+          </span>,
+        )}
       </div>
     );
   }
 
-  const { transcript, shown } = state;
-  const others = Object.keys(LANGUAGES).filter((code) => code !== transcript.language);
+  const problem = work?.status === "failed" && (
+    <p role="alert" className="mt-2 text-[0.8125rem] text-danger">
+      {t("chat.voice.convertFailed")}
+    </p>
+  );
+
+  if (!transcript) {
+    return (
+      <div ref={root}>
+        {problem}
+        {lastLine(
+          <button type="button" onClick={() => void convert()} className={action}>
+            <Captions className="size-4" aria-hidden="true" />
+            {work ? t("common.retry") : t("chat.voice.convert")}
+          </button>,
+        )}
+      </div>
+    );
+  }
 
   if (!shown) {
-    return (
-      <div className="mt-2.5">
-        <button type="button" onClick={() => setState({ ...state, shown: true })} className={quiet}>
-          <Captions className="size-3.5" aria-hidden="true" />
-          {t("chat.voice.showText")}
-        </button>
-      </div>
+    return lastLine(
+      <button type="button" onClick={() => setShown(true)} className={action}>
+        <Captions className="size-4" aria-hidden="true" />
+        {t("chat.voice.showText")}
+      </button>,
     );
   }
 
+  const others = allowed ? Object.keys(LANGUAGES).filter((code) => code !== transcript.language) : [];
+
   return (
-    <div className={rule}>
-      <p dir="auto" className={cn("text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap", !transcript.text && "italic opacity-80")}>
-        {transcript.text || t("chat.voice.noSpeech")}
-      </p>
-      <p className={cn("mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs", mine ? "text-white/85" : "text-fg-subtle")}>
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <Captions className="size-3.5" aria-hidden="true" />
-          {isLanguage(transcript.language) ? LANGUAGES[transcript.language].name : transcript.language}
-        </span>
-        {others.map((code) => (
-          <button key={code} type="button" onClick={() => void convert(code)} className="rounded-sm font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-current">
-            {t("chat.voice.tryLanguage", { language: isLanguage(code) ? LANGUAGES[code].name : code })}
+    <div className="mt-2 border-t border-fg/10 pt-2">
+      {problem}
+      {transcript.text ? (
+        <SpokenText transcript={transcript} currentMs={currentMs} onWord={onWord} />
+      ) : (
+        <p className="text-[0.9375rem] text-fg-muted">{t("chat.voice.noSpeech")}</p>
+      )}
+      {lastLine(
+        <>
+          <button type="button" onClick={() => setShown(false)} className={cn(action, "text-xs")}>
+            {t("chat.voice.hideText")}
           </button>
-        ))}
-        <button type="button" onClick={() => setState({ ...state, shown: false })} className="rounded-sm font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-current">
-          {t("chat.voice.hideText")}
-        </button>
-      </p>
+          {others.map((code) => (
+            <button key={code} type="button" onClick={() => void convert(code)} className={cn(action, "text-xs")}>
+              {t("chat.voice.tryLanguage", { language: isLanguage(code) ? LANGUAGES[code].name : code })}
+            </button>
+          ))}
+        </>,
+      )}
     </div>
+  );
+}
+
+/** What was said. The word being spoken is lit while it plays; selecting a word plays from there. */
+function SpokenText({
+  transcript,
+  currentMs,
+  onWord,
+}: {
+  transcript: Transcript;
+  currentMs: number | null;
+  onWord: (startMs: number) => void;
+}) {
+  const { t } = useTranslation();
+  const className = "text-[0.9375rem] leading-normal break-words whitespace-pre-wrap";
+  const words = transcript.words;
+
+  if (!words?.length) {
+    return (
+      <p dir="auto" className={className}>
+        {transcript.text}
+      </p>
+    );
+  }
+
+  const speaking = currentMs === null ? -1 : words.findLastIndex(([, start]) => start <= currentMs);
+
+  return (
+    // Keyboards jump around with the waveform's slider, so words aren't tab stops.
+    <p
+      dir="auto"
+      title={t("chat.voice.jumpHint")}
+      className={className}
+      onClick={(event) => {
+        const start = (event.target as HTMLElement).dataset.start;
+        // Selecting text to copy it isn't asking to jump.
+        if (start !== undefined && !window.getSelection()?.toString()) onWord(Number(start));
+      }}
+    >
+      {words.map(([word, start], index) => (
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <span
+            data-start={start}
+            className={cn(
+              "cursor-pointer rounded-sm",
+              index === speaking ? "bg-primary text-primary-fg" : "hover:bg-fg/8",
+            )}
+          >
+            {word}
+          </span>
+        </Fragment>
+      ))}
+    </p>
   );
 }

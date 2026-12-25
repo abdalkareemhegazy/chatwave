@@ -6,13 +6,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { Trans, useTranslation } from "react-i18next";
-import { ArrowLeft, CircleCheck, Mail, MailCheck, MessageSquareText } from "lucide-react";
+import { ArrowLeft, CircleCheck } from "lucide-react";
 import i18n from "../i18n";
 import { requestPasswordOtp, resetPasswordWithOtp, verifyPasswordOtp, type Contact } from "../api/auth";
 import { getErrorMessage, getFieldErrors, getRetryAfter } from "../lib/errors";
 import { guessCountry } from "../lib/phoneCountry";
 import { cn, formatNumber } from "../lib/utils";
-import { AuthHeading, AuthIcon, AuthLayout } from "../components/auth/AuthLayout";
+import { AuthFooter, AuthHeading, AuthLayout } from "../components/auth/AuthLayout";
 import { MethodSwitch } from "../components/auth/MethodSwitch";
 import { PasswordStrength } from "../components/auth/PasswordStrength";
 import { VerificationCodeForm } from "../components/auth/VerificationCodeForm";
@@ -113,20 +113,13 @@ function Progress({ step }: { step: Exclude<Step, "done"> }) {
   const index = ["contact", "code", "password"].indexOf(step);
 
   return (
-    <div className="mb-7 flex items-center gap-3">
+    <div className="mb-6 flex items-center gap-3">
       <div className="flex flex-1 gap-1.5" aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-fg/10">
-            <span
-              className={cn(
-                "bg-action block h-full origin-left rounded-full transition-transform duration-700 ease-(--ease-out-expo) rtl:origin-right",
-                i <= index ? "scale-x-100" : "scale-x-0",
-              )}
-            />
-          </span>
+          <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors duration-300", i <= index ? "bg-primary" : "bg-fg/10")} />
         ))}
       </div>
-      <span className="text-xs font-semibold text-fg-subtle">{t("auth.forgot.step", { n: formatNumber(index + 1), total: formatNumber(3) })}</span>
+      <span className="text-[0.8125rem] text-fg-subtle">{t("auth.forgot.step", { n: formatNumber(index + 1), total: formatNumber(3) })}</span>
     </div>
   );
 }
@@ -220,7 +213,6 @@ function ContactStep({
               label={t("auth.fields.email")}
               type="email"
               dir="ltr"
-              icon={Mail}
               placeholder={t("auth.fields.emailPlaceholder")}
               autoComplete="email"
               autoCapitalize="none"
@@ -283,7 +275,6 @@ function CodeStep({
 }) {
   const { t } = useTranslation();
   const byPhone = "phone" in contact;
-  const Icon = byPhone ? MessageSquareText : MailCheck;
 
   const verify = useMutation({
     mutationFn: (otp: string) => verifyPasswordOtp({ ...contact, otp }),
@@ -320,11 +311,7 @@ function CodeStep({
             </button>
           </>
         }
-      >
-        <AuthIcon>
-          <Icon className="size-6" aria-hidden="true" />
-        </AuthIcon>
-      </AuthHeading>
+      />
 
       <VerificationCodeForm
         onSubmit={(otp) => verify.mutate(otp)}
@@ -446,16 +433,11 @@ function DoneStep({ values }: { values: ContactValues }) {
 
   return (
     <div>
-      <AuthIcon tone="success">
-        <CircleCheck className="size-7" aria-hidden="true" />
-      </AuthIcon>
-      <h1 className="font-display text-[1.75rem] leading-[1.12] font-extrabold tracking-[-0.035em] sm:text-[2rem]">
-        {t("auth.forgot.done.title")}
-      </h1>
-      <p className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">{t("auth.forgot.done.description")}</p>
+      <CircleCheck className="mb-4 size-11 text-success" strokeWidth={1.75} aria-hidden="true" />
+      <AuthHeading title={t("auth.forgot.done.title")} description={t("auth.forgot.done.description")} />
       <Button
         size="lg"
-        className="mt-8 w-full"
+        className="w-full"
         onClick={() => navigate("/login", { state: values satisfies LoginPrefill })}
         autoFocus
       >
@@ -468,11 +450,11 @@ function DoneStep({ values }: { values: ContactValues }) {
 function BackToSignIn() {
   const { t } = useTranslation();
   return (
-    <p className="mt-7 border-t border-line/80 pt-6 text-center text-sm">
-      <TextLink to="/login" className="inline-flex items-center gap-1.5 text-fg-muted hover:text-fg">
+    <AuthFooter>
+      <TextLink to="/login" className="inline-flex items-center gap-1.5">
         <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {t("auth.forgot.backToSignIn")}
       </TextLink>
-    </p>
+    </AuthFooter>
   );
 }

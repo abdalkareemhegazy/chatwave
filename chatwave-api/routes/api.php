@@ -9,19 +9,30 @@ use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\BlockController;
+use App\Http\Controllers\Api\CallController;
 use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\ConversationSettingsController;
+use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\MediaController;
+use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\PollController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReactionController;
+use App\Http\Controllers\Api\RealtimeController;
+use App\Http\Controllers\Api\ScheduledMessageController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SessionController;
+use App\Http\Controllers\Api\TranscriptController;
+use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\RecordPresence;
 use Illuminate\Support\Facades\Route;
 
-// Every API route is also limited to 120 requests per minute per user/IP ("api" limiter).
+// Every API route is also limited to 300 requests per minute per user, or 120 per address when
+// signed out (the "api" limiter).
 
 // Public routes
 Route::prefix('auth')->group(function () {
@@ -48,8 +59,17 @@ Route::get('/avatars/{file}', [AvatarController::class, 'show'])
     ->where('file', '[A-Za-z0-9]{20,64}\.(jpg|jpeg|png|webp)')
     ->name('avatars.show');
 
+// Temporary links to a message's file, made for one person (see MediaController::link).
+Route::get('/media/{media}/open', [MediaController::class, 'open'])
+    ->whereNumber('media')
+    ->middleware('signed')
+    ->withoutMiddleware('throttle:api')
+    ->name('media.open');
+
 // Protected routes. Suspended accounts are turned away; RecordPresence keeps "online" and
 // "last seen" current.
+Route::post('/calls/{call}/leave/{user}', [CallController::class, 'leave'])->middleware('signed')->name('calls.leave');
+
 Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence::class])->group(function () {
 
     // Auth
@@ -85,6 +105,30 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
     Route::delete('/conversations/{conversation}', [ConversationController::class, 'destroy'])
         ->can('leave', 'conversation');
 
+    Route::put('/conversations/{conversation}/disappearing', [ConversationController::class, 'setDisappearing'])
+        ->can('view', 'conversation');
+
+    // Groups
+    Route::post('/groups', [GroupController::class, 'store'])->middleware('throttle:20,1,groups');
+    Route::controller(GroupController::class)->prefix('/conversations/{conversation}')->group(function () {
+        Route::get('/members', 'members')->can('view', 'conversation');
+        Route::middleware('can:edit,conversation')->group(function () {
+            Route::patch('/group', 'update');
+            Route::post('/group/avatar', 'updateAvatar')->middleware('throttle:10,1,avatar');
+            Route::delete('/group/avatar', 'destroyAvatar');
+            Route::post('/members', 'addMembers');
+        });
+        Route::middleware('can:manage,conversation')->group(function () {
+            Route::patch('/group/settings', 'settings');
+            Route::post('/group/invite', 'storeInvite');
+            Route::delete('/group/invite', 'destroyInvite');
+            Route::patch('/members/{user}', 'updateMember');
+            Route::delete('/members/{user}', 'removeMember');
+        });
+    });
+    Route::get('/invites/{token}', [GroupController::class, 'showInvite'])->middleware('throttle:30,1,invites');
+    Route::post('/invites/{token}/join', [GroupController::class, 'join'])->middleware('throttle:30,1,invites');
+
     // Messages
     Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index'])
         ->can('view', 'conversation');
@@ -97,17 +141,101 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])
         ->can('delete', 'message');
 
+    Route::get('/messages/{message}', [MessageController::class, 'show'])
+        ->can('view', 'message');
+
+    Route::post('/messages/{message}/forward', [MessageActionController::class, 'forward'])
+        ->can('view', 'message');
+    Route::put('/messages/{message}/star', [MessageActionController::class, 'star'])
+        ->can('view', 'message');
+    Route::delete('/messages/{message}/star', [MessageActionController::class, 'unstar'])
+        ->can('view', 'message');
+    Route::get('/starred', [MessageActionController::class, 'starred']);
+    Route::put('/messages/{message}/pin', [MessageActionController::class, 'pin'])
+        ->can('pin', 'message');
+    Route::delete('/messages/{message}/pin', [MessageActionController::class, 'unpin'])
+        ->can('pin', 'message');
+    Route::get('/conversations/{conversation}/pins', [MessageActionController::class, 'pins'])
+        ->can('view', 'conversation');
+    Route::post('/messages/{message}/hide', [MessageActionController::class, 'hide'])
+        ->can('view', 'message');
+    Route::get('/messages/{message}/info', [MessageActionController::class, 'info'])
+        ->can('view', 'message');
+
+    // Messages to send later
+    Route::get('/conversations/{conversation}/scheduled', [ScheduledMessageController::class, 'index'])
+        ->can('view', 'conversation');
+    Route::post('/conversations/{conversation}/scheduled', [ScheduledMessageController::class, 'store'])
+        ->can('send', 'conversation');
+    Route::patch('/scheduled/{scheduled}', [ScheduledMessageController::class, 'update']);
+    Route::post('/scheduled/{scheduled}/send', [ScheduledMessageController::class, 'sendNow']);
+    Route::delete('/scheduled/{scheduled}', [ScheduledMessageController::class, 'destroy']);
+
+    // Polls
+    Route::post('/conversations/{conversation}/polls', [PollController::class, 'store'])
+        ->can('send', 'conversation');
+    Route::put('/messages/{message}/vote', [PollController::class, 'vote'])
+        ->can('view', 'message')
+        ->can('react', 'message');
+    Route::post('/messages/{message}/close-poll', [PollController::class, 'close'])
+        ->can('view', 'message');
+
+    // How you arrange a chat for yourself
+    Route::patch('/conversations/{conversation}/settings', [ConversationSettingsController::class, 'update'])
+        ->can('view', 'conversation');
+    Route::delete('/conversations/{conversation}/history', [ConversationSettingsController::class, 'clear'])
+        ->can('view', 'conversation');
+
+    // Calls
+    Route::post('/conversations/{conversation}/calls', [CallController::class, 'store'])
+        ->can('send', 'conversation')
+        ->middleware('throttle:20,1,calls');
+    Route::get('/calls/current', [CallController::class, 'current']);
+    Route::controller(CallController::class)->prefix('/calls/{call}')->whereNumber('call')->group(function () {
+        Route::get('/', 'show');
+        Route::post('/accept', 'accept');
+        Route::post('/end', 'end');
+        Route::post('/signals', 'signal');
+    });
+
+    // Real-time updates
+    Route::get('/realtime', [RealtimeController::class, 'show']);
+    Route::post('/conversations/{conversation}/activity', [RealtimeController::class, 'activity'])
+        ->can('send', 'conversation');
+    Route::post('/presence/leave', [RealtimeController::class, 'leave'])
+        ->withoutMiddleware(RecordPresence::class);
+
     // Your emoji reaction to a message (one per person per message)
     Route::put('/messages/{message}/reaction', [ReactionController::class, 'update'])
         ->can('react', 'message');
     Route::delete('/messages/{message}/reaction', [ReactionController::class, 'destroy'])
         ->can('react', 'message');
 
-    // Voice recordings: private, so the app downloads them with the viewer's token
+    // Files for a message, sent in pieces first
+    Route::post('/uploads', [UploadController::class, 'store']);
+    Route::put('/uploads/{upload}', [UploadController::class, 'append'])->whereUlid('upload');
+    Route::delete('/uploads/{upload}', [UploadController::class, 'destroy'])->whereUlid('upload');
+
+    // Photos, videos, files and recordings: private, so the app downloads them with the viewer's token
     Route::get('/media/{media}', [MediaController::class, 'show'])
         ->whereNumber('media')
         ->can('view', 'media')
         ->name('media.show');
+    Route::get('/media/{media}/thumbnail', [MediaController::class, 'thumbnail'])
+        ->whereNumber('media')
+        ->can('view', 'media');
+    Route::get('/media/{media}/link', [MediaController::class, 'link'])
+        ->whereNumber('media')
+        ->can('view', 'media');
+    Route::get('/conversations/{conversation}/media', [MediaController::class, 'shared'])
+        ->can('view', 'conversation');
+    // What's said in a voice message, as the person's own device heard it
+    Route::put('/media/{media}/transcript', [TranscriptController::class, 'update'])
+        ->whereNumber('media')
+        ->can('transcribe', 'media');
+
+    // Find messages in all of your conversations
+    Route::get('/search', SearchController::class)->middleware('throttle:60,1,search');
 
     // Admin dashboard. Role-based: each area needs its own permission (App\Enums\Permission).
     Route::prefix('admin')->middleware('can:admin')->group(function () {

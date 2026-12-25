@@ -19,7 +19,8 @@
     "or": "or",
     "copyright": "© {{year}} ChatWave",
     "clearSearch": "Clear search",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "optional": "(optional)"
   },
   "language": {
     "label": "Language",
@@ -86,23 +87,27 @@
   },
   "auth": {
     "intro": {
-      "eyebrow": "Messaging for teams",
-      "headline": "Conversations your team can <hl>count on.</hl>",
-      "body": "Know the moment a message is delivered and seen, sign in with your email or phone number, and use ChatWave in English or Arabic.",
-      "preview": {
-        "contact": "Lina Haddad",
-        "online": "Online",
-        "incoming": "Can you send the final slides before the call?",
-        "outgoing": "Sent them a minute ago. Take a look!",
-        "typing": "Lina is typing…",
-        "reply": "Got them, thank you! 🙌",
-        "label": "A conversation: your message goes from sent, to delivered, to seen."
-      },
+      "headline": "Message, call, and read your voice messages",
+      "body": "ChatWave is a messaging app for people and groups: messages, photos, files, and voice and video calls, in English and Arabic.",
       "features": {
-        "status": "See when messages are delivered and seen",
-        "phone": "Sign in with your email or phone number",
-        "languages": "Available in English and Arabic"
-      }
+        "voice": {
+          "title": "Voice messages as text",
+          "body": "Read a voice message when you can't listen. Your own device turns it into text."
+        },
+        "calls": {
+          "title": "Voice and video calls",
+          "body": "Share your screen, with live captions of what's being said."
+        },
+        "groups": {
+          "title": "Groups that stay tidy",
+          "body": "Polls, mentions, pinned messages, and messages scheduled for later."
+        },
+        "privacy": {
+          "title": "Privacy you control",
+          "body": "Hide when you're online or have read a message, and let messages disappear."
+        }
+      },
+      "featuresLabel": "What ChatWave does"
     },
     "methods": {
       "email": "Email",
@@ -110,7 +115,7 @@
     },
     "fields": {
       "email": "Email",
-      "emailPlaceholder": "you@company.com",
+      "emailPlaceholder": "name@example.com",
       "phone": "Phone number",
       "password": "Password",
       "name": "Full name",
@@ -146,10 +151,9 @@
       "again": "Type it again"
     },
     "login": {
-      "title": "Welcome back",
-      "description": "Sign in to pick up your conversations where you left off.",
+      "title": "Sign in",
+      "description": "Carry on your conversations where you left off.",
       "method": "Sign in with",
-      "passwordPlaceholder": "Your password",
       "forgot": "Forgot password?",
       "remember": "Keep me signed in for 30 days",
       "submit": "Sign in",
@@ -161,8 +165,8 @@
       "suspended": "This account has been suspended. Contact your administrator if you think this is a mistake."
     },
     "register": {
-      "title": "Create your account",
-      "description": "Start chatting in less than a minute.",
+      "title": "Create an account",
+      "description": "It takes less than a minute.",
       "method": "Sign up with",
       "phoneHint": "We'll text you a code to confirm it's yours.",
       "confirm": "Confirm password",
@@ -277,16 +281,14 @@
       "notFound": "Conversation not found",
       "notFoundBody": "It may have been removed, or you're not part of it.",
       "backToChats": "Back to chats",
-      "group": "Group",
       "online": "Online",
       "tapForInfo": "Tap for contact info",
       "clickForInfo": "Click for contact info",
       "conversation": "Conversation",
-      "openInfo": "Open contact info",
+      "openInfo": "Open info",
       "loading": "Loading conversation",
       "contactInfo": "Contact info",
       "close": "Close chat (Esc)",
-      "messagePlaceholder": "Message {{name}}",
       "writePlaceholder": "Write a message"
     },
     "blocked": {
@@ -299,12 +301,12 @@
       "label": "Messages",
       "loadingOlder": "Loading older messages",
       "loading": "Loading messages",
-      "furtherBack": "That message is further back. Scroll up to load it.",
       "jumpLatest": "Jump to latest",
       "jumpNew": "New messages, jump to latest",
       "newMessages": "New messages",
       "groupStart": "This is the beginning of the group.",
-      "privateStart": "This is the beginning of your conversation with {{name}}."
+      "privateStart": "This is the beginning of your conversation with {{name}}.",
+      "notFound": "That message isn't here any more."
     },
     "bubble": {
       "reply": "Reply",
@@ -358,10 +360,13 @@
       "problems": {
         "denied": "ChatWave isn't allowed to use the microphone. Allow it in your browser's site settings, then try again.",
         "noMicrophone": "No microphone was found.",
+        "insecure": "The microphone needs a secure address, one that starts with https.",
         "unsupported": "This browser can't record voice messages.",
         "tooShort": "That recording was too short to send.",
         "failed": "Recording stopped unexpectedly. Please try again."
-      }
+      },
+      "jumpHint": "Select a word to play from there",
+      "notAllowed": "Your role doesn't allow sending voice messages."
     },
     "reactions": {
       "add": "React",
@@ -371,7 +376,6 @@
     },
     "newChat": {
       "title": "New chat",
-      "description": "Find someone by name, their full email address, or their phone number with the country code.",
       "search": "Name, email or phone",
       "minChars": "Type at least 2 characters to search.",
       "searchFailed": "Search isn't working right now. Please try again.",
@@ -379,7 +383,8 @@
       "noMatchHint": "Try their full email address, or their phone number starting with + and the country code.",
       "opening": "Opening chat",
       "searching": "Searching",
-      "startFailed": "We couldn't start that conversation."
+      "startFailed": "We couldn't start that conversation.",
+      "known": "People you chat with"
     },
     "info": {
       "title": "Contact info",
@@ -409,8 +414,11 @@
       "notDeleted": "The message wasn't deleted."
     },
     "delete": {
-      "title": "Delete this message?",
-      "body": "It will be removed for everyone in the conversation. This can't be undone."
+      "title": "Delete message?",
+      "body": "“For everyone” removes it from the chat for all of you. “Just for me” removes it only from your devices.",
+      "bodyForMe": "It's removed only for you. Others in the chat still see it.",
+      "forEveryone": "Delete for everyone",
+      "forMe": "Delete just for me"
     },
     "menu": {
       "label": "Account and settings",
@@ -418,6 +426,237 @@
       "settings": "Settings",
       "admin": "Admin dashboard",
       "signOut": "Sign out"
+    },
+    "dictation": {
+      "label": "Dictating a message",
+      "start": "Speak instead of typing",
+      "listening": "Listening… start talking",
+      "finishing": "Writing down the last words…",
+      "done": "Put the text in the message",
+      "cancel": "Cancel dictation",
+      "noSpeech": "We didn't hear any speech. Try again, a little closer to the microphone.",
+      "engineFailed": "The speech engine couldn't start. Check your connection and try again."
+    },
+    "search": {
+      "label": "Search chats and messages",
+      "chats": "Chats",
+      "messages": "Messages",
+      "searching": "Searching",
+      "none": "No messages match “{{query}}”",
+      "more": "Show more",
+      "notAllowed": "Your role allows searching chat names only."
+    },
+    "activity": {
+      "typing": "Typing…",
+      "recording": "Recording a voice message…",
+      "personTyping": "{{name}} is typing…",
+      "personRecording": "{{name}} is recording…",
+      "several": "Several people are typing…"
+    },
+    "media": {
+      "photo": "Photo",
+      "video": "Video",
+      "file": "File",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos",
+      "videos_one": "{{count}} video",
+      "videos_other": "{{count}} videos",
+      "mixed_one": "{{count}} photo or video",
+      "mixed_other": "{{count}} photos and videos",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "openMore_one": "Open, {{count}} more",
+      "openMore_other": "Open, {{count}} more",
+      "openPhoto": "Open photo",
+      "openVideo": "Play video",
+      "downloadFile": "Save {{name}}",
+      "downloadFailed": "Couldn't save the file.",
+      "download": "Save to device",
+      "toSend": "Ready to send",
+      "remove": "Remove {{name}}",
+      "removeShort": "Remove",
+      "preparing": "Opening…",
+      "addMore": "Add more",
+      "attach": "Attach",
+      "photosAndVideos": "Photos and videos",
+      "anyFile": "File",
+      "mediaNotAllowed": "Your role doesn't allow sending photos and videos.",
+      "filesNotAllowed": "Your role doesn't allow sending files.",
+      "captionPlaceholder": "Add a caption",
+      "dropHere": "Drop to add to this chat",
+      "empty": "“{{name}}” is empty.",
+      "tooLarge": "“{{name}}” is larger than 100 MB.",
+      "tooMany_one": "You can send {{count}} at once.",
+      "tooMany_other": "You can send up to {{count}} at once.",
+      "sending": "Sending files",
+      "stop": "Stop sending",
+      "position": "{{index}} of {{total}}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "showInChat": "Show in chat",
+      "previous": "Previous",
+      "next": "Next",
+      "loading": "Loading…",
+      "loadFailed": "Couldn't open the photo.",
+      "videoFailed": "This browser can't play the video. Save it to watch it in another app.",
+      "all": "All photos and videos",
+      "shared": "Shared in this chat",
+      "tabMedia": "Media",
+      "tabFiles": "Files",
+      "noMedia": "Photos and videos you share show up here.",
+      "noFiles": "Files you share show up here."
+    },
+    "emoji": {
+      "add": "Add emoji",
+      "all": "All emoji"
+    },
+    "actions": {
+      "forward": "Forward",
+      "star": "Star",
+      "unstar": "Remove star",
+      "starred": "Starred",
+      "unstarred": "Star removed",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "pinned": "Pinned for everyone in this chat",
+      "unpinned": "Unpinned",
+      "failed": "That didn't work. Try again."
+    },
+    "forward": {
+      "title": "Forward to",
+      "label": "Forwarded",
+      "choose": "Choose chats",
+      "send_one": "Send to {{count}} chat",
+      "send_other": "Send to {{count}} chats",
+      "done_one": "Forwarded",
+      "done_other": "Forwarded to {{count}} chats"
+    },
+    "messageInfo": {
+      "title": "Message info",
+      "seen": "Seen by",
+      "delivered": "Delivered to",
+      "sent": "Not delivered yet"
+    },
+    "pins": {
+      "title": "Pinned message",
+      "titleMany": "Pinned message {{index}} of {{total}}"
+    },
+    "starred": {
+      "title": "Starred messages",
+      "empty": "Star a message to find it here later. Only you can see your stars."
+    },
+    "organize": {
+      "menu": "Options for {{name}}",
+      "pin": "Pin to top",
+      "unpin": "Unpin",
+      "pinned": "Pinned",
+      "archive": "Archive",
+      "unarchive": "Take out of archive",
+      "archived": "Archived",
+      "backToChats": "Back to chats",
+      "mute": "Mute",
+      "mute8h": "For 8 hours",
+      "mute1w": "For a week",
+      "muteAlways": "Always",
+      "unmute": "Unmute",
+      "muted": "Muted",
+      "clear": "Clear messages",
+      "clearTitle": "Clear your chat with {{name}}?",
+      "clearBody": "The messages so far disappear for you. Others still have them.",
+      "clearConfirm": "Clear",
+      "delete": "Delete chat",
+      "deleteTitle": "Delete your chat with {{name}}?",
+      "deleteBody": "It leaves your list and its messages disappear for you. Others still have them, and a new message brings the chat back."
+    },
+    "groups": {
+      "new": "New group",
+      "newHint": "Talk with several people at once",
+      "notAllowed": "Your role doesn't allow creating groups.",
+      "name": "Group name",
+      "create": "Create group",
+      "createFailed": "The group wasn't created. Try again.",
+      "photoLater": "You can add a photo and a description afterwards.",
+      "chosen": "Chosen people",
+      "unchoose": "Remove {{name}}",
+      "info": "Group info",
+      "edit": "Edit group",
+      "description": "Description",
+      "members": "People",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "add": "Add people",
+      "addHint": "They see messages from now on.",
+      "addConfirm": "Add",
+      "admin": "Admin",
+      "memberMenu": "Options for {{name}}",
+      "message": "Message",
+      "makeAdmin": "Make admin",
+      "removeAdmin": "Remove as admin",
+      "remove": "Remove from group",
+      "link": "Invite link",
+      "makeLink": "Invite with a link",
+      "makeLinkHint": "Anyone with the link can join.",
+      "linkNotAllowed": "Your role doesn't allow invite links.",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "resetLink": "Replace with a new link",
+      "stopLink": "Turn the link off",
+      "onlyAdminsSend": "Only admins can send messages",
+      "onlyAdminsEdit": "Only admins can edit the group and add people",
+      "onlyAdminsWrite": "Only admins can send messages here.",
+      "leave": "Leave group",
+      "leaveTitle": "Leave “{{name}}”?",
+      "leaveBody": "You won't get its messages any more, and others will see that you left.",
+      "leaveLast": "You're the last one here, so the group and its messages will be deleted.",
+      "leaveConfirm": "Leave",
+      "changePhoto": "Change photo",
+      "removePhoto": "Remove photo",
+      "mention": "Mention someone",
+      "mentionNotAllowed": "Your role doesn't allow mentioning people.",
+      "mentioned": "You were mentioned"
+    },
+    "join": {
+      "join": "Join group",
+      "open": "Open chat",
+      "failed": "You can't join with this link"
+    },
+    "events": {
+      "youInList": "you",
+      "created": "{{name}} created the group",
+      "createdByYou": "You created the group",
+      "added": "{{name}} added {{people}}",
+      "addedByYou": "You added {{people}}",
+      "addedYou": "{{name}} added you",
+      "removed": "{{name}} removed {{people}}",
+      "removedByYou": "You removed {{people}}",
+      "joined": "{{name}} joined with the invite link",
+      "joinedYou": "You joined with the invite link",
+      "left": "{{name}} left",
+      "leftYou": "You left",
+      "madeAdmin": "{{name}} made {{people}} an admin",
+      "madeAdminByYou": "You made {{people}} an admin",
+      "madeAdminYou": "{{name}} made you an admin",
+      "removedAdmin": "{{people}} is no longer an admin",
+      "removedAdminByYou": "{{people}} is no longer an admin",
+      "removedAdminYou": "You're no longer an admin",
+      "becameAdmin": "{{name}} is now an admin",
+      "becameAdminYou": "You're now an admin",
+      "renamed": "{{name}} named the group “{{group}}”",
+      "renamedByYou": "You named the group “{{group}}”",
+      "description": "{{name}} changed the description",
+      "descriptionByYou": "You changed the description",
+      "photo": "{{name}} changed the group photo",
+      "photoByYou": "You changed the group photo",
+      "photoRemoved": "{{name}} removed the group photo",
+      "photoRemovedByYou": "You removed the group photo",
+      "sendAdmins": "Only admins can send messages now",
+      "sendEveryone": "Everyone can send messages now",
+      "editAdmins": "Only admins can edit the group now",
+      "editEveryone": "Everyone can edit the group now",
+      "disappearing": "{{name}} made new messages disappear after {{time}}",
+      "disappearingByYou": "You made new messages disappear after {{time}}",
+      "disappearingOff": "{{name}} turned off disappearing messages",
+      "disappearingOffByYou": "You turned off disappearing messages"
     }
   },
   "settings": {
@@ -455,6 +694,10 @@
       "devices": {
         "title": "Devices",
         "description": "Where you're signed in"
+      },
+      "notifications": {
+        "title": "Notifications and app",
+        "description": "Alerts, sound and installing the app"
       }
     },
     "profile": {
@@ -509,7 +752,6 @@
     },
     "privacy": {
       "receipts": {
-        "title": "Read receipts",
         "label": "Send read receipts",
         "hint": "When this is off, people won't see when you've read their messages, and you won't see when they've read yours. Delivered ticks still show.",
         "locked": "Your role doesn't allow turning this off.",
@@ -518,7 +760,6 @@
         "noStatus": "Message status is turned off for your role, so your messages don't show ticks."
       },
       "online": {
-        "title": "Online status",
         "label": "Show when I'm online",
         "hint": "People you chat with see \"Online\" or \"Last seen\" under your name. Turn this off to keep both private.",
         "locked": "Your role doesn't allow hiding this.",
@@ -566,11 +807,14 @@
           "detail": "The best results, especially in Arabic. Slow on phones and older computers."
         }
       },
-      "private": "Voice messages are converted on this device. The recording and its text aren't sent anywhere to do it.",
+      "private": "Voice is turned into text on this device, never by an outside service. The text is saved with your account so you can search it. People in the chat see the text you save for your own voice messages.",
       "storageTitle": "Downloaded speech engines",
       "storageDescription": "An engine is downloaded the first time you use it and kept on this device. Removing them frees the space; they download again when needed.",
       "remove": "Remove downloaded engines",
-      "removed": "Speech engines removed from this device"
+      "removed": "Speech engines removed from this device",
+      "automatic": "Write the text automatically",
+      "automaticHint": "Voice messages you open are written out by themselves, once a speech engine has been downloaded to this device.",
+      "locked": "Your role doesn't allow turning voice into text."
     },
     "devices": {
       "title": "Signed-in devices",
@@ -591,16 +835,13 @@
     }
   },
   "admin": {
-    "badge": "Admin",
     "nav": {
       "label": "Admin",
       "overview": "Overview",
       "people": "People",
       "roles": "Roles",
       "activity": "Activity",
-      "system": "System",
-      "backToChats": "Back to chats",
-      "chats": "Chats"
+      "system": "System"
     },
     "pagination": {
       "label": "Pages",
@@ -616,7 +857,6 @@
       "keys": "{{description}}. Use the arrow keys to read each day."
     },
     "confirm": {
-      "optional": "(optional)",
       "adminsOnly": "Only admins see this."
     },
     "roleNames": {
@@ -670,8 +910,6 @@
       "loadFailed": "We couldn't load the overview.",
       "vsPrevious": "vs previous {{period}}",
       "noChange": "No change",
-      "messagesLast": "Messages, last {{period}}",
-      "signUpsLast": "New accounts, last {{period}}",
       "activeToday": "Active today",
       "onlineNow": "{{count}} online now",
       "people": "People",
@@ -760,7 +998,6 @@
       "phone": "Phone",
       "verified": "Verified",
       "joined": "Joined",
-      "joinedOn": "Joined {{date}}",
       "lastActive": "Last active",
       "neverSignedIn": "Never signed in",
       "changeRole": "Change role",
@@ -812,7 +1049,8 @@
         "roleFailed": "The role wasn't changed.",
         "signedOut": "{{name}} is signed out on every device",
         "signOutFailed": "They weren't signed out."
-      }
+      },
+      "title": "Account details"
     },
     "activityPage": {
       "title": "Activity",
@@ -866,8 +1104,6 @@
       "ownRoleNote": "You can't change the role you're in. Ask an admin.",
       "edit": "Edit",
       "delete": "Delete",
-      "dashboardAccess": "Opens the admin dashboard",
-      "noPermissions": "No permissions",
       "loadFailed": "We couldn't load the roles.",
       "loading": "Loading roles",
       "form": {
@@ -888,13 +1124,42 @@
       },
       "groups": {
         "messaging": "Messaging and privacy",
-        "dashboard": "Admin dashboard"
+        "dashboard": "Admin dashboard",
+        "voice": "Voice",
+        "files": "Photos and files",
+        "organizing": "Finding and organizing",
+        "groups": "Groups",
+        "calls": "Calls"
       },
       "permissions": {
         "messages": {
           "status": {
             "label": "See message status",
             "description": "Ticks on their messages show when each one is delivered and seen."
+          },
+          "search": {
+            "label": "Search messages",
+            "description": "Can find messages in all of their chats, including what was said in voice messages."
+          },
+          "forward": {
+            "label": "Forward messages",
+            "description": "Send a message on to other chats."
+          },
+          "star": {
+            "label": "Star messages",
+            "description": "Keep messages to find them again. Only they see their stars."
+          },
+          "pin": {
+            "label": "Pin messages",
+            "description": "Pin messages to the top of a chat, for everyone in it."
+          },
+          "mention": {
+            "label": "Mention people",
+            "description": "Name people with @ in groups, so it stands out for them."
+          },
+          "schedule": {
+            "label": "Schedule messages",
+            "description": "Write a message now and have it sent later."
           }
         },
         "receipts": {
@@ -907,6 +1172,10 @@
           "hide": {
             "label": "Hide online status",
             "description": "Can hide \"Online\" and \"Last seen\" from others."
+          },
+          "typing": {
+            "label": "See who's typing",
+            "description": "Sees “Typing…” and “Recording…” while others write."
           }
         },
         "admin": {
@@ -934,6 +1203,74 @@
             "label": "System",
             "description": "See configuration and health checks."
           }
+        },
+        "voice": {
+          "send": {
+            "label": "Send voice messages",
+            "description": "Can record voice messages. Everyone can always listen to them."
+          },
+          "transcribe": {
+            "label": "Voice to text",
+            "description": "Can turn voice messages into text, and dictate messages instead of typing."
+          }
+        },
+        "media": {
+          "send": {
+            "label": "Send photos and videos",
+            "description": "Share photos and videos in chats."
+          }
+        },
+        "files": {
+          "send": {
+            "label": "Send files",
+            "description": "Share documents and other files, up to 100 MB each."
+          }
+        },
+        "chats": {
+          "organize": {
+            "label": "Organize chats",
+            "description": "Pin, mute, archive and clear their own chats, and delete messages just for themselves."
+          },
+          "disappear": {
+            "label": "Disappearing messages",
+            "description": "Make new messages in a chat delete themselves after a day, a week or 90 days."
+          }
+        },
+        "groups": {
+          "create": {
+            "label": "Create groups",
+            "description": "Start group chats and choose who's in them."
+          },
+          "invite": {
+            "label": "Make invite links",
+            "description": "Create links that let anyone join a group they're an admin of."
+          }
+        },
+        "calls": {
+          "voice": {
+            "label": "Voice calls",
+            "description": "Call people in private chats. Everyone can answer."
+          },
+          "video": {
+            "label": "Video calls",
+            "description": "Start video calls and turn on the camera in a call."
+          },
+          "screen": {
+            "label": "Share the screen",
+            "description": "Show their screen during a call."
+          }
+        },
+        "polls": {
+          "create": {
+            "label": "Create polls",
+            "description": "Ask a question with answers to choose from. Everyone can vote."
+          }
+        },
+        "notifications": {
+          "desktop": {
+            "label": "Notifications",
+            "description": "Alerts on their computer or phone about new messages and calls."
+          }
         }
       },
       "deleteDialog": {
@@ -948,7 +1285,130 @@
         "deleted": "Role deleted",
         "saveFailed": "The role wasn't saved.",
         "deleteFailed": "The role wasn't deleted."
-      }
+      },
+      "all": "All",
+      "none": "None",
+      "some": "{{granted}} of {{total}}"
     }
+  },
+  "calls": {
+    "title": "Call",
+    "voice": "Voice call",
+    "video": "Video call",
+    "startVoice": "Voice call",
+    "startVideo": "Video call",
+    "callAgain": "Call again",
+    "incomingVoice": "Incoming voice call",
+    "incomingVideo": "Incoming video call",
+    "accept": "Answer",
+    "acceptVoice": "Answer without camera",
+    "decline": "Decline",
+    "end": "Hang up",
+    "with": "Call with {{name}}",
+    "calling": "Calling…",
+    "ringing": "Ringing…",
+    "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
+    "ended": "Call ended",
+    "noAnswer": "No answer",
+    "declined": "Declined",
+    "missedVoice": "Missed voice call",
+    "missedVideo": "Missed video call",
+    "mute": "Mute microphone",
+    "unmute": "Unmute microphone",
+    "cameraOn": "Turn camera on",
+    "cameraOff": "Turn camera off",
+    "share": "Share your screen",
+    "stopSharing": "Stop sharing",
+    "captionsOn": "Show captions",
+    "captionsOff": "Hide captions",
+    "captionsWaiting": "Captions appear here when they speak",
+    "theyMuted": "Muted",
+    "minimize": "Make small",
+    "expand": "Make large",
+    "failed": "The call didn't work. Try again.",
+    "unsupported": "Calls need a secure address (https) and a browser that supports them.",
+    "notAllowed": "Your role doesn't allow this kind of call.",
+    "notAllowedHere": "Your role doesn't allow this.",
+    "cantConnect": "Couldn't connect: one of the networks may be blocking calls"
+  },
+  "polls": {
+    "title": "Poll",
+    "new": "New poll",
+    "question": "Question",
+    "option": "Answer {{number}}",
+    "allowSeveral": "Allow several answers",
+    "hideWho": "Anonymous votes",
+    "repeated": "Two answers are the same.",
+    "send": "Send poll",
+    "closed": "Voting closed",
+    "chooseOne": "Choose one",
+    "chooseSeveral": "Choose one or more",
+    "anonymous": "Anonymous",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "voters_zero": "No votes yet",
+    "voters_one": "{{count}} person voted",
+    "voters_other": "{{count}} people voted",
+    "showVotes": "Show votes",
+    "hideVotes": "Hide votes",
+    "close": "Close voting",
+    "failed": "That didn't work. Try again.",
+    "notAllowed": "Your role doesn't allow creating polls."
+  },
+  "scheduled": {
+    "title": "Scheduled messages",
+    "new": "Schedule a message",
+    "edit": "Edit",
+    "save": "Schedule",
+    "sendNow": "Send now",
+    "cancel": "Delete",
+    "empty": "Nothing scheduled.",
+    "notSent": "Couldn't be sent",
+    "when": "Send at",
+    "past": "Choose a time that hasn't passed",
+    "inAnHour": "In an hour",
+    "tonight": "Tonight",
+    "tomorrow": "Tomorrow morning",
+    "nextWeek": "In a week",
+    "todayAt": "Today at {{time}}",
+    "tomorrowAt": "Tomorrow at {{time}}",
+    "dayAt": "{{day}} at {{time}}",
+    "waiting_one": "{{count}} scheduled message",
+    "waiting_other": "{{count}} scheduled messages",
+    "failed": "That didn't work. Try again.",
+    "notAllowed": "Your role doesn't allow scheduling messages."
+  },
+  "disappearing": {
+    "title": "Disappearing messages",
+    "off": "Off",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "hint": "New messages delete themselves for everyone after this time. Earlier ones stay.",
+    "notAllowed": "Your role doesn't allow changing this.",
+    "adminsOnly": "You can't change this here."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Know about new messages and calls while you're doing something else. This is for this device only. Muted and archived chats stay quiet.",
+    "show": "Show notifications",
+    "showHint": "While ChatWave is open in a tab or a window, even in the background.",
+    "preview": "Show the message",
+    "previewHint": "When off, notifications only say who wrote.",
+    "sound": "Sound for new messages",
+    "soundHint": "A short, soft sound.",
+    "newMessage": "New message",
+    "ready": "Notifications are on.",
+    "blocked": "The browser is blocking notifications for this site. Allow them in the site's settings (the icon beside the address).",
+    "unsupported": "This browser can't show notifications here. They need a secure address (https).",
+    "notAllowed": "Your role doesn't include notifications.",
+    "offline": "You're offline. Everything catches up when you're back.",
+    "installTitle": "Install ChatWave",
+    "installDescription": "Its own window and icon on your computer or phone, and it opens without a connection.",
+    "install": "Install",
+    "installed": "Installed on this device.",
+    "installHow": "In Chrome or Edge, open the browser's menu and choose \"Install\". On an iPhone, open Share in Safari, then \"Add to Home Screen\"."
   }
 }

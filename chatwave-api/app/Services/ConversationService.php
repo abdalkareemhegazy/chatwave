@@ -13,24 +13,28 @@ use Illuminate\Support\Facades\DB;
 
 class ConversationService
 {
+    public function __construct(private readonly Realtime $realtime) {}
+
     /**
      * Relations ConversationResource needs.
      */
-    public const RESOURCE_RELATIONS = ['participants', 'group', 'latestMessage.sender'];
+    public const RESOURCE_RELATIONS = ['participants', 'group'];
 
     /**
      * The user's conversations, most recently active first, with unread counts.
      */
     public function getConversationsForUser(User $user): Collection
     {
-        return Conversation::query()
-            ->whereIn('id', ConversationParticipant::select('conversation_id')->where('user_id', $user->id))
+        $conversations = Conversation::query()
+            ->whereIn('id', ConversationParticipant::select('conversation_id')->where('user_id', $user->id)->whereNull('hidden_at'))
             ->with(self::RESOURCE_RELATIONS)
-            ->withCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user)])
+            ->withCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user), 'messages as mention_count' => fn (Builder $query) => $this->unreadBy($query, $user)->whereHas('mentions', fn ($mention) => $mention->where('user_id', $user->id))])
             // Sending a message touches the conversation, so updated_at tracks activity.
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->get();
+
+        return $this->withLatestMessages($conversations, $user);
     }
 
     /**
@@ -38,9 +42,47 @@ class ConversationService
      */
     public function loadForUser(Conversation $conversation, User $user): Conversation
     {
-        return $conversation
+        $conversation
             ->load(self::RESOURCE_RELATIONS)
-            ->loadCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user)]);
+            ->loadCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user), 'messages as mention_count' => fn (Builder $query) => $this->unreadBy($query, $user)->whereHas('mentions', fn ($mention) => $mention->where('user_id', $user->id))]);
+        $this->withLatestMessages(new Collection([$conversation]), $user);
+
+        return $conversation;
+    }
+
+    /**
+     * The newest message this person can see in each conversation, for the preview.
+     */
+    private function withLatestMessages(Collection $conversations, User $user): Collection
+    {
+        $latest = Message::query()
+            ->whereIn('id', Message::query()
+                ->whereIn('conversation_id', $conversations->modelKeys())
+                ->visibleTo($user)
+                ->groupBy('conversation_id')
+                ->selectRaw('MAX(id)'))
+            ->with(['sender', 'media'])
+            ->get()
+            ->keyBy('conversation_id');
+
+        return $conversations->each(fn (Conversation $conversation) => $conversation->setRelation('latestMessage', $latest->get($conversation->id)));
+    }
+
+    /**
+     * After any new message: the conversation moves up everyone's list, comes back for
+     * people who had deleted it, and open apps hear about it.
+     */
+    public function messageSent(Message $message, User $by): void
+    {
+        $message->conversation->touch();
+        if ($message->type !== 'system') {
+            ConversationParticipant::query()
+                ->where('conversation_id', $message->conversation_id)
+                ->whereNotNull('hidden_at')
+                ->update(['hidden_at' => null]);
+        }
+
+        $this->realtime->messageChanged($message, $by, 'created');
     }
 
     /**
@@ -60,6 +102,9 @@ class ConversationService
                 ->first();
 
             if ($existing) {
+                // Back on their list, if they had deleted it.
+                ConversationParticipant::where('conversation_id', $existing->id)->where('user_id', $authUser->id)->update(['hidden_at' => null]);
+
                 return $existing;
             }
 
@@ -104,11 +149,15 @@ class ConversationService
             ->pluck('latest_id', 'conversation_id');
 
         foreach ($latest as $conversationId => $latestId) {
-            ConversationParticipant::query()
+            $updated = ConversationParticipant::query()
                 ->where('conversation_id', $conversationId)
                 ->where('user_id', $user->id)
                 ->where(fn ($query) => $query->whereNull('last_delivered_message_id')->orWhere('last_delivered_message_id', '<', $latestId))
                 ->update(['last_delivered_message_id' => $latestId]);
+
+            if ($updated) {
+                $this->realtime->receiptsChanged((int) $conversationId, $user);
+            }
         }
     }
 
@@ -131,19 +180,33 @@ class ConversationService
             return;
         }
 
+        $advanced = $readUpTo > (int) $participant->last_read_message_id;
+
         $participant->forceFill([
             'last_read_at' => now(),
             'last_read_message_id' => max((int) $participant->last_read_message_id, $readUpTo) ?: null,
             'last_delivered_message_id' => max((int) $participant->last_delivered_message_id, $readUpTo) ?: null,
         ])->save();
+
+        if ($advanced) {
+            // Your other devices always hear about it; other people only if you send read receipts.
+            if ($user->sendsReadReceipts()) {
+                $this->realtime->receiptsChanged($conversation->id, $user);
+            }
+            $this->realtime->conversationChanged($conversation->id, [$user->id]);
+        }
     }
 
     /**
      * Messages from other people that the user hasn't read.
      */
-    private function unreadBy(Builder $query, User $user): void
+    private function unreadBy(Builder $query, User $user): Builder
     {
-        $query->where('sender_id', '!=', $user->id)
+        return $query->visibleTo($user)
+            ->where('sender_id', '!=', $user->id)
+            ->where('type', '!=', 'system')
+            // Of the calls, only those you missed.
+            ->where(fn (Builder $query) => $query->where('type', '!=', 'call')->orWhere('data->outcome', 'missed'))
             ->where('messages.id', '>', ConversationParticipant::query()
                 ->selectRaw('COALESCE(last_read_message_id, 0)')
                 ->whereColumn('conversation_participants.conversation_id', 'messages.conversation_id')

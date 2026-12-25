@@ -5,12 +5,15 @@ import { useTranslation } from "react-i18next";
 import { selectCanAccessAdmin, selectIsAuthenticated, useAuthStore } from "./stores/authStore";
 import { useApplyTheme } from "./hooks/useApplyTheme";
 import { FullScreenLoader } from "./components/ui/FullScreenLoader";
+import { CallCenter } from "./components/calls/CallCenter";
+import { Notifier } from "./components/Notifier";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 // The chat UI and the admin dashboard load only when needed.
 const ChatPage = lazy(() => import("./pages/ChatPage"));
+const JoinPage = lazy(() => import("./pages/JoinPage"));
 const AdminApp = lazy(() => import("./pages/admin/AdminApp"));
 
 function RequireAuth() {
@@ -22,7 +25,13 @@ function RequireAuth() {
     // Remember the page so signing back in returns to it, unless the user chose to leave.
     return <Navigate to="/login" replace state={signedOut ? undefined : { from: location.pathname }} />;
   }
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <CallCenter />
+      <Notifier />
+    </>
+  );
 }
 
 /** The admin dashboard needs a role with an admin permission (the API enforces this too). */
@@ -38,7 +47,7 @@ function GuestOnly() {
 
   if (isAuthenticated) {
     const from = (location.state as { from?: string } | null)?.from;
-    const safe = from && ["/chat", "/settings", "/admin"].some((prefix) => from.startsWith(prefix));
+    const safe = from && ["/chat", "/settings", "/admin", "/join"].some((prefix) => from.startsWith(prefix));
     return <Navigate to={safe ? from : "/chat"} replace />;
   }
   return <Outlet />;
@@ -66,6 +75,7 @@ export default function App() {
                 <Route path="/chat/:conversationId/info" element={null} />
                 <Route path="/settings/:section?" element={null} />
               </Route>
+              <Route path="/join/:token" element={<JoinPage />} />
               <Route path="/admin/*" element={<RequireAdmin />} />
             </Route>
             <Route path="*" element={<Navigate to="/chat" replace />} />

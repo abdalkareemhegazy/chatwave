@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowRight, MessagesSquare, RefreshCw, UserPlus, UsersRound } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { useOverview } from "../../hooks/useAdmin";
@@ -9,8 +9,8 @@ import { signInIdentifier } from "../../lib/account";
 import { cn, formatMoment } from "../../lib/utils";
 import type { Overview, RangeDays } from "../../types/admin";
 import { ActivityList } from "../../components/admin/ActivityList";
-import { PageHeader } from "../../components/admin/PageHeader";
-import { StatTile } from "../../components/admin/StatTile";
+import { AdminCard, AdminPage, LoadFailed } from "../../components/admin/AdminPage";
+import { StatTile, StatTiles } from "../../components/admin/StatTile";
 import { AreaChart } from "../../components/admin/charts/AreaChart";
 import { ChartCard, ValueTable } from "../../components/admin/charts/ChartCard";
 import { ColumnChart } from "../../components/admin/charts/ColumnChart";
@@ -18,8 +18,11 @@ import { SegmentedBar } from "../../components/admin/charts/SegmentedBar";
 import { formatCount, formatDay, formatPercent } from "../../components/admin/charts/chartUtils";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
+import { OneLine } from "../../components/ui/OneLine";
 import { segmentedItem, segmentedRoot } from "../../components/ui/segmentedStyles";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { TextLink } from "../../components/ui/TextLink";
 
 const RANGES: RangeDays[] = [7, 30, 90];
 
@@ -34,66 +37,68 @@ export default function OverviewPage() {
   const dimmed = isPlaceholderData || (isFetching && !isPending);
 
   return (
-    <>
-      <PageHeader title={t("admin.overview.title")} description={t("admin.overview.description")} />
-
-      {/* One filter row above everything it scopes. */}
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label={t("admin.overview.rangeLabel")} className={segmentedRoot}>
-          {RANGES.map((range) => (
-            <button
-              key={range}
-              type="button"
-              role="radio"
-              aria-checked={days === range}
-              onClick={() => setDays(range)}
-              className={segmentedItem(days === range)}
-            >
-              {t("admin.overview.last", { period: period(range) })}
-            </button>
-          ))}
+    <AdminPage
+      title={t("admin.overview.title")}
+      description={t("admin.overview.description")}
+      actions={
+        <div className="flex items-center gap-1.5">
+          <div role="radiogroup" aria-label={t("admin.overview.rangeLabel")} className={segmentedRoot}>
+            {RANGES.map((range) => (
+              <button
+                key={range}
+                type="button"
+                role="radio"
+                aria-checked={days === range}
+                aria-label={t("admin.overview.last", { period: period(range) })}
+                onClick={() => setDays(range)}
+                className={segmentedItem(days === range)}
+              >
+                {period(range)}
+              </button>
+            ))}
+          </div>
+          <IconButton
+            icon={RefreshCw}
+            label={t("admin.overview.refresh")}
+            disabled={isFetching}
+            className={cn(isFetching && !isPending && "[&_svg]:animate-spin")}
+            onClick={() => void refetch()}
+          />
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void refetch()} loading={isFetching && !isPending}>
-          <RefreshCw className="size-3.5" aria-hidden="true" />
-          {t("admin.overview.refresh")}
-        </Button>
-        {data && (
-          <p className="text-xs text-fg-subtle">
-            {t("admin.overview.timezone", { zone: data.range.timezone })}
-          </p>
-        )}
-      </div>
-
+      }
+    >
       {isPending ? (
         <OverviewSkeleton />
       ) : isError || !data ? (
-        <div className="card p-10 text-center">
-          <p className="text-sm text-fg-muted">{t("admin.overview.loadFailed")}</p>
-          <Button variant="secondary" size="sm" className="mt-4" onClick={() => void refetch()}>
-            {t("common.retry")}
-          </Button>
-        </div>
+        <LoadFailed
+          message={t("admin.overview.loadFailed")}
+          onRetry={
+            <Button variant="secondary" size="sm" onClick={() => void refetch()}>
+              {t("common.retry")}
+            </Button>
+          }
+        />
       ) : (
-        <div className={cn("space-y-5 transition-opacity", dimmed && "opacity-60")}>
+        <div className={cn("space-y-4 transition-opacity", dimmed && "opacity-60")}>
           <Totals data={data} />
-          <div className="grid gap-5 xl:grid-cols-3">
+          <div className="grid gap-4 xl:grid-cols-3">
             <MessagesCard data={data} className="xl:col-span-2" />
             <AccountsCard data={data} />
           </div>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <DailyCard data={data} field="senders" />
             <DailyCard data={data} field="sign_ups" />
           </div>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <RecentSignUps data={data} />
-            <section className="card p-5 sm:p-6">
-              <ListHeader title={t("admin.overview.recentActivity")} to="/admin/activity" linkLabel={t("admin.overview.allActivity")} />
+            <AdminCard title={t("admin.overview.recentActivity")} action={<CardLink to="/admin/activity">{t("admin.overview.allActivity")}</CardLink>}>
               <ActivityList entries={data.recent_activity} empty={t("admin.overview.noActions")} />
-            </section>
+            </AdminCard>
           </div>
+          <p className="text-center text-[0.8125rem] text-fg-subtle">{t("admin.overview.timezone", { zone: data.range.timezone })}</p>
         </div>
       )}
-    </>
+    </AdminPage>
   );
 }
 
@@ -103,31 +108,25 @@ function Totals({ data }: { data: Overview }) {
   const vs = t("admin.overview.vsPrevious", { period: period(range.days) });
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <StatTiles>
       <StatTile
-        label={t("admin.overview.messagesLast", { period: period(range.days) })}
+        label={t("admin.overview.columns.messages")}
         value={totals.messages}
-        icon={MessagesSquare}
-        tone="brand"
         delta={{ current: totals.messages, previous: totals.messages_previous, period: vs }}
         trend={series.map((day) => day.messages)}
       />
       <StatTile
-        label={t("admin.overview.signUpsLast", { period: period(range.days) })}
+        label={t("admin.overview.signUpsTitle")}
         value={totals.sign_ups}
-        icon={UserPlus}
-        tone="sky"
         delta={{ current: totals.sign_ups, previous: totals.sign_ups_previous, period: vs }}
         trend={series.map((day) => day.sign_ups)}
       />
       <StatTile
         label={t("admin.overview.activeToday")}
         value={totals.active_today}
-        icon={Activity}
-        tone="emerald"
         footnote={
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-success shadow-[0_0_8px_var(--success)]" aria-hidden="true" />
+            <span className="size-2 rounded-full bg-online" aria-hidden="true" />
             {t("admin.overview.onlineNow", { count: formatCount(totals.online_now) })}
           </span>
         }
@@ -135,11 +134,9 @@ function Totals({ data }: { data: Overview }) {
       <StatTile
         label={t("admin.overview.people")}
         value={totals.people}
-        icon={UsersRound}
-        tone="amber"
         footnote={t("admin.overview.peopleFootnote", { admins: formatCount(totals.admins), suspended: formatCount(totals.suspended) })}
       />
-    </div>
+    </StatTiles>
   );
 }
 
@@ -208,15 +205,15 @@ function AccountsCard({ data }: { data: Overview }) {
       title={t("admin.overview.signInTitle")}
       subtitle={t("admin.overview.allAccounts", { count: formatCount(totals.people) })}
       chart={
-        <div className="flex h-full flex-col">
+        <>
           <SegmentedBar parts={parts} label={t("admin.overview.byMethod")} />
-          <dl className="mt-6 grid grid-cols-2 gap-2.5">
+          <dl className="mt-5 divide-y divide-line border-t border-line text-[0.9375rem]">
             <Figure label={t("admin.overview.figures.conversations")} value={totals.conversations} />
             <Figure label={t("admin.overview.figures.online")} value={totals.online_now} />
             <Figure label={t("admin.overview.figures.admins")} value={totals.admins} />
             <Figure label={t("admin.overview.figures.suspended")} value={totals.suspended} />
           </dl>
-        </div>
+        </>
       }
       table={
         <ValueTable
@@ -230,9 +227,9 @@ function AccountsCard({ data }: { data: Overview }) {
 
 function Figure({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl bg-fg/4 px-3.5 py-3">
-      <dt className="text-xs font-medium text-fg-muted">{label}</dt>
-      <dd className="mt-1 font-display text-xl font-extrabold tracking-[-0.02em] text-fg tabular-nums">{formatCount(value)}</dd>
+    <div className="flex items-baseline justify-between gap-4 py-2.5 last:pb-0">
+      <dt className="text-fg-muted">{label}</dt>
+      <dd className="font-medium tabular-nums">{formatCount(value)}</dd>
     </div>
   );
 }
@@ -242,55 +239,47 @@ function RecentSignUps({ data }: { data: Overview }) {
   const now = useNow(60_000);
 
   return (
-    <section className="card p-5 sm:p-6">
-      <ListHeader title={t("admin.overview.newest")} to="/admin/people" linkLabel={t("admin.overview.everyone")} />
-      <ul className="space-y-0.5">
+    <AdminCard title={t("admin.overview.newest")} action={<CardLink to="/admin/people">{t("admin.overview.everyone")}</CardLink>}>
+      <ul className="-mx-2 -mb-2">
         {data.recent_sign_ups.map((person) => (
           <li key={person.id}>
             <Link
               to={`/admin/people/${person.id}`}
-              className="flex items-center gap-3 rounded-2xl px-2 py-2 outline-none transition-colors hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex items-center gap-3.5 rounded-lg px-2 py-2 outline-none transition-colors duration-150 hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Avatar name={person.name} src={person.avatar} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-fg">{person.name}</p>
-                <p className="truncate text-xs text-fg-subtle">
-                  <span dir="ltr">{signInIdentifier(person)}</span>
-                </p>
-              </div>
-              <span className="shrink-0 text-xs text-fg-subtle">{formatMoment(person.created_at, now, "joined")}</span>
+              <span className="min-w-0 flex-1">
+                <OneLine className="text-[0.9375rem] leading-snug">{person.name}</OneLine>
+                <OneLine dir="ltr" className="text-[0.8125rem] text-fg-subtle">
+                  {signInIdentifier(person)}
+                </OneLine>
+              </span>
+              <span className="shrink-0 text-[0.8125rem] text-fg-subtle">{formatMoment(person.created_at, now, "joined")}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </section>
+    </AdminCard>
   );
 }
 
-function ListHeader({ title, to, linkLabel }: { title: string; to: string; linkLabel: string }) {
+/** From a card with the latest few to the page with all of them. */
+function CardLink({ to, children }: { to: string; children: string }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="font-display text-base font-bold tracking-[-0.01em] text-fg">{title}</h2>
-      <Link to={to} className="group inline-flex items-center gap-1 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-soft-fg outline-none transition-colors hover:bg-primary/18 focus-visible:ring-2 focus-visible:ring-ring">
-        {linkLabel}
-        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" aria-hidden="true" />
-      </Link>
-    </div>
+    <TextLink to={to} className="shrink-0 pt-0.5 text-sm">
+      {children}
+    </TextLink>
   );
 }
 
 function OverviewSkeleton() {
   const { t } = useTranslation();
   return (
-    <div className="space-y-5" aria-label={t("admin.overview.loading")}>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[9.5rem] rounded-3xl" />
-        ))}
-      </div>
-      <div className="grid gap-5 xl:grid-cols-3">
-        <Skeleton className="h-[22rem] rounded-3xl xl:col-span-2" />
-        <Skeleton className="h-[22rem] rounded-3xl" />
+    <div className="space-y-4" aria-label={t("admin.overview.loading")}>
+      <Skeleton className="h-64 rounded-card xl:h-32" />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Skeleton className="h-88 rounded-card xl:col-span-2" />
+        <Skeleton className="h-88 rounded-card" />
       </div>
     </div>
   );

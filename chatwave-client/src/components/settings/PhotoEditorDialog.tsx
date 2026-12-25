@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { Dialog } from "radix-ui";
-import { ImageOff, Loader2, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Loader2, ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { centeredCrop, clampCrop, maxZoom, renderCrop, type Crop, type Size } from "../../lib/cropImage";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/Button";
-import { dialogContent, dialogDescription, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
+import { DialogHeader } from "../ui/DialogHeader";
 import { IconButton } from "../ui/IconButton";
+import { Modal } from "../ui/Modal";
 
 /** A picture someone picked, with an object URL to show it. Whoever makes the URL revokes it. */
 export interface PickedPhoto {
@@ -39,25 +39,11 @@ export function PhotoEditorDialog({ photo, saving, onCancel, onSave, onError }: 
   const { t } = useTranslation();
 
   return (
-    <Dialog.Root open={photo !== null} onOpenChange={(open) => !open && !saving && onCancel()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content className={`${dialogContent} top-[6vh] max-h-[90vh] max-w-md`}>
-          <div className="flex items-start justify-between gap-4 px-6 pt-6">
-            <div>
-              <Dialog.Title className={dialogTitle}>{t("settings.profile.editor.title")}</Dialog.Title>
-              <Dialog.Description className={dialogDescription}>{t("settings.profile.editor.description")}</Dialog.Description>
-            </div>
-            <Dialog.Close asChild>
-              <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" disabled={saving} />
-            </Dialog.Close>
-          </div>
-
-          {/* Keyed by the picture, so a new one starts centered. */}
-          {photo && <Editor key={photo.url} photo={photo} saving={saving} onCancel={onCancel} onSave={onSave} onError={onError} />}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Modal open={photo !== null} onOpenChange={(open) => !open && !saving && onCancel()} className="top-[6vh] max-h-[90vh] max-w-md">
+      <DialogHeader title={t("settings.profile.editor.title")} />
+      {/* Keyed by the picture, so a new one starts centered. */}
+      {photo && <Editor key={photo.url} photo={photo} saving={saving} onCancel={onCancel} onSave={onSave} onError={onError} />}
+    </Modal>
   );
 }
 
@@ -189,7 +175,8 @@ function Editor({ photo, saving, onCancel, onSave, onError }: Omit<PhotoEditorDi
 
   return (
     <>
-      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-1">
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-1">
+        <p className="mb-4 text-sm leading-relaxed text-fg-muted">{t("settings.profile.editor.description")}</p>
         {/* Always left to right: the picture is placed with physical offsets. */}
         <div
           ref={stageRef}
@@ -203,7 +190,7 @@ function Editor({ photo, saving, onCancel, onSave, onError }: Omit<PhotoEditorDi
           onPointerCancel={onPointerEnd}
           onKeyDown={onKeyDown}
           className={cn(
-            "relative mx-auto aspect-square w-full max-w-[20rem] touch-none overflow-hidden rounded-[1.75rem] bg-fg/8 outline-none select-none",
+            "relative mx-auto aspect-square w-full max-w-[20rem] touch-none overflow-hidden rounded-card bg-fg/8 outline-none select-none",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
             ready && !busy && (dragging ? "cursor-grabbing" : "cursor-grab"),
           )}
@@ -238,22 +225,19 @@ function Editor({ photo, saving, onCancel, onSave, onError }: Omit<PhotoEditorDi
               {/* What falls outside the circle is dimmed: it's saved, but people see the circle. */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[#0a0818]/60 [mask-image:radial-gradient(circle_closest-side,transparent_calc(100%-1px),#000_100%)]"
+                className="pointer-events-none absolute inset-0 bg-black/60 [mask-image:radial-gradient(circle_closest-side,transparent_calc(100%-1px),#000_100%)]"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_0_2px_rgb(255_255_255/0.9),inset_0_0_0_3px_rgb(0_0_0/0.25)]"
+                className="pointer-events-none absolute inset-0 rounded-full border-2 border-white/90"
               />
             </>
           )}
 
           {failed ? (
-            <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-              <span className="grid size-12 place-items-center rounded-2xl bg-danger-soft text-danger">
-                <ImageOff className="size-6" aria-hidden="true" />
-              </span>
-              <p className="text-sm font-medium text-fg-muted">{t("settings.profile.editor.failed")}</p>
-            </div>
+            <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-danger">
+              {t("settings.profile.editor.failed")}
+            </p>
           ) : (
             !ready && (
               <div className="absolute inset-0 grid place-items-center" role="status">
@@ -293,7 +277,7 @@ function Editor({ photo, saving, onCancel, onSave, onError }: Omit<PhotoEditorDi
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line/80 px-6 py-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line px-6 py-4">
         <Button
           variant="ghost"
           size="sm"
@@ -301,7 +285,6 @@ function Editor({ photo, saving, onCancel, onSave, onError }: Omit<PhotoEditorDi
           onClick={() => image && setCrop(centeredCrop(image))}
           className="-ms-2"
         >
-          <RotateCcw className="size-3.5" aria-hidden="true" />
           {t("settings.profile.editor.reset")}
         </Button>
         <div className="flex gap-2">

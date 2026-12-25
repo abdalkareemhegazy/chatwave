@@ -1,22 +1,8 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Dialog, RadioGroup } from "radix-ui";
+import { useState, type ReactNode } from "react";
+import { useParams } from "react-router-dom";
+import { RadioGroup } from "radix-ui";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowLeft,
-  Ban,
-  CalendarDays,
-  Check,
-  Clock,
-  KeyRound,
-  LogOut,
-  Mail,
-  Monitor,
-  RotateCcw,
-  ShieldCheck,
-  Smartphone,
-  X,
-} from "lucide-react";
+import { Monitor, Smartphone } from "lucide-react";
 import { usePerson, usePersonActions, useRoles } from "../../hooks/useAdmin";
 import { useNow } from "../../hooks/useNow";
 import { describeDevice } from "../../lib/device";
@@ -27,47 +13,39 @@ import { cn, formatMoment, formatShortDate } from "../../lib/utils";
 import { selectCan, useAuthStore } from "../../stores/authStore";
 import type { AdminRole, AdminUser, PersonDetail } from "../../types/admin";
 import { ActivityList } from "../../components/admin/ActivityList";
-import { RoleBadge, StatusBadge } from "../../components/admin/Badges";
+import { AdminCard, AdminPage, LoadFailed } from "../../components/admin/AdminPage";
 import { ConfirmDialog } from "../../components/admin/ConfirmDialog";
-import { formatCount } from "../../components/admin/charts/chartUtils";
+import { PersonRole, PersonStatus } from "../../components/admin/PersonFacts";
+import { StatTile, StatTiles } from "../../components/admin/StatTile";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
-import { dialogContent, dialogDescription, dialogOverlay, dialogTitle } from "../../components/ui/dialogStyles";
-import { IconButton } from "../../components/ui/IconButton";
+import { CheckMark } from "../../components/ui/CheckMark";
+import { DialogHeader } from "../../components/ui/DialogHeader";
+import { choiceRow } from "../../components/ui/listStyles";
+import { Modal } from "../../components/ui/Modal";
 import { Skeleton } from "../../components/ui/Skeleton";
 
 type Pending = "suspend" | "restore" | "role" | "signOut" | null;
 
+/** One account: who they are, what they've done, and what an admin can do about it. */
 export default function PersonPage() {
   const { t } = useTranslation();
   const id = Number(useParams().id);
   const { data, isPending, error } = usePerson(id);
 
   return (
-    <>
-      <Link
-        to="/admin/people"
-        className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-surface/70 py-1.5 ps-2.5 pe-3.5 text-sm font-semibold text-fg-muted shadow-soft ring-1 ring-line outline-none backdrop-blur-md transition-colors hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
-        {t("admin.nav.people")}
-      </Link>
-
+    <AdminPage title={t("admin.person.title")} back="/admin/people">
       {isPending ? (
-        <div className="space-y-5" aria-label={t("admin.person.loading")}>
-          <Skeleton className="h-56 rounded-3xl" />
-          <Skeleton className="h-64 rounded-3xl" />
+        <div className="space-y-4" aria-label={t("admin.person.loading")}>
+          <Skeleton className="h-60 rounded-card" />
+          <Skeleton className="h-28 rounded-card" />
         </div>
       ) : !data ? (
-        <div className="card p-10 text-center">
-          <p className="text-sm text-fg-muted">
-            {getStatus(error) === 404 ? t("admin.person.gone") : t("admin.person.loadFailed")}
-          </p>
-        </div>
+        <LoadFailed message={getStatus(error) === 404 ? t("admin.person.gone") : t("admin.person.loadFailed")} />
       ) : (
         <Person detail={data} />
       )}
-    </>
+    </AdminPage>
   );
 }
 
@@ -82,6 +60,7 @@ function Person({ detail }: { detail: PersonDetail }) {
   // Only admins can act on people who can open this dashboard (the API checks this too).
   const outranked = !iAmAdmin && user.has_admin_access;
   const isAdminRole = user.role.key === "admin";
+  const canAct = !isMe && !outranked;
   const firstName = user.name.split(" ")[0];
   const actions = usePersonActions(user.id, firstName);
   const [pending, setPending] = useState<Pending>(null);
@@ -97,129 +76,105 @@ function Person({ detail }: { detail: PersonDetail }) {
         : null;
 
   return (
-    <div className="space-y-5">
+    <>
       {user.suspended_at && (
-        <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-danger-soft px-5 py-4 text-sm text-danger ring-1 ring-danger/20">
-          <Ban className="size-5 shrink-0" aria-hidden="true" />
-          <p className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-card border border-danger/25 bg-danger-soft px-5 py-4">
+          <p className="min-w-0 flex-1 basis-72 text-sm leading-relaxed text-danger">
             <span className="font-semibold">{t("admin.person.suspendedOn", { date: formatShortDate(user.suspended_at) })}</span>{" "}
-            {user.suspension_reason
-              ? t("admin.person.reason", { reason: user.suspension_reason })
-              : t("admin.person.noReason")}{" "}
+            {user.suspension_reason ? t("admin.person.reason", { reason: user.suspension_reason }) : t("admin.person.noReason")}{" "}
             {t("admin.person.cantSignIn")}
           </p>
           {canModerate && !outranked && (
             <Button variant="secondary" size="sm" onClick={() => setPending("restore")}>
-              <RotateCcw className="size-3.5" aria-hidden="true" />
               {t("admin.person.restore")}
             </Button>
           )}
         </div>
       )}
 
-      <section className="card overflow-hidden">
-        <div aria-hidden="true" className="bg-action relative h-24 overflow-hidden">
-          <div className="absolute -end-16 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgb(34_211_238/0.55),transparent)]" />
-          <div className="absolute -start-10 -bottom-28 size-64 rounded-full bg-[radial-gradient(closest-side,rgb(244_114_182/0.4),transparent)]" />
-        </div>
-        <div className="px-5 pb-5 sm:px-7 sm:pb-6">
-        <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
-          <div className="-mt-10 rounded-full ring-4 ring-surface">
-            <Avatar name={user.name} src={user.avatar} size="hero" online={user.is_online} />
-          </div>
-          <div className="min-w-0 flex-1 pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 dir="auto" className="font-display text-[1.75rem] leading-tight font-extrabold tracking-[-0.03em] text-fg">
-                {user.name}
-              </h1>
-              <RoleBadge role={user.role} adminAccess={user.has_admin_access} />
-              <StatusBadge user={user} />
-              {isMe && <span className="text-xs font-semibold text-fg-subtle">{t("admin.person.you")}</span>}
-            </div>
+      <section className="card">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-4 p-5 sm:p-6">
+          <Avatar name={user.name} src={user.avatar} size="hero" online={user.is_online} />
+          <div className="min-w-0 flex-1 basis-48">
+            <h2 className="text-xl leading-snug font-semibold">
+              <bdi>{user.name}</bdi>
+              {isMe && <span className="text-base font-normal text-fg-subtle"> {t("admin.person.you")}</span>}
+            </h2>
             {user.status_text && (
-              <p dir="auto" className="mt-1 text-sm text-fg-muted">
-                {user.status_text}
+              <p className="mt-0.5 text-[0.9375rem] text-fg-muted">
+                <bdi>{user.status_text}</bdi>
               </p>
             )}
-            <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-              <Detail icon={user.email ? Mail : Smartphone} label={user.email ? t("admin.person.email") : t("admin.person.phone")}>
-                <span dir="ltr" className="tabular-nums">
-                  {user.email ?? (user.phone ? formatInternational(user.phone) : "—")}
-                </span>
-                {user.verified && <span className="ms-2 text-xs font-medium text-success">{t("admin.person.verified")}</span>}
-              </Detail>
-              <Detail icon={CalendarDays} label={t("admin.person.joined")}>
-                {t("admin.person.joinedOn", { date: formatShortDate(user.created_at) })}
-              </Detail>
-              <Detail icon={Clock} label={t("admin.person.lastActive")}>
-                {user.last_seen_at ? formatMoment(user.last_seen_at, now, "lastActive") : t("admin.person.neverSignedIn")}
-              </Detail>
-            </dl>
           </div>
+          {canAct && (canChangeRoles || canModerate) && (
+            <div className="flex flex-wrap gap-2">
+              {canChangeRoles && (
+                <Button variant="secondary" size="sm" onClick={() => setPending("role")}>
+                  {t("admin.person.changeRole")}
+                </Button>
+              )}
+              {canModerate && (
+                <Button variant="secondary" size="sm" onClick={() => setPending("signOut")}>
+                  {t("admin.person.signOutEverywhere")}
+                </Button>
+              )}
+              {canModerate && !user.suspended_at && !isAdminRole && (
+                <Button variant="secondary" size="sm" className="text-danger hover:bg-danger-soft" onClick={() => setPending("suspend")}>
+                  {t("admin.person.suspend")}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
-
-        {(canChangeRoles || canModerate) && (
-          <div className="mt-6 flex flex-wrap gap-2 border-t border-line/80 pt-5">
-            {canChangeRoles && (
-              <Button variant="secondary" size="sm" disabled={isMe || outranked} onClick={() => setPending("role")}>
-                <KeyRound className="size-3.5" aria-hidden="true" />
-                {t("admin.person.changeRole")}
-              </Button>
-            )}
-            {canModerate && (
-              <Button variant="secondary" size="sm" disabled={isMe || outranked} onClick={() => setPending("signOut")}>
-                <LogOut className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
-                {t("admin.person.signOutEverywhere")}
-              </Button>
-            )}
-            {canModerate && !user.suspended_at && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={isMe || outranked || isAdminRole}
-                onClick={() => setPending("suspend")}
-                className="text-danger hover:bg-danger-soft hover:text-danger"
-              >
-                <Ban className="size-3.5" aria-hidden="true" />
-                {t("admin.person.suspend")}
-              </Button>
-            )}
-          </div>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line p-5 sm:px-6 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]">
+          <Detail label={user.email ? t("admin.person.email") : t("admin.person.phone")} className="col-span-2 lg:col-span-1">
+            <span className="flex flex-wrap items-baseline gap-x-2">
+              <bdi dir="ltr" className="min-w-0 break-words">
+                {user.email ?? (user.phone ? formatInternational(user.phone) : "—")}
+              </bdi>
+              {user.verified && <span className="text-sm text-success">{t("admin.person.verified")}</span>}
+            </span>
+          </Detail>
+          <Detail label={t("admin.people.columns.role")}>
+            <PersonRole role={user.role} adminAccess={user.has_admin_access} />
+          </Detail>
+          <Detail label={t("admin.people.columns.status")}>
+            <PersonStatus user={user} />
+          </Detail>
+          <Detail label={t("admin.person.joined")}>{formatShortDate(user.created_at)}</Detail>
+          <Detail label={t("admin.person.lastActive")}>
+            {user.last_seen_at ? formatMoment(user.last_seen_at, now, "plain") : t("admin.person.neverSignedIn")}
+          </Detail>
+        </dl>
+        {note && (canChangeRoles || canModerate) && (
+          <p className="border-t border-line px-5 py-3.5 text-sm leading-relaxed text-fg-subtle sm:px-6">{note}</p>
         )}
-        {note && (canChangeRoles || canModerate) && <p className="mt-3 text-xs text-fg-subtle">{note}</p>}
-        </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Figure label={t("admin.person.stats.messages")} value={stats.messages} />
-        <Figure label={t("admin.person.stats.conversations")} value={stats.conversations} />
-        <Figure label={t("admin.person.stats.blockedBy")} value={stats.blocked_by} note={t("admin.units.people", { count: stats.blocked_by })} />
-        <Figure label={t("admin.person.stats.blocking")} value={stats.blocking} note={t("admin.units.people", { count: stats.blocking })} />
-      </div>
+      <StatTiles>
+        <StatTile label={t("admin.person.stats.messages")} value={stats.messages} />
+        <StatTile label={t("admin.person.stats.conversations")} value={stats.conversations} />
+        <StatTile label={t("admin.person.stats.blockedBy")} value={stats.blocked_by} unit={t("admin.units.people", { count: stats.blocked_by })} />
+        <StatTile label={t("admin.person.stats.blocking")} value={stats.blocking} unit={t("admin.units.people", { count: stats.blocking })} />
+      </StatTiles>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="card p-5 sm:p-6">
-          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-fg">{t("admin.person.devices.title")}</h2>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <AdminCard title={t("admin.person.devices.title")}>
           {devices.length === 0 ? (
-            <p className="py-6 text-center text-sm text-fg-subtle">{t("admin.person.devices.none")}</p>
+            <p className="text-sm text-fg-subtle">{t("admin.person.devices.none")}</p>
           ) : (
-            <ul className="mt-3 divide-y divide-line/80">
+            <ul className="divide-y divide-line">
               {devices.map((device) => {
                 const { label, mobile } = describeDevice(device.user_agent);
                 const Icon = mobile ? Smartphone : Monitor;
                 return (
-                  <li key={device.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-0">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-[0.875rem] bg-fg/6 text-fg-muted">
-                      <Icon className="size-[1.125rem]" aria-hidden="true" />
-                    </span>
+                  <li key={device.id} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                    <Icon className="size-6 shrink-0 text-fg-muted" strokeWidth={1.5} aria-hidden="true" />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-fg">{label}</p>
-                      <p className="text-xs text-fg-subtle">
-                        {device.last_used_at
-                          ? formatMoment(device.last_used_at, now, "lastActive")
-                          : t("settings.devices.notUsed")}
-                        {device.created_at &&
-                          ` · ${t("settings.devices.signedIn", { date: formatShortDate(device.created_at) })}`}
+                      <p className="text-[0.9375rem]">{label}</p>
+                      <p className="mt-0.5 text-[0.8125rem] text-fg-subtle">
+                        {device.last_used_at ? formatMoment(device.last_used_at, now, "lastActive") : t("settings.devices.notUsed")}
+                        {device.created_at && ` · ${t("settings.devices.signedIn", { date: formatShortDate(device.created_at) })}`}
                       </p>
                     </div>
                   </li>
@@ -227,11 +182,10 @@ function Person({ detail }: { detail: PersonDetail }) {
               })}
             </ul>
           )}
-        </section>
-        <section className="card p-5 sm:p-6">
-          <h2 className="mb-2 font-display text-base font-bold tracking-[-0.01em] text-fg">{t("admin.person.history.title")}</h2>
+        </AdminCard>
+        <AdminCard title={t("admin.person.history.title")}>
           <ActivityList entries={activity} empty={t("admin.person.history.empty", { name: firstName })} />
-        </section>
+        </AdminCard>
       </div>
 
       <ConfirmDialog
@@ -271,7 +225,7 @@ function Person({ detail }: { detail: PersonDetail }) {
         saving={actions.setRole.isPending}
         onSave={(roleId) => actions.setRole.mutate(roleId, { onSuccess: close })}
       />
-    </div>
+    </>
   );
 }
 
@@ -306,117 +260,68 @@ function RoleDialog({
     return role.permissions.every((permission) => me?.permissions?.includes(permission));
   };
 
+  const close = () => {
+    setChoice(null);
+    onClose();
+  };
+
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setChoice(null);
-          onClose();
-        }
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content className={`${dialogContent} top-[8vh] max-h-[84vh] max-w-lg`}>
-          <div className="flex items-start justify-between gap-4 px-6 pt-6">
-            <div>
-              <Dialog.Title className={dialogTitle}>
-                {t("admin.person.roleDialog.title", { name: firstName })}
-              </Dialog.Title>
-              <Dialog.Description className={dialogDescription}>
-                {t("admin.person.roleDialog.description", { name: firstName })}
-              </Dialog.Description>
-            </div>
-            <Dialog.Close asChild>
-              <IconButton icon={X} label={t("common.close")} size="sm" className="-me-2 -mt-1" />
-            </Dialog.Close>
-          </div>
+    <Modal open={open} onOpenChange={(next) => !next && close()} className="top-[8vh] max-h-[84vh] max-w-lg">
+      <DialogHeader title={t("admin.person.roleDialog.title", { name: firstName })} />
+      <p className="px-6 pb-4 text-sm leading-relaxed text-fg-muted">{t("admin.person.roleDialog.description", { name: firstName })}</p>
 
-          <RadioGroup.Root
-            value={String(selected)}
-            onValueChange={(value) => setChoice(Number(value))}
-            aria-label={t("admin.people.roleLabel")}
-            className="scrollbar-thin mt-5 space-y-2.5 overflow-y-auto px-6 py-1"
-          >
-            {data?.roles.map((role) => {
-              const allowed = canGive(role) || role.id === user.role.id;
-              const current = role.id === user.role.id;
-              return (
-                <RadioGroup.Item
-                  key={role.id}
-                  value={String(role.id)}
-                  disabled={!allowed}
-                  className={cn(
-                    "group flex w-full items-start gap-3 rounded-[1.25rem] bg-fg/3 p-4 text-start ring-1 ring-line transition outline-none",
-                    "hover:ring-line-strong focus-visible:ring-2 focus-visible:ring-ring",
-                    "data-[state=checked]:bg-primary-soft data-[state=checked]:ring-2 data-[state=checked]:ring-primary",
-                    "disabled:cursor-not-allowed disabled:opacity-55",
-                  )}
-                >
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface ring-1 ring-line-strong group-data-[state=checked]:bg-action group-data-[state=checked]:ring-0">
-                    <Check className="size-3 text-white opacity-0 group-data-[state=checked]:opacity-100" strokeWidth={3} aria-hidden="true" />
+      <RadioGroup.Root
+        value={String(selected)}
+        onValueChange={(value) => setChoice(Number(value))}
+        aria-label={t("admin.people.roleLabel")}
+        className="scrollbar-thin min-h-0 flex-1 divide-y divide-line overflow-y-auto overscroll-contain border-t border-line px-6"
+      >
+        {data?.roles.map((role) => {
+          const allowed = canGive(role) || role.id === user.role.id;
+          const about = [
+            role.id === user.role.id && t("admin.person.roleDialog.current"),
+            opensDashboard(role.permissions) && t("admin.person.roleDialog.dashboard"),
+            t("admin.roles.peopleCount", { count: role.users_count }),
+            !allowed && t("admin.person.roleDialog.notAllowed"),
+          ].filter(Boolean);
+          return (
+            <RadioGroup.Item key={role.id} value={String(role.id)} disabled={!allowed} className={choiceRow}>
+              <span className="mt-0.5">
+                <CheckMark checked={selected === role.id} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.9375rem] font-medium">
+                  <bdi>{roleName(role)}</bdi>
+                </span>
+                {(role.key || role.description) && (
+                  <span className="mt-0.5 block text-sm leading-relaxed text-fg-muted">
+                    <bdi>{role.key ? t(`admin.roleDescriptions.${role.key}`) : role.description}</bdi>
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-fg">
-                      <bdi>{roleName(role)}</bdi>
-                      {current && (
-                        <span className="rounded-full bg-fg/8 px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-muted">
-                          {t("admin.person.roleDialog.current")}
-                        </span>
-                      )}
-                    </span>
-                    <span dir={role.key ? undefined : "auto"} className="mt-0.5 block text-[0.8125rem] text-fg-muted">
-                      {role.key ? t(`admin.roleDescriptions.${role.key}`) : role.description}
-                    </span>
-                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-subtle">
-                      {opensDashboard(role.permissions) && (
-                        <span className="inline-flex items-center gap-1">
-                          <ShieldCheck className="size-3.5" aria-hidden="true" />
-                          {t("admin.person.roleDialog.dashboard")}
-                        </span>
-                      )}
-                      <span>{t("admin.roles.peopleCount", { count: role.users_count })}</span>
-                      {!allowed && <span className="font-medium">{t("admin.person.roleDialog.notAllowed")}</span>}
-                    </span>
-                  </span>
-                </RadioGroup.Item>
-              );
-            })}
-          </RadioGroup.Root>
+                )}
+                <span className="mt-0.5 block text-[0.8125rem] text-fg-subtle">{about.join(" · ")}</span>
+              </span>
+            </RadioGroup.Item>
+          );
+        })}
+      </RadioGroup.Root>
 
-          <div className="mt-3 flex justify-end gap-2 border-t border-line/80 px-6 py-4">
-            <Dialog.Close asChild>
-              <Button variant="secondary">{t("common.cancel")}</Button>
-            </Dialog.Close>
-            <Button loading={saving} disabled={selected === user.role.id} onClick={() => onSave(selected)}>
-              {t("admin.person.roleDialog.save")}
-            </Button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+      <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
+        <Button variant="secondary" onClick={close}>
+          {t("common.cancel")}
+        </Button>
+        <Button loading={saving} disabled={selected === user.role.id} onClick={() => onSave(selected)}>
+          {t("admin.person.roleDialog.save")}
+        </Button>
+      </div>
+    </Modal>
   );
 }
 
-function Detail({ icon: Icon, label, children }: { icon: typeof Mail; label: string; children: React.ReactNode }) {
+function Detail({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 text-fg-muted">
-      <Icon className="size-4 shrink-0 text-fg-subtle" aria-hidden="true" />
-      <dt className="sr-only">{label}</dt>
-      <dd className="min-w-0 truncate text-fg">{children}</dd>
-    </div>
-  );
-}
-
-function Figure({ label, value, note }: { label: string; value: number; note?: string }) {
-  return (
-    <div className="card p-5">
-      <p className="text-sm font-semibold text-fg-muted">{label}</p>
-      <p className="mt-2.5 font-display text-[1.875rem] leading-none font-extrabold tracking-[-0.03em] text-fg tabular-nums">
-        {formatCount(value)}
-        {note && <span className="ms-1.5 font-sans text-sm font-normal tracking-normal text-fg-subtle">{note}</span>}
-      </p>
+    <div className={cn("min-w-0", className)}>
+      <dt className="text-[0.8125rem] text-fg-subtle">{label}</dt>
+      <dd className="mt-0.5 text-[0.9375rem]">{children}</dd>
     </div>
   );
 }

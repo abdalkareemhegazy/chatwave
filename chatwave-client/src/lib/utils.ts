@@ -3,13 +3,13 @@ import { extendTailwindMerge } from "tailwind-merge";
 import dayjs from "dayjs";
 import i18n, { formatLocale } from "../i18n";
 
-// The design system's own names (src/index.css), so "shadow-none" replaces "shadow-soft"
-// and "rounded-2xl" replaces "rounded-panel" when classes are merged.
+// The design system's own names (src/index.css), so "shadow-none" replaces "shadow-pop"
+// and "rounded-full" replaces "rounded-control" when classes are merged.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      shadow: ["soft", "card", "pop", "glow", "glow-lg"],
-      radius: ["panel"],
+      shadow: ["bubble", "pop", "float"],
+      radius: ["control", "bubble", "card", "panel"],
     },
   },
 });
@@ -108,6 +108,17 @@ export function formatMoment(date: string, now: number = Date.now(), kind: Momen
   if (seen.isAfter(current.subtract(6, "day"))) return i18n.t(`time.${kind}.day`, { day: f.longWeekday.format(seen.toDate()) });
   const formatted = (seen.isSame(current, "year") ? f.shortDate : f.fullDate).format(seen.toDate());
   return i18n.t(`time.${kind}.date`, { date: formatted });
+}
+
+/** When a message will be sent: "Today at 8:00 PM", "Friday, Oct 31 at 9:00 AM". */
+export function formatSchedule(date: string): string {
+  const d = dayjs(date);
+  const today = dayjs();
+  const time = formatTime(date);
+  if (d.isSame(today, "day")) return i18n.t("scheduled.todayAt", { time });
+  if (d.isSame(today.add(1, "day"), "day")) return i18n.t("scheduled.tomorrowAt", { time });
+  const day = `${formatters().longWeekday.format(d.toDate())}, ${formatShortDate(date)}`;
+  return i18n.t("scheduled.dayAt", { day: formatLocale().startsWith("ar") ? day.replace(", ", "، ") : day, time });
 }
 
 /** "Oct 31" this year, "Oct 31, 2025" otherwise. */

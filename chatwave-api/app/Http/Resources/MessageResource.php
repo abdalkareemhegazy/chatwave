@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Support\MessageReceipts;
+use App\Support\PollSummary;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,6 +29,12 @@ class MessageResource extends JsonResource
             'sender' => new PublicUserResource($this->whenLoaded('sender')),
             'type' => $this->type,
             'body' => $this->body,
+            // What a notice in a group (type "system") says.
+            'event' => $this->type === 'system' ? $this->data : null,
+            // How a call went: "kind", "outcome" and "seconds".
+            'call' => $this->type === 'call' ? $this->data : null,
+            'poll' => $this->when($this->type === 'poll' && $this->relationLoaded('pollOptions'), fn () => PollSummary::of($this->resource, $request->user()?->id)),
+            'mentions' => $this->whenLoaded('mentions', fn () => $this->mentions->map(fn ($mention) => ['id' => $mention->user_id, 'name' => $mention->name])),
             'reply_to' => $this->whenLoaded('replyTo', function () {
                 return [
                     'id' => $this->replyTo->id,
@@ -37,7 +44,8 @@ class MessageResource extends JsonResource
                     'sender' => new PublicUserResource($this->replyTo->sender),
                 ];
             }),
-            'media' => MediaResource::collection($this->whenLoaded('media')),
+            'media' => $this->whenLoaded('media', fn () => $this->media
+                ->map(fn ($media) => (new MediaResource($media))->sentBy($this->sender_id))),
             'reactions' => $this->whenLoaded('reactions', function () {
                 return $this->reactions->groupBy('emoji')->map(function ($items, $emoji) {
                     return [
@@ -48,6 +56,12 @@ class MessageResource extends JsonResource
                 })->values();
             }),
             'status' => $this->receipts?->statusOf($this->resource, $request->user()),
+            'is_forwarded' => (bool) $this->is_forwarded,
+            // Only yours: nobody sees what others star.
+            'is_starred' => $this->whenLoaded('stars', fn () => $this->stars->contains('user_id', $request->user()?->id)),
+            'pinned_at' => $this->pinned_at?->toISOString(),
+            // When it disappears, if it does.
+            'expires_at' => $this->expires_at?->toISOString(),
             'is_edited' => $this->is_edited,
             'edited_at' => $this->edited_at?->toISOString(),
             'created_at' => $this->created_at->toISOString(),

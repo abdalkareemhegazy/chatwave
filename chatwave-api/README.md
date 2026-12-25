@@ -29,12 +29,56 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | GET | `/conversations` | Your conversations, latest activity first |
 | POST | `/conversations` | Start (or reopen) a chat: `user_id` |
 | GET | `/conversations/{id}` | One conversation |
-| DELETE | `/conversations/{id}` | Leave a group conversation |
+| DELETE | `/conversations/{id}` | Leave a group. The last admin passes it on; the last person deletes it |
+| POST | `/groups` | Start a group: `name`, `user_ids`, optional `description` (`groups.create`) |
+| PATCH | `/conversations/{id}/group` | Change its `name` or `description` |
+| POST, DELETE | `/conversations/{id}/group/avatar` | Its photo (`avatar`) |
+| PATCH | `/conversations/{id}/group/settings` | `only_admins_send`, `only_admins_edit` (admins) |
+| POST, DELETE | `/conversations/{id}/group/invite` | A new invite link, or none (admins, `groups.invite`) |
+| PUT | `/conversations/{id}/disappearing` | New messages disappear after `seconds` (86400, 604800, 7776000, or null). In groups, whoever may edit the group (`chats.disappear`) |
+| GET, POST | `/conversations/{id}/scheduled` | Your messages to send later here; add one with `body` and `send_at` (`messages.schedule`) |
+| PATCH, DELETE | `/scheduled/{id}` | Change its `body` or `send_at`, or cancel it |
+| POST | `/scheduled/{id}/send` | Send it now |
+| POST | `/conversations/{id}/polls` | A poll: `question`, 2 to 10 `options`, `multiple`, `anonymous` (`polls.create`) |
+| PUT | `/messages/{id}/vote` | Your answer: `option_ids`, or an empty list to take it back |
+| POST | `/messages/{id}/close-poll` | End the voting (whoever made it) |
+| POST | `/conversations/{id}/calls` | Call the other person: `kind` (`voice` or `video`), `device` (`calls.voice`, `calls.video`) |
+| GET | `/calls/current` | The call that's ringing or going on for you, or `null` |
+| GET | `/calls/{id}` | Its state and what the other app sent since `after`. Asked regularly with `device`, which keeps the call alive |
+| POST | `/calls/{id}/accept`, `/calls/{id}/end` | Answer; hang up, decline or give up |
+| POST | `/calls/{id}/signals` | Something for the other app: `type` (`offer`, `answer`, `candidates`, `state`) and `data` |
+| POST | `/calls/{id}/leave/{user}` | Hangs up as a tab closes (signed address, from `leave_url`) |
+| GET, POST | `/conversations/{id}/members` | Who's in it; add `user_ids` |
+| PATCH, DELETE | `/conversations/{id}/members/{user}` | Set `role` to `admin` or `member`; remove someone (admins) |
+| GET | `/invites/{token}` | What an invite link leads to |
+| POST | `/invites/{token}/join` | Join with it |
 | GET | `/conversations/{id}/messages` | History, newest first; pass `cursor` for older. Also returns `receipts` (see below) |
-| POST | `/conversations/{id}/messages` | Send: `body`, optional `reply_to_id` |
+| POST | `/conversations/{id}/messages` | Send `body`, or `audio` with `duration_ms`, or `attachments` (finished uploads) with `body` as the caption. Optional `reply_to_id` |
+| POST | `/uploads` | Start sending a file: `name`, `size` |
+| PUT | `/uploads/{id}?offset=` | The next piece, as the request body (up to 4 MB). Answers how much has `received` |
+| DELETE | `/uploads/{id}` | Give up on a file |
+| GET | `/media/{id}` | A message's file |
+| GET | `/media/{id}/thumbnail` | The small picture of a photo or video |
+| GET | `/media/{id}/link` | Temporary links to play or save it without a token |
+| GET | `/conversations/{id}/media?kind=` | What's been shared: `media`, `files` or `voice` |
 | POST | `/conversations/{id}/read` | Mark as read, up to `message_id` if given (otherwise everything) |
 | PUT | `/messages/{id}` | Edit your message: `body` |
 | DELETE | `/messages/{id}` | Delete your message |
+| GET | `/messages/{id}` | One message |
+| POST | `/messages/{id}/forward` | Send it on to `conversation_ids` (up to 10). Files are copied (`messages.forward`) |
+| PUT, DELETE | `/messages/{id}/star` | Star it for yourself (`messages.star`) |
+| GET | `/starred` | Your starred messages |
+| PUT, DELETE | `/messages/{id}/pin` | Pin it for everyone, up to 10 per chat (`messages.pin`) |
+| GET | `/conversations/{id}/pins` | A chat's pinned messages |
+| POST | `/messages/{id}/hide` | Delete it just for you (`chats.organize`) |
+| GET | `/messages/{id}/info` | How far your own message got, per person (`messages.status`) |
+| PATCH | `/conversations/{id}/settings` | For yourself: `pinned`, `archived`, `muted_until` (`chats.organize`) |
+| DELETE | `/conversations/{id}/history` | Clear the chat for yourself; `hide` also takes it off your list (`chats.organize`) |
+| PUT | `/media/{id}/transcript` | Save the text of a voice message (`voice.transcribe`) |
+| GET | `/search?q=` | Search your messages and voice text (`messages.search`) |
+| GET | `/realtime` | How to connect to Reverb, and whether it's on |
+| POST | `/conversations/{id}/activity` | Tell the others you're typing or recording |
+| POST | `/presence/leave` | The app was closed |
 | PATCH | `/profile` | `name`, `status_text`, `show_online_status`, `read_receipts`, `locale` (`en` or `ar`) |
 | POST | `/profile/avatar` | Upload a photo (`avatar`: JPG, PNG or WebP, up to 2 MB) |
 | DELETE | `/profile/avatar` | Remove the photo |
@@ -59,6 +103,14 @@ delivered) or `seen` (they read up to it). The message list also returns
 messages it already has. Both are `null` in group chats and for roles without
 `messages.status`. `read_up_to` is `null` when either person turned off read receipts
 (only possible when their role has `receipts.hide`).
+
+### Real-time
+
+Clients listen on the private channel `user.{id}` (authorized at `/api/broadcasting/auth`).
+Events are signals that carry ids only (`message`, `receipts`, `conversation`, `presence`,
+`activity`); the app then fetches what changed, so permissions and privacy are checked in
+one place. If Reverb can't be reached, requests carry on and it's tried again after 20
+seconds (`App\Services\Realtime`).
 
 ### Admin
 

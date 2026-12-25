@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\MessageResource;
 use App\Models\Message;
 use App\Rules\SingleEmoji;
+use App\Services\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\DB;
  */
 class ReactionController extends Controller
 {
+    public function __construct(private readonly Realtime $realtime) {}
+
     public function update(Request $request, Message $message): JsonResponse
     {
         $emoji = $request->validate([
@@ -29,18 +32,20 @@ class ReactionController extends Controller
             $message->reactions()->create(['user_id' => $request->user()->id, 'emoji' => $emoji]);
         });
 
-        return $this->respond($message);
+        return $this->respond($request, $message);
     }
 
     public function destroy(Request $request, Message $message): JsonResponse
     {
         $message->reactions()->where('user_id', $request->user()->id)->delete();
 
-        return $this->respond($message);
+        return $this->respond($request, $message);
     }
 
-    private function respond(Message $message): JsonResponse
+    private function respond(Request $request, Message $message): JsonResponse
     {
+        $this->realtime->messageChanged($message, $request->user(), 'reacted');
+
         return response()->json([
             'message' => new MessageResource($message->load(Message::RESOURCE_RELATIONS)),
         ]);

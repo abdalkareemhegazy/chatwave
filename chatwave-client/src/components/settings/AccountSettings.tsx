@@ -3,7 +3,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { Mail, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { changePassword } from "../../api/profile";
@@ -72,14 +71,9 @@ export function AccountSettings() {
         title={user?.email ? t("settings.account.email") : t("settings.account.phone")}
         description={user?.email ? t("settings.account.emailDescription") : t("settings.account.phoneDescription")}
       >
-        <div className="flex items-center gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary-soft-fg">
-            {user?.email ? <Mail className="size-5" aria-hidden="true" /> : <Smartphone className="size-5" aria-hidden="true" />}
-          </span>
-          <p dir="ltr" className="min-w-0 truncate text-base font-semibold text-fg tabular-nums">
-            {signInIdentifier(user)}
-          </p>
-        </div>
+        <p className="truncate text-base tabular-nums">
+          <bdi dir="ltr">{signInIdentifier(user)}</bdi>
+        </p>
       </SettingsCard>
 
       <SettingsCard

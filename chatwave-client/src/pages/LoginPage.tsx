@@ -6,14 +6,13 @@ import { useLocation } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Mail } from "lucide-react";
 import i18n from "../i18n";
 import { login } from "../api/auth";
 import { useAuthStore } from "../stores/authStore";
 import { getErrorMessage } from "../lib/errors";
 import type { CountryCode } from "../lib/phone";
 import { guessCountry } from "../lib/phoneCountry";
-import { AuthHeading, AuthLayout } from "../components/auth/AuthLayout";
+import { AuthFooter, AuthHeading, AuthLayout } from "../components/auth/AuthLayout";
 import { MethodSwitch } from "../components/auth/MethodSwitch";
 import {
   checkContact,
@@ -136,7 +135,6 @@ export default function LoginPage() {
               label={t("auth.fields.email")}
               type="email"
               dir="ltr"
-              icon={Mail}
               placeholder={t("auth.fields.emailPlaceholder")}
               autoComplete="email"
               autoCapitalize="none"
@@ -168,14 +166,13 @@ export default function LoginPage() {
 
         <PasswordField
           label={t("auth.fields.password")}
-          placeholder={t("auth.login.passwordPlaceholder")}
           autoComplete="current-password"
           error={errors.password?.message}
           labelAction={
             <TextLink
               to="/forgot-password"
               state={{ method, email, phone, country } satisfies LoginPrefill}
-              className="text-[0.8125rem]"
+              className="text-sm"
             >
               {t("auth.login.forgot")}
             </TextLink>
@@ -185,24 +182,14 @@ export default function LoginPage() {
 
         <Checkbox label={t("auth.login.remember")} {...register("remember")} />
 
-        <Button type="submit" size="lg" loading={mutation.isPending} className="group w-full">
-          {mutation.isPending ? (
-            t("auth.login.submitting")
-          ) : (
-            <>
-              {t("auth.login.submit")}
-              <ArrowRight
-                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
-                aria-hidden="true"
-              />
-            </>
-          )}
+        <Button type="submit" size="lg" loading={mutation.isPending} className="w-full">
+          {mutation.isPending ? t("auth.login.submitting") : t("auth.login.submit")}
         </Button>
       </form>
 
-      <p className="mt-7 border-t border-line/80 pt-6 text-center text-sm text-fg-muted">
+      <AuthFooter>
         {t("auth.login.noAccount")} <TextLink to="/register">{t("auth.login.createAccount")}</TextLink>
-      </p>
+      </AuthFooter>
     </AuthLayout>
   );
 }

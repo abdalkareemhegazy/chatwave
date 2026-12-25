@@ -6,7 +6,7 @@ Setup and configuration are in the [main README](../README.md).
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173
+npm run dev       # http://localhost:5173 (with VITE_PHONE=1 set, phones on the Wi-Fi too)
 npm run lint
 npm run check:locales   # every language has every translation
 npm run build
@@ -16,21 +16,29 @@ npm run build
 
 - `src/pages`: sign-in, sign-up, password reset, the chat page and `admin/` (the
   dashboard); the chat and the dashboard load on demand.
-- `src/index.css`: the "Aurora" design system. Semantic color tokens with light and dark
-  values (text pairs are checked for 4.5:1 contrast), elevation, motion, and a few
-  utilities: `panel` and `panel-dim` (the frosted glass columns), `card`, `bg-action`
-  (the violet-to-indigo gradient for the main action), `bubble-out`, `text-gradient`,
-  `thread-wallpaper` and `shimmer`. The lights behind every page are drawn once on
-  `body::before`. Type is Plus Jakarta Sans, with Readex Pro for Arabic.
-- `src/components/ui`: design-system primitives (buttons, fields, OTP input, avatar…),
-  plus shared class strings for menus, dialogs and segmented controls. `cn()` in
+- `src/index.css`: how everything looks. Flat surfaces split by hairlines, one green for what
+  you act on, warm neutrals for the rest; only what really floats (menus, dialogs, the
+  sign-in form) has a shadow. Components use the semantic color tokens, so dark mode is a
+  swap of values, and an element with the class `dark` or `light` is always that theme (the
+  call screen, the samples in Settings). Text pairs are at least 4.5:1, icons and outlines
+  3:1. Utilities: `card`, `icon-pattern` (the faint icons behind a chat and the sign-in
+  band) and `range-slider`.
+- `src/fonts.css`: Vazirmatn for Arabic and Latin alike, with its line height evened out so
+  text sits in the middle of buttons. The font files come from npm, not from another site.
+- `src/components/ui`: the pieces every page is made of (buttons, fields, dialogs, avatar…),
+  plus shared class strings for menus, lists and segmented controls. `cn()` in
   `lib/utils.ts` knows the system's own shadow and radius names; add new ones there too.
+  Use `Modal` for dialogs with a form, `SwitchRow` for a setting, and `OneLine` for names
+  that may be too long: an English name in the Arabic app is cut at its own end.
 - `src/components/auth`, `src/components/chat`: page-level pieces. The sign-in pages
-  share `auth/AuthLayout.tsx`: an introduction (with `ChatPreview`, a short animated
-  example of message status) beside the form in a glass card, over slowly drifting lights.
-- The signed-in app (`pages/ChatPage.tsx`) is three floating panels on tablets and wider:
+  share `auth/AuthLayout.tsx`: a green band with what ChatWave is and does, and the form on
+  a sheet that floats over the band's edge.
+- The signed-in app (`pages/ChatPage.tsx`) is three columns on tablets and wider:
   `chat/NavRail.tsx` (chats, settings, admin, language, theme, account), a list, and what
-  is open from it. Phones show one panel at a time, edge to edge, without the rail.
+  is open from it. Phones show one at a time, without the rail. A conversation arranges
+  itself by its own width (`@container`), because the info panel may be open beside it.
+- `src/components/calls`: someone calling, the call itself and its small window, over
+  whatever page is open. `lib/calls/call.ts` runs the call.
 - `src/i18n` and `src/locales`: translations with i18next. Only the language in use is
   downloaded. Keys are type-checked against `en.json`, plurals follow each language's
   rules (Arabic has six forms), and `lib/utils.ts` formats dates and numbers for the
@@ -59,4 +67,7 @@ npm run build
   history, polling, optimistic sending and edit/delete logic.
 - `src/stores`: session (token and user), theme and hidden chat list, and the outbox of
   messages being sent.
+- `scripts/phone.ts`: a Vite plugin for `composer phone`. This computer's network address
+  answers with https, and passes the API and the real-time server on, so the phone needs one
+  address and gets the microphone.
 - `src/lib/axios.ts`: API client; a 401 on an authenticated request signs the user out.

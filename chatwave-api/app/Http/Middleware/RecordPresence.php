@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\Realtime;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,15 +23,23 @@ class RecordPresence
 {
     public const INTERVAL_SECONDS = 60;
 
+    public function __construct(private readonly Realtime $realtime) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
         if ($user instanceof User && $request->header('X-Background') !== '1' && $this->isStale($user)) {
+            $cameOnline = ! $user->isOnline();
+
             User::withoutTimestamps(fn () => $user->forceFill([
                 'is_online' => true,
                 'last_seen_at' => now(),
             ])->saveQuietly());
+
+            if ($cameOnline) {
+                $this->realtime->presenceChanged($user);
+            }
         }
 
         return $next($request);

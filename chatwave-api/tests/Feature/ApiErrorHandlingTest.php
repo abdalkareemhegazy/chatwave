@@ -29,7 +29,7 @@ class ApiErrorHandlingTest extends TestCase
     {
         $user = User::factory()->create();
 
-        for ($i = 0; $i < 120; $i++) {
+        for ($i = 0; $i < 300; $i++) {
             $this->actingAs($user)->getJson('/api/auth/me')->assertOk();
         }
 

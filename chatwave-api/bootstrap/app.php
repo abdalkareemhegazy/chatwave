@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -14,10 +15,17 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
+    // Joining a real-time channel uses the same sign-in token as the rest of the API.
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', [
+        'prefix' => 'api',
+        'middleware' => ['api', 'auth:sanctum', EnsureAccountIsActive::class],
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
+        // Browsers refuse a call's connection details without their final line break.
+        $middleware->trimStrings(except: ['data.sdp']);
+
         // First, so every response (including errors) is in the right language.
         $middleware->api(prepend: [SetLocale::class]);
         $middleware->throttleApi();

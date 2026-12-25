@@ -201,37 +201,39 @@ Symfony 8.1 releases need 8.4.1).
 
 These are missing features or larger design decisions rather than bugs.
 
-1. **Real-time messaging.** Reverb is installed and configured, but no events are
-   broadcast; the client polls (4 s for the open chat, 10 s for the list). To finish it:
-   broadcast message created/updated/deleted events on private per-conversation
-   channels; authorize them in `routes/channels.php` (participants only); register the
-   broadcasting auth route under `api` + `auth:sanctum` (it currently uses the `web`
-   middleware); restrict Reverb's `allowed_origins` (currently `*`); then connect
-   `laravel-echo` in the client (already a dependency) and slow polling to a fallback.
+1. ~~**Real-time messaging.**~~ Done after the audit: signals with ids only on one private
+   channel per person, authorized with the same token as the API; allowed origins follow
+   `CORS_ALLOWED_ORIGINS`; polling remains as the fallback. The API limit is now 300
+   requests a minute per signed-in user (120 signed out), since signals cause refetches.
 2. ~~**Presence.**~~ Done after the audit: activity is recorded (at most once a minute),
    people show as online for two minutes after their last request, signing out marks
    you offline, and a privacy setting hides it.
-3. **Media in messages.** Schema and resource exist; there's no upload endpoint. (Profile
-   photos are done: type and size validated, random names, SVG refused.) Validate type
-   and size, store privately, serve through signed URLs.
-4. **Reactions.** Schema and resource exist; there's no endpoint to add or remove one.
+3. ~~**Media in messages.**~~ Done after the audit: voice messages, photos, videos and
+   files. What a file is gets decided by its contents, files are stored privately under
+   random names, served to participants only with `nosniff` and a sandboxing policy, and
+   links for playing a video are signed for one person and expire.
+4. ~~**Reactions.**~~ Done after the audit.
 5. ~~**Blocking.**~~ Done after the audit, enforced by the API: in a private chat where
    either person blocked the other, neither can send; the blocked person can't start a
    new chat and no longer sees your online status or last seen. Block from a chat's
    contact info; unblock there or in Settings › Privacy.
-6. **Groups.** Schema exists; there's no API to create or manage groups.
-7. **Email verification** on sign-up. (Phone numbers are verified: signing up with one
+6. ~~**Groups.**~~ Done after the audit. Admin rights are checked by policy, people who
+   blocked each other can't add one another, and history from before someone joined is
+   refused by the API, not just left out of the list.
+7. ~~**Calls.**~~ Done after the audit. Only the two people in a private chat can reach a
+   call; anyone else gets a 404. What connects the devices is deleted when it ends.
+8. **Email verification** on sign-up. (Phone numbers are verified: signing up with one
    requires the code texted to it.) Until email is verified the same way, anyone can sign
    up with an address they don't own and keep its owner from registering it.
-8. **"Delete chat for me"** for private conversations (needs a per-participant hidden or
-   cleared marker), replacing the "leave" that is now blocked (B11).
-9. **Token storage.** Bearer tokens live in browser storage, so any XSS bug would expose
+9. ~~**"Delete chat for me".**~~ Done after the audit, with per-person markers that history,
+   search, shared files, starred messages and unread counts all respect.
+10. **Token storage.** Bearer tokens live in browser storage, so any XSS bug would expose
    them. If the client and API can share a parent domain, consider Sanctum's cookie-based
    SPA authentication; either way, serve the client with a Content-Security-Policy.
-10. **Scale.** The conversation list is unpaginated. (Unread counts and message status
+11. **Scale.** The conversation list is unpaginated. (Unread counts and message status
     now use per-person markers, the last delivered and last read message, instead of a
     row per message.)
-11. **Security logging.** Failed sign-ins, lockouts and password resets aren't logged.
+12. **Security logging.** Failed sign-ins, lockouts and password resets aren't logged.
     (Admin actions are: suspensions, restored access, role changes, role edits and
     sign-outs go to an audit log shown on the admin dashboard.)
 12. **Production checklist.** `APP_DEBUG=false`, `CORS_ALLOWED_ORIGINS` set to the client's

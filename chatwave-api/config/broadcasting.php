@@ -42,7 +42,9 @@ return [
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
             'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
+                // Reverb is next door; if it doesn't answer quickly, it's down (App\Services\Realtime).
+                'connect_timeout' => 1,
+                'timeout' => 2,
             ],
         ],
 
