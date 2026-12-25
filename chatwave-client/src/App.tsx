@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { selectCanAccessAdmin, selectIsAuthenticated, useAuthStore } from "./stores/authStore";
 import { useApplyTheme } from "./hooks/useApplyTheme";
 import { FullScreenLoader } from "./components/ui/FullScreenLoader";
+import { CallCenter } from "./components/calls/CallCenter";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -23,7 +24,12 @@ function RequireAuth() {
     // Remember the page so signing back in returns to it, unless the user chose to leave.
     return <Navigate to="/login" replace state={signedOut ? undefined : { from: location.pathname }} />;
   }
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <CallCenter />
+    </>
+  );
 }
 
 /** The admin dashboard needs a role with an admin permission (the API enforces this too). */

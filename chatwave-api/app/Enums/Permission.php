@@ -41,6 +41,13 @@ enum Permission: string
     /** Make links that let people join a group. */
     case InviteToGroups = 'groups.invite';
 
+    case VoiceCalls = 'calls.voice';
+
+    case VideoCalls = 'calls.video';
+
+    /** Show their screen during a call. (Happens in the app: the API never sees calls.) */
+    case ShareScreen = 'calls.screen';
+
     /** Record and send voice messages. */
     case SendVoice = 'voice.send';
 

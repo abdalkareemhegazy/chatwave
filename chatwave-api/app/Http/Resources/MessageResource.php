@@ -30,6 +30,8 @@ class MessageResource extends JsonResource
             'body' => $this->body,
             // What a notice in a group (type "system") says.
             'event' => $this->type === 'system' ? $this->data : null,
+            // How a call went: "kind", "outcome" and "seconds".
+            'call' => $this->type === 'call' ? $this->data : null,
             'mentions' => $this->whenLoaded('mentions', fn () => $this->mentions->map(fn ($mention) => ['id' => $mention->user_id, 'name' => $mention->name])),
             'reply_to' => $this->whenLoaded('replyTo', function () {
                 return [

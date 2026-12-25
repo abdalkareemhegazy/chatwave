@@ -50,7 +50,7 @@ class MessagePolicy
      */
     public function react(User $user, Message $message): Response
     {
-        if ($message->type === 'system') {
+        if (in_array($message->type, ['system', 'call'], true)) {
             return Response::deny(__("You can't react to this message."));
         }
 
@@ -63,7 +63,7 @@ class MessagePolicy
      */
     public function pin(User $user, Message $message): Response
     {
-        if ($message->type === 'system') {
+        if (in_array($message->type, ['system', 'call'], true)) {
             return Response::deny(__("You can't pin this message."));
         }
 

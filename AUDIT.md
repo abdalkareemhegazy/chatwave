@@ -220,10 +220,12 @@ These are missing features or larger design decisions rather than bugs.
 6. ~~**Groups.**~~ Done after the audit. Admin rights are checked by policy, people who
    blocked each other can't add one another, and history from before someone joined is
    refused by the API, not just left out of the list.
-7. **Email verification** on sign-up. (Phone numbers are verified: signing up with one
+7. ~~**Calls.**~~ Done after the audit. Only the two people in a private chat can reach a
+   call; anyone else gets a 404. What connects the devices is deleted when it ends.
+8. **Email verification** on sign-up. (Phone numbers are verified: signing up with one
    requires the code texted to it.) Until email is verified the same way, anyone can sign
    up with an address they don't own and keep its owner from registering it.
-8. ~~**"Delete chat for me".**~~ Done after the audit, with per-person markers that history,
+9. ~~**"Delete chat for me".**~~ Done after the audit, with per-person markers that history,
    search, shared files, starred messages and unread counts all respect.
 9. **Token storage.** Bearer tokens live in browser storage, so any XSS bug would expose
    them. If the client and API can share a parent domain, consider Sanctum's cookie-based

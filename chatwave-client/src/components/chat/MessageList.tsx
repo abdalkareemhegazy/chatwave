@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
-import { ArrowDown, Loader2, Mic } from "lucide-react";
+import { ArrowDown, Loader2, Mic, PhoneIncoming, PhoneMissed, PhoneOutgoing, Video } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
+import { useCall } from "../../hooks/useCall";
+import { describeCall } from "../../lib/calls/describe";
 import { statusOf } from "../../lib/receipts";
-import { cn, formatDayLabel } from "../../lib/utils";
+import { cn, formatDayLabel, formatTime } from "../../lib/utils";
 import { selectActivity, useRealtimeStore } from "../../stores/realtimeStore";
 import type { PendingMessage } from "../../stores/outboxStore";
 import type { Conversation } from "../../types/conversation";
@@ -56,8 +58,8 @@ function groupByDay(messages: Message[]) {
   const sameRun = (a?: Message, b?: Message) =>
     !!a &&
     !!b &&
-    a.type !== "system" &&
-    b.type !== "system" &&
+    !["system", "call"].includes(a.type) &&
+    !["system", "call"].includes(b.type) &&
     a.sender.id === b.sender.id &&
     dayjs(a.created_at).isSame(b.created_at, "day") &&
     Math.abs(dayjs(b.created_at).diff(a.created_at, "minute")) < RUN_GAP_MINUTES;
@@ -209,6 +211,8 @@ export function MessageList({
                   </div>
                   {day.rows.map(({ message, first, last }) => message.type === "system" ? (
                     <Notice key={message.id} message={message} />
+                  ) : message.type === "call" ? (
+                    <CallNotice key={message.id} message={message} mine={message.sender.id === meId} canCall={canInteract} />
                   ) : (
                     <MessageBubble
                       key={message.id}
@@ -293,6 +297,37 @@ function Notice({ message }: { message: Message }) {
       <span className="max-w-md rounded-2xl bg-surface/75 px-3.5 py-1 text-center text-xs leading-snug font-medium text-fg-muted shadow-soft ring-1 ring-line">
         <MessageSnippet message={message} className="text-balance" />
       </span>
+    </div>
+  );
+}
+
+/** A call that was, or wasn't, answered. Selecting it calls back. */
+function CallNotice({ message, mine, canCall }: { message: Message; mine: boolean; canCall: boolean }) {
+  const { t } = useTranslation();
+  const { start } = useCall();
+  const { call } = message;
+  if (!call) return null;
+  const missed = call.outcome !== "answered";
+  const Icon = call.kind === "video" ? Video : missed && !mine ? PhoneMissed : mine ? PhoneOutgoing : PhoneIncoming;
+  return (
+    <div id={`message-${message.id}`} className={cn("mt-3.5 flex rounded-3xl", mine ? "justify-end" : "justify-start")}>
+      <button
+        type="button"
+        disabled={!canCall}
+        title={canCall ? t("calls.callAgain") : undefined}
+        onClick={() => start(message.conversation_id, call.kind)}
+        className="flex items-center gap-3 rounded-[1.375rem] bg-surface px-3 py-2.5 text-start shadow-soft ring-1 ring-line outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring enabled:hover:ring-line-strong"
+      >
+        <span className={cn("grid size-10 place-items-center rounded-full", missed && !mine ? "bg-danger-soft text-danger" : "bg-primary-soft text-primary-soft-fg")}>
+          <Icon className="size-[1.125rem] rtl:-scale-x-100" aria-hidden="true" />
+        </span>
+        <span>
+          <span className="block text-sm font-semibold">{describeCall(call, mine, t)}</span>
+          <time dateTime={message.created_at} className="block text-xs text-fg-subtle">
+            {formatTime(message.created_at)}
+          </time>
+        </span>
+      </button>
     </div>
   );
 }

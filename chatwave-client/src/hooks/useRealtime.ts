@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { authorizeChannel, getRealtimeConfig, sendActivity, type Activity } from "../api/realtime";
+import { checkCalls } from "../lib/calls/call";
 import api from "../lib/axios";
 import { useAuthStore } from "../stores/authStore";
 import { useRealtimeStore } from "../stores/realtimeStore";
@@ -13,6 +14,7 @@ interface Signals {
   receipts: { conversation_id: number };
   conversation: { conversation_id: number };
   presence: { user_id: number };
+  call: { call_id: number };
   activity: { conversation_id: number; user_id: number; name: string; activity: Activity };
 }
 
@@ -79,6 +81,7 @@ function createHandlers(queryClient: QueryClient) {
       void queryClient.invalidateQueries({ queryKey: ["group", signal.conversation_id] });
     },
     presence: () => refreshList(),
+    call: () => void checkCalls(),
     activity: (signal: Signals["activity"]) =>
       useRealtimeStore.getState().setActivity(signal.conversation_id, { userId: signal.user_id, name: signal.name }, signal.activity),
   } satisfies { [K in keyof Signals]: (signal: Signals[K]) => void };

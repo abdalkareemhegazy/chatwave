@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\BlockController;
+use App\Http\Controllers\Api\CallController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\ConversationSettingsController;
 use App\Http\Controllers\Api\GroupController;
@@ -65,6 +66,8 @@ Route::get('/media/{media}/open', [MediaController::class, 'open'])
 
 // Protected routes. Suspended accounts are turned away; RecordPresence keeps "online" and
 // "last seen" current.
+Route::post('/calls/{call}/leave/{user}', [CallController::class, 'leave'])->middleware('signed')->name('calls.leave');
+
 Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence::class])->group(function () {
 
     // Auth
@@ -159,6 +162,18 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
         ->can('view', 'conversation');
     Route::delete('/conversations/{conversation}/history', [ConversationSettingsController::class, 'clear'])
         ->can('view', 'conversation');
+
+    // Calls
+    Route::post('/conversations/{conversation}/calls', [CallController::class, 'store'])
+        ->can('send', 'conversation')
+        ->middleware('throttle:20,1,calls');
+    Route::get('/calls/current', [CallController::class, 'current']);
+    Route::controller(CallController::class)->prefix('/calls/{call}')->whereNumber('call')->group(function () {
+        Route::get('/', 'show');
+        Route::post('/accept', 'accept');
+        Route::post('/end', 'end');
+        Route::post('/signals', 'signal');
+    });
 
     // Real-time updates
     Route::get('/realtime', [RealtimeController::class, 'show']);

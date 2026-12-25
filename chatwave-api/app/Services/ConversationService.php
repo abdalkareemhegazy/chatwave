@@ -205,6 +205,8 @@ class ConversationService
         return $query->visibleTo($user)
             ->where('sender_id', '!=', $user->id)
             ->where('type', '!=', 'system')
+            // Of the calls, only those you missed.
+            ->where(fn (Builder $query) => $query->where('type', '!=', 'call')->orWhere('data->outcome', 'missed'))
             ->where('messages.id', '>', ConversationParticipant::query()
                 ->selectRaw('COALESCE(last_read_message_id, 0)')
                 ->whereColumn('conversation_participants.conversation_id', 'messages.conversation_id')

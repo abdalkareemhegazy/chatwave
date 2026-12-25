@@ -1,24 +1,27 @@
-import { File, Image, Mic, Video, type LucideIcon } from "lucide-react";
+import { File, Image, Mic, Phone, Video, type LucideIcon } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { describeEvent } from "../../lib/groupEvents";
 import { useAuthStore } from "../../stores/authStore";
-import type { GroupEvent, Message, MessageMedia } from "../../types/message";
+import { describeCall } from "../../lib/calls/describe";
+import type { CallSummary, GroupEvent, Message, MessageMedia } from "../../types/message";
 
 interface Snippet {
   type?: Message["type"];
   body: string | null;
   media?: MessageMedia[];
   event?: GroupEvent | null;
+  call?: CallSummary | null;
   sender?: { id: number; name: string };
 }
 
-const ICONS: Partial<Record<Message["type"], LucideIcon>> = { audio: Mic, image: Image, video: Video, file: File };
+const ICONS: Partial<Record<Message["type"], LucideIcon>> = { audio: Mic, image: Image, video: Video, file: File, call: Phone };
 
-function snippetText({ type, body, media, event, sender }: Snippet, meId: number | undefined, t: TFunction): string {
+function snippetText({ type, body, media, event, call, sender }: Snippet, meId: number | undefined, t: TFunction): string {
   if (body) return body;
   if (event) return describeEvent(event, sender, meId, t);
+  if (call) return describeCall(call, sender?.id === meId, t);
   const count = media?.length ?? 1;
   switch (type) {
     case "audio":

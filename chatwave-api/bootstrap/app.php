@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         'middleware' => ['api', 'auth:sanctum', EnsureAccountIsActive::class],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
+        // Browsers refuse a call's connection details without their final line break.
+        $middleware->trimStrings(except: ['data.sdp']);
+
         // First, so every response (including errors) is in the right language.
         $middleware->api(prepend: [SetLocale::class]);
         $middleware->throttleApi();

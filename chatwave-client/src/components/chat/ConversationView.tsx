@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowLeft, Ban, FileUp, Info, Megaphone, MessageCircleOff, PanelLeftOpen, X } from "lucide-react";
+import { ArrowLeft, Ban, FileUp, Info, Megaphone, MessageCircleOff, PanelLeftOpen, Phone, Video, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAttachments } from "../../hooks/useAttachments";
 import { useBlockActions } from "../../hooks/useBlocks";
@@ -16,6 +16,7 @@ import {
   useReactToMessage,
   useSendMessage,
 } from "../../hooks/useMessages";
+import { useCall } from "../../hooks/useCall";
 import { useMembers } from "../../hooks/useGroup";
 import { useMessageActions } from "../../hooks/useMessageActions";
 import { getDraft, setDraft } from "../../lib/drafts";
@@ -332,6 +333,8 @@ function ThreadHeader({
   const now = useNow(30_000);
   const chatListHidden = useUIStore((s) => s.chatListHidden);
   const setChatListHidden = useUIStore((s) => s.setChatListHidden);
+  const { start } = useCall();
+  const permissions = useAuthStore((s) => s.user?.permissions);
   const isPrivate = conversation?.type === "private";
   const online = isPrivate && conversation.is_online === true;
 
@@ -400,6 +403,12 @@ function ThreadHeader({
       )}
 
       <div className="ms-auto flex shrink-0 items-center">
+        {isPrivate && conversation.can_message && (
+          <>
+            <IconButton icon={Phone} label={t("calls.startVoice")} onClick={() => start(conversation.id, "voice")} className={cn(!permissions?.includes("calls.voice") && "opacity-45")} />
+            <IconButton icon={Video} label={t("calls.startVideo")} onClick={() => start(conversation.id, "video")} className={cn(!permissions?.includes("calls.video") && "opacity-45")} />
+          </>
+        )}
         {conversation && <IconButton icon={Info} label={t(isPrivate ? "chat.thread.contactInfo" : "chat.groups.info")} onClick={onOpenInfo} />}
         <IconButton icon={X} label={t("chat.thread.close")} className="hidden md:inline-grid" onClick={onClose} />
       </div>

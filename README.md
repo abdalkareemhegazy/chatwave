@@ -35,6 +35,9 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   the chat can open them.
 - Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
+- Voice and video calls in private chats: ringing on every open tab, screen sharing, live
+  captions written on your own device, a small window to keep chatting, and missed calls in
+  the chat. Sound and picture go straight between the two devices, encrypted
 - Groups of up to 256 people: photo, name and description, admins, invite links, @mentions
   that stand out for whoever is named, ticks once everyone has got or seen a message (and
   who exactly, under Message info), and groups where only admins write. New people don't
@@ -123,6 +126,7 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Voice calls, Video calls, Share the screen | Starting calls (everyone can answer), the camera, and showing their screen |
 | Create groups | Starting group chats |
 | Make invite links | Links that let anyone join a group they're an admin of |
 | Mention people | Naming people with @ in groups |
@@ -235,6 +239,8 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
 | `BROADCAST_CONNECTION` | API | `log` | `reverb` turns real-time on (`chatwave:setup-realtime` sets it). |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | API | | Written by `chatwave:setup-realtime`. |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | API | see `.env.example` | How the API reaches Reverb. |
+| `CALLS_STUN_URLS` | API | Google's public STUN server | Helps two devices find each other for a call. |
+| `CALLS_TURN_URLS`, `CALLS_TURN_SECRET` | API | | A TURN server such as coturn (`turn:turn.example.com:3478`, and its `static-auth-secret`), for calls between networks that allow no direct connection. |
 | `SMS_DRIVER` | API | `log` | `log` writes texts to the log (development); `twilio` sends them. |
 | `TWILIO_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | API | | Twilio account, and the number (or messaging service SID) texts come from. |
 
@@ -244,6 +250,8 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
   apps over HTTPS.
 - Keep a queue worker running (`php artisan queue:work`).
 - Keep Reverb running (`php artisan reverb:start`) behind HTTPS, for real-time.
+- Calls, like the microphone, only work over HTTPS (or on `localhost`). Without a TURN
+  server some mobile and office networks can't connect: see `CALLS_TURN_URLS`.
 - Serve the client with `Cross-Origin-Opener-Policy: same-origin` and
   `Cross-Origin-Embedder-Policy: credentialless`. Voice to text works without them, but on
   one processor core, so more slowly.

@@ -66,7 +66,7 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
               ) : last ? (
                 <>
                   {/* Your own last message: its ticks, or "You:" where status isn't shown. */}
-                  {mine && last.type !== "system" && (last.status ? <MessageStatusIcon status={last.status} /> : <span className="shrink-0 text-fg-subtle">{t("chat.item.you")}</span>)}
+                  {mine && last.type !== "system" && last.type !== "call" && (last.status ? <MessageStatusIcon status={last.status} /> : <span className="shrink-0 text-fg-subtle">{t("chat.item.you")}</span>)}
                   {/* Who said it, in a group. */}
                   {!mine && conversation.type === "group" && last.type !== "system" && <bdi className="shrink-0 text-fg-subtle">{last.sender.name.split(" ")[0]}:</bdi>}
                   <MessageSnippet message={last} />

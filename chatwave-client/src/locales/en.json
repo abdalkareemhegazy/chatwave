@@ -1126,7 +1126,8 @@
         "voice": "Voice",
         "files": "Photos and files",
         "organizing": "Finding and organizing",
-        "groups": "Groups"
+        "groups": "Groups",
+        "calls": "Calls"
       },
       "permissions": {
         "messages": {
@@ -1234,6 +1235,20 @@
             "label": "Make invite links",
             "description": "Create links that let anyone join a group they're an admin of."
           }
+        },
+        "calls": {
+          "voice": {
+            "label": "Voice calls",
+            "description": "Call people in private chats. Everyone can answer."
+          },
+          "video": {
+            "label": "Video calls",
+            "description": "Start video calls and turn on the camera in a call."
+          },
+          "screen": {
+            "label": "Share the screen",
+            "description": "Show their screen during a call."
+          }
         }
       },
       "deleteDialog": {
@@ -1250,5 +1265,46 @@
         "deleteFailed": "The role wasn't deleted."
       }
     }
+  },
+  "calls": {
+    "title": "Call",
+    "voice": "Voice call",
+    "video": "Video call",
+    "startVoice": "Voice call",
+    "startVideo": "Video call",
+    "callAgain": "Call again",
+    "incomingVoice": "Incoming voice call",
+    "incomingVideo": "Incoming video call",
+    "accept": "Answer",
+    "acceptVoice": "Answer without camera",
+    "decline": "Decline",
+    "end": "Hang up",
+    "with": "Call with {{name}}",
+    "calling": "Calling…",
+    "ringing": "Ringing…",
+    "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
+    "ended": "Call ended",
+    "noAnswer": "No answer",
+    "declined": "Declined",
+    "missedVoice": "Missed voice call",
+    "missedVideo": "Missed video call",
+    "mute": "Mute microphone",
+    "unmute": "Unmute microphone",
+    "cameraOn": "Turn camera on",
+    "cameraOff": "Turn camera off",
+    "share": "Share your screen",
+    "stopSharing": "Stop sharing",
+    "captionsOn": "Show captions",
+    "captionsOff": "Hide captions",
+    "captionsWaiting": "Captions appear here when they speak",
+    "theyMuted": "Muted",
+    "minimize": "Make small",
+    "expand": "Make large",
+    "failed": "The call didn't work. Try again.",
+    "unsupported": "Calls need a secure address (https) and a browser that supports them.",
+    "notAllowed": "Your role doesn't allow this kind of call.",
+    "notAllowedHere": "Your role doesn't allow this.",
+    "cantConnect": "Couldn't connect: one of the networks may be blocking calls"
   }
 }

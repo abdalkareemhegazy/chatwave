@@ -35,6 +35,12 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | POST, DELETE | `/conversations/{id}/group/avatar` | Its photo (`avatar`) |
 | PATCH | `/conversations/{id}/group/settings` | `only_admins_send`, `only_admins_edit` (admins) |
 | POST, DELETE | `/conversations/{id}/group/invite` | A new invite link, or none (admins, `groups.invite`) |
+| POST | `/conversations/{id}/calls` | Call the other person: `kind` (`voice` or `video`), `device` (`calls.voice`, `calls.video`) |
+| GET | `/calls/current` | The call that's ringing or going on for you, or `null` |
+| GET | `/calls/{id}` | Its state and what the other app sent since `after`. Asked regularly with `device`, which keeps the call alive |
+| POST | `/calls/{id}/accept`, `/calls/{id}/end` | Answer; hang up, decline or give up |
+| POST | `/calls/{id}/signals` | Something for the other app: `type` (`offer`, `answer`, `candidates`, `state`) and `data` |
+| POST | `/calls/{id}/leave/{user}` | Hangs up as a tab closes (signed address, from `leave_url`) |
 | GET, POST | `/conversations/{id}/members` | Who's in it; add `user_ids` |
 | PATCH, DELETE | `/conversations/{id}/members/{user}` | Set `role` to `admin` or `member`; remove someone (admins) |
 | GET | `/invites/{token}` | What an invite link leads to |
