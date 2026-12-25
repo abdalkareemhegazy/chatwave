@@ -3,6 +3,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { authorizeChannel, getRealtimeConfig, sendActivity, type Activity } from "../api/realtime";
 import { checkCalls } from "../lib/calls/call";
 import api from "../lib/axios";
+import { refetchChanged } from "../lib/queryClient";
 import { useAuthStore } from "../stores/authStore";
 import { useRealtimeStore } from "../stores/realtimeStore";
 import { conversationKeys } from "./useConversations";
@@ -42,13 +43,13 @@ function throttled(run: () => void, ms: number) {
 }
 
 function createHandlers(queryClient: QueryClient) {
-  const refreshList = throttled(() => void queryClient.invalidateQueries({ queryKey: conversationKeys.all }), 1000);
+  const refreshList = throttled(() => refetchChanged(queryClient, { queryKey: conversationKeys.all }), 1000);
   const checkers = new Map<number, () => void>();
   const checkMessages = (conversationId: number) => {
     let check = checkers.get(conversationId);
     if (!check) {
       // Only the open conversation has this query running, so others cost nothing.
-      check = throttled(() => void queryClient.refetchQueries({ queryKey: messageKeys.poll(conversationId), type: "active" }), 300);
+      check = throttled(() => refetchChanged(queryClient, { queryKey: messageKeys.poll(conversationId) }), 300);
       checkers.set(conversationId, check);
     }
     check();
@@ -139,8 +140,8 @@ export function useRealtime() {
       // Connected once the channel is joined; then catch up on what happened meanwhile.
       channel.subscribed(() => {
         setConnected(true);
-        void queryClient.invalidateQueries({ queryKey: conversationKeys.all });
-        void queryClient.refetchQueries({ predicate: (query) => query.queryKey[0] === "messages" && query.queryKey[2] === "poll", type: "active" });
+        refetchChanged(queryClient, { queryKey: conversationKeys.all });
+        refetchChanged(queryClient, { predicate: (query) => query.queryKey[0] === "messages" && query.queryKey[2] === "poll" });
       });
       pusher.connection.bind("state_change", ({ current }: { current: string }) => {
         if (current !== "connected") setConnected(false);

@@ -71,6 +71,10 @@ export function useMessageHistory(conversationId: number) {
     queryFn: async ({ signal }) => {
       const latest = await getMessages(conversationId, null, signal);
       const key = messageKeys.history(conversationId);
+      // Older messages on their way will put back the list as it was when they were asked
+      // for, so add the new ones after them.
+      await queryClient.getQueryCache().find({ queryKey: key, exact: true })?.promise?.catch(() => {});
+      signal.throwIfAborted();
       const cached = queryClient.getQueryData<History>(key);
       if (cached) {
         const merged = mergeNewestPage(cached, latest);
