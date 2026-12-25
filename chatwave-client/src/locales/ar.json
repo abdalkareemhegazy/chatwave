@@ -1337,6 +1337,12 @@
             "label": "مشاركة الشاشة",
             "description": "عرض شاشتهم أثناء المكالمة."
           }
+        },
+        "polls": {
+          "create": {
+            "label": "إنشاء الاستطلاعات",
+            "description": "طرح سؤال مع إجابات للاختيار منها. التصويت متاح للجميع."
+          }
         }
       },
       "deleteDialog": {
@@ -1394,5 +1400,36 @@
     "notAllowed": "دورك لا يسمح بهذا النوع من المكالمات.",
     "notAllowedHere": "دورك لا يسمح بذلك.",
     "cantConnect": "تعذّر التوصيل: قد تكون إحدى الشبكتين تمنع المكالمات"
+  },
+  "polls": {
+    "title": "استطلاع",
+    "new": "استطلاع جديد",
+    "question": "السؤال",
+    "option": "الإجابة {{number}}",
+    "allowSeveral": "السماح بأكثر من إجابة",
+    "hideWho": "تصويت مجهول",
+    "repeated": "هناك إجابتان متطابقتان.",
+    "send": "إرسال الاستطلاع",
+    "closed": "انتهى التصويت",
+    "chooseOne": "اختر إجابة واحدة",
+    "chooseSeveral": "اختر إجابة أو أكثر",
+    "anonymous": "مجهول",
+    "votes_zero": "لا أصوات",
+    "votes_one": "صوت واحد",
+    "votes_two": "صوتان",
+    "votes_few": "{{count}} أصوات",
+    "votes_many": "{{count}} صوتًا",
+    "votes_other": "{{count}} صوت",
+    "voters_zero": "لا أصوات بعد",
+    "voters_one": "صوّت شخص واحد",
+    "voters_two": "صوّت شخصان",
+    "voters_few": "صوّت {{count}} أشخاص",
+    "voters_many": "صوّت {{count}} شخصًا",
+    "voters_other": "صوّت {{count}} شخص",
+    "showVotes": "عرض الأصوات",
+    "hideVotes": "إخفاء الأصوات",
+    "close": "إنهاء التصويت",
+    "failed": "لم ينجح ذلك. حاول مرة أخرى.",
+    "notAllowed": "دورك لا يسمح بإنشاء استطلاعات."
   }
 }

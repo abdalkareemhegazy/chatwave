@@ -36,6 +36,8 @@ enum Permission: string
     /** Name people with @ in groups, so they're told. */
     case MentionPeople = 'messages.mention';
 
+    case CreatePolls = 'polls.create';
+
     case CreateGroups = 'groups.create';
 
     /** Make links that let people join a group. */

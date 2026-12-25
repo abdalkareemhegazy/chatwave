@@ -8,12 +8,14 @@ export interface Message {
    * "audio" is a voice message: no body, one recording in `media`. "image" and "video" may
    * hold several of both, and "file" anything; their body is a caption.
    */
-  type: "text" | "image" | "video" | "file" | "audio" | "system" | "call";
+  type: "text" | "image" | "video" | "file" | "audio" | "system" | "call" | "poll";
   body: string | null;
   /** What a "system" message says: something that happened in a group. */
   event?: GroupEvent | null;
   /** How a call went (type "call"). */
   call?: CallSummary | null;
+  /** The answers and votes (type "poll"; the question is the body). */
+  poll?: Poll;
   /** People named with @, as written in the text. */
   mentions?: { id: number; name: string }[];
   reply_to?: ReplyTo | null;
@@ -30,6 +32,15 @@ export interface Message {
   edited_at: string | null;
   created_at: string;
   deleted_at: string | null;
+}
+
+export interface Poll {
+  multiple: boolean;
+  anonymous: boolean;
+  is_closed: boolean;
+  voters: number;
+  /** `people` is empty in an anonymous poll. */
+  options: { id: number; text: string; votes: number; is_mine: boolean; people: PublicUser[] }[];
 }
 
 export interface CallSummary {

@@ -227,13 +227,13 @@ These are missing features or larger design decisions rather than bugs.
    up with an address they don't own and keep its owner from registering it.
 9. ~~**"Delete chat for me".**~~ Done after the audit, with per-person markers that history,
    search, shared files, starred messages and unread counts all respect.
-9. **Token storage.** Bearer tokens live in browser storage, so any XSS bug would expose
+10. **Token storage.** Bearer tokens live in browser storage, so any XSS bug would expose
    them. If the client and API can share a parent domain, consider Sanctum's cookie-based
    SPA authentication; either way, serve the client with a Content-Security-Policy.
-10. **Scale.** The conversation list is unpaginated. (Unread counts and message status
+11. **Scale.** The conversation list is unpaginated. (Unread counts and message status
     now use per-person markers, the last delivered and last read message, instead of a
     row per message.)
-11. **Security logging.** Failed sign-ins, lockouts and password resets aren't logged.
+12. **Security logging.** Failed sign-ins, lockouts and password resets aren't logged.
     (Admin actions are: suspensions, restored access, role changes, role edits and
     sign-outs go to an audit log shown on the admin dashboard.)
 12. **Production checklist.** `APP_DEBUG=false`, `CORS_ALLOWED_ORIGINS` set to the client's

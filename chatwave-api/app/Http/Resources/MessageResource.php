@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Support\MessageReceipts;
+use App\Support\PollSummary;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,6 +33,7 @@ class MessageResource extends JsonResource
             'event' => $this->type === 'system' ? $this->data : null,
             // How a call went: "kind", "outcome" and "seconds".
             'call' => $this->type === 'call' ? $this->data : null,
+            'poll' => $this->when($this->type === 'poll' && $this->relationLoaded('pollOptions'), fn () => PollSummary::of($this->resource, $request->user()?->id)),
             'mentions' => $this->whenLoaded('mentions', fn () => $this->mentions->map(fn ($mention) => ['id' => $mention->user_id, 'name' => $mention->name])),
             'reply_to' => $this->whenLoaded('replyTo', function () {
                 return [

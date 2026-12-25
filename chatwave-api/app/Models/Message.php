@@ -15,7 +15,7 @@ class Message extends Model
     /**
      * Relations MessageResource needs; load these wherever messages are returned.
      */
-    public const RESOURCE_RELATIONS = ['sender', 'media.transcripts', 'reactions.user', 'replyTo.sender', 'stars', 'mentions'];
+    public const RESOURCE_RELATIONS = ['sender', 'media.transcripts', 'reactions.user', 'replyTo.sender', 'stars', 'mentions', 'pollOptions.votes.user'];
 
     protected $fillable = [
         'conversation_id',
@@ -81,6 +81,12 @@ class Message extends Model
     public function stars()
     {
         return $this->hasMany(MessageStar::class);
+    }
+
+    /** The answers, when this is a poll. */
+    public function pollOptions()
+    {
+        return $this->hasMany(PollOption::class)->orderBy('position');
     }
 
     public function mentions()

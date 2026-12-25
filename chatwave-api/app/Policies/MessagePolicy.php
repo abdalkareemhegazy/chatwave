@@ -38,7 +38,7 @@ class MessagePolicy
 
     public function delete(User $user, Message $message): Response
     {
-        return $this->isActiveAuthor($user, $message) && $message->type !== 'system'
+        return $this->isActiveAuthor($user, $message) && ! in_array($message->type, ['system', 'call'], true)
             ? Response::allow()
             : Response::deny(__('You can only delete your own messages.'));
     }

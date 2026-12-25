@@ -35,6 +35,7 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   the chat can open them.
 - Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
+- Polls: one or several answers, open or anonymous votes, results that move as people vote
 - Voice and video calls in private chats: ringing on every open tab, screen sharing, live
   captions written on your own device, a small window to keep chatting, and missed calls in
   the chat. Sound and picture go straight between the two devices, encrypted
@@ -126,6 +127,7 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Create polls | Asking a question with answers to vote on (everyone can vote) |
 | Voice calls, Video calls, Share the screen | Starting calls (everyone can answer), the camera, and showing their screen |
 | Create groups | Starting group chats |
 | Make invite links | Links that let anyone join a group they're an admin of |

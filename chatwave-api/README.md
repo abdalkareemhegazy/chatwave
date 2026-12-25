@@ -35,6 +35,9 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | POST, DELETE | `/conversations/{id}/group/avatar` | Its photo (`avatar`) |
 | PATCH | `/conversations/{id}/group/settings` | `only_admins_send`, `only_admins_edit` (admins) |
 | POST, DELETE | `/conversations/{id}/group/invite` | A new invite link, or none (admins, `groups.invite`) |
+| POST | `/conversations/{id}/polls` | A poll: `question`, 2 to 10 `options`, `multiple`, `anonymous` (`polls.create`) |
+| PUT | `/messages/{id}/vote` | Your answer: `option_ids`, or an empty list to take it back |
+| POST | `/messages/{id}/close-poll` | End the voting (whoever made it) |
 | POST | `/conversations/{id}/calls` | Call the other person: `kind` (`voice` or `video`), `device` (`calls.voice`, `calls.video`) |
 | GET | `/calls/current` | The call that's ringing or going on for you, or `null` |
 | GET | `/calls/{id}` | Its state and what the other app sent since `after`. Asked regularly with `device`, which keeps the call alive |

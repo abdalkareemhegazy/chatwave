@@ -1,4 +1,4 @@
-import { File, Image, Mic, Phone, Video, type LucideIcon } from "lucide-react";
+import { ChartNoAxesColumn, File, Image, Mic, Phone, Video, type LucideIcon } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
@@ -16,7 +16,7 @@ interface Snippet {
   sender?: { id: number; name: string };
 }
 
-const ICONS: Partial<Record<Message["type"], LucideIcon>> = { audio: Mic, image: Image, video: Video, file: File, call: Phone };
+const ICONS: Partial<Record<Message["type"], LucideIcon>> = { audio: Mic, image: Image, video: Video, file: File, call: Phone, poll: ChartNoAxesColumn };
 
 function snippetText({ type, body, media, event, call, sender }: Snippet, meId: number | undefined, t: TFunction): string {
   if (body) return body;

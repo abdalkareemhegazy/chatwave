@@ -1249,6 +1249,12 @@
             "label": "Share the screen",
             "description": "Show their screen during a call."
           }
+        },
+        "polls": {
+          "create": {
+            "label": "Create polls",
+            "description": "Ask a question with answers to choose from. Everyone can vote."
+          }
         }
       },
       "deleteDialog": {
@@ -1306,5 +1312,29 @@
     "notAllowed": "Your role doesn't allow this kind of call.",
     "notAllowedHere": "Your role doesn't allow this.",
     "cantConnect": "Couldn't connect: one of the networks may be blocking calls"
+  },
+  "polls": {
+    "title": "Poll",
+    "new": "New poll",
+    "question": "Question",
+    "option": "Answer {{number}}",
+    "allowSeveral": "Allow several answers",
+    "hideWho": "Anonymous votes",
+    "repeated": "Two answers are the same.",
+    "send": "Send poll",
+    "closed": "Voting closed",
+    "chooseOne": "Choose one",
+    "chooseSeveral": "Choose one or more",
+    "anonymous": "Anonymous",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes",
+    "voters_zero": "No votes yet",
+    "voters_one": "{{count}} person voted",
+    "voters_other": "{{count}} people voted",
+    "showVotes": "Show votes",
+    "hideVotes": "Hide votes",
+    "close": "Close voting",
+    "failed": "That didn't work. Try again.",
+    "notAllowed": "Your role doesn't allow creating polls."
   }
 }

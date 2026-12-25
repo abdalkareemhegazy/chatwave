@@ -19,6 +19,7 @@ import {
 import { useCall } from "../../hooks/useCall";
 import { useMembers } from "../../hooks/useGroup";
 import { useMessageActions } from "../../hooks/useMessageActions";
+import { isEditable } from "../../lib/messages";
 import { getDraft, setDraft } from "../../lib/drafts";
 import { cn, formatMoment, isTouchDevice } from "../../lib/utils";
 import { useSendActivity } from "../../hooks/useRealtime";
@@ -44,6 +45,7 @@ import { MessageInfoDialog } from "./MessageInfoDialog";
 import { PinnedBar } from "./PinnedBar";
 import { MediaViewer } from "./media/MediaViewer";
 import { MessageList } from "./MessageList";
+import { PollDialog } from "./PollDialog";
 
 export function ConversationView({ conversationId, infoOpen }: { conversationId: number; infoOpen: boolean }) {
   const { t } = useTranslation();
@@ -72,6 +74,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   const [viewing, setViewing] = useState<{ mediaId: number; messages: Message[] | null } | null>(null);
   const actions = useMessageActions();
   const [forwarding, setForwarding] = useState<Message | null>(null);
+  const [creatingPoll, setCreatingPoll] = useState(false);
   const [infoFor, setInfoFor] = useState<Message | null>(null);
   const act = (action: MessageAction, message: Message) => {
     if (action === "forward") setForwarding(message);
@@ -200,7 +203,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   };
 
   const editLast = () => {
-    const last = history.messages.findLast((m) => m.sender.id === meId && m.body !== null && m.type !== "system");
+    const last = history.messages.findLast((m) => m.sender.id === meId && isEditable(m));
     if (last) startEdit(last);
   };
 
@@ -269,6 +272,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
             onActivity={sendActivity}
             onSendVoice={submitVoice}
             attachments={attachments}
+            onCreatePoll={() => setCreatingPoll(true)}
             onCancel={cancel}
             onEditLast={editLast}
             replyTo={replyTo}
@@ -297,6 +301,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
         }}
       />
 
+      <PollDialog conversationId={conversationId} open={creatingPoll} onClose={() => setCreatingPoll(false)} />
       <ForwardDialog message={forwarding} onClose={() => setForwarding(null)} />
       <MessageInfoDialog message={infoFor} onClose={() => setInfoFor(null)} />
       <DeleteMessageDialog

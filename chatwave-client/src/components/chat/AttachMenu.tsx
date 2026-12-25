@@ -1,19 +1,23 @@
 import { DropdownMenu } from "radix-ui";
-import { File, Images, Lock, Plus } from "lucide-react";
+import { ChartNoAxesColumn, File, Images, Lock, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { selectCan, useAuthStore } from "../../stores/authStore";
 import { menuContent, menuItem } from "../ui/menuStyles";
 
+export type AttachChoice = "media" | "files" | "poll";
+
 /** The "+" beside the message box. */
-export function AttachMenu({ onPick, className }: { onPick: (what: "media" | "files") => void; className?: string }) {
+export function AttachMenu({ onPick, className }: { onPick: (what: AttachChoice) => void; className?: string }) {
   const { t } = useTranslation();
   const canSendMedia = useAuthStore(selectCan("media.send"));
   const canSendFiles = useAuthStore(selectCan("files.send"));
+  const canCreatePolls = useAuthStore(selectCan("polls.create"));
   const items = [
     { what: "media", icon: Images, allowed: canSendMedia, label: t("chat.media.photosAndVideos"), denied: t("chat.media.mediaNotAllowed") },
     { what: "files", icon: File, allowed: canSendFiles, label: t("chat.media.anyFile"), denied: t("chat.media.filesNotAllowed") },
+    { what: "poll", icon: ChartNoAxesColumn, allowed: canCreatePolls, label: t("polls.title"), denied: t("polls.notAllowed") },
   ] as const;
 
   return (

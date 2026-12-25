@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { CircleAlert, Copy, Forward, Info, MoreHorizontal, Pencil, Pin, PinOff, Reply, RotateCcw, Star, StarOff, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatLocale } from "../../i18n";
+import { isEditable } from "../../lib/messages";
 import { cn, formatNumber, formatTime } from "../../lib/utils";
 import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../../stores/authStore";
@@ -18,6 +19,7 @@ import { visualMedia } from "./media/viewerItems";
 import { MessageSnippet } from "./MessageSnippet";
 import { MessageStatusIcon } from "./MessageStatusIcon";
 import { MessageText } from "./MessageText";
+import { PollCard } from "./PollCard";
 import { ReactionPicker } from "./ReactionPicker";
 import { VoiceMessage } from "./VoiceMessage";
 
@@ -75,7 +77,7 @@ export function MessageBubble({
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const canEdit = mine && message.body !== null && message.type !== "audio" && message.type !== "system";
+  const canEdit = mine && isEditable(message);
   const visual = visualMedia(message);
   const files = (message.media ?? []).filter((media) => media.kind === "file");
   const voice = message.type === "audio" ? (message.media?.[0] ?? null) : null;
@@ -98,7 +100,7 @@ export function MessageBubble({
   // [action, icon, label], for what this role and message allow.
   const actionItems = (
     [
-      ["forward", Forward, t("chat.actions.forward"), can.includes("messages.forward")],
+      ["forward", Forward, t("chat.actions.forward"), message.type !== "poll" && can.includes("messages.forward")],
       ["star", message.is_starred ? StarOff : Star, t(message.is_starred ? "chat.actions.unstar" : "chat.actions.star"), can.includes("messages.star")],
       ["pin", message.pinned_at ? PinOff : Pin, t(message.pinned_at ? "chat.actions.unpin" : "chat.actions.pin"), canInteract && can.includes("messages.pin")],
       ["info", Info, t("chat.messageInfo.title"), mine && can.includes("messages.status")],
@@ -205,7 +207,7 @@ export function MessageBubble({
           mine={mine}
           first={first}
           last={last}
-          body={message.body ?? ""}
+          body={message.poll ? "" : (message.body ?? "")}
           forwarded={message.is_forwarded}
           mentions={message.mentions?.map((mention) => mention.name)}
           reply={message.reply_to ?? null}
@@ -213,6 +215,7 @@ export function MessageBubble({
           onQuoteClick={onQuoteClick}
           meta={meta}
           voice={message.type === "audio" ? <VoiceMessage media={voice} message={message} mine={mine} meta={meta} /> : undefined}
+          poll={message.poll ? <PollCard message={message} mine={mine} canVote={canReact} /> : undefined}
           visual={visual.length > 0 ? <MediaGrid media={visual} onOpen={onOpenMedia} /> : undefined}
           files={files.length > 0 ? files.map((media) => <FileRow key={media.id} media={media} onColor={mine} />) : undefined}
         />
@@ -403,6 +406,7 @@ function Bubble({
   meId,
   meta,
   voice,
+  poll,
   visual,
   files,
   onQuoteClick,
@@ -416,6 +420,8 @@ function Bubble({
   meta: ReactNode;
   /** A voice message's player, in place of text (it shows the time itself). */
   voice?: ReactNode;
+  /** A poll, in place of text. */
+  poll?: ReactNode;
   /** Photos and videos, above the text (their caption). */
   visual?: ReactNode;
   files?: ReactNode;
@@ -473,6 +479,7 @@ function Bubble({
         </div>
       )}
       {files && <div className={cn("flex w-[min(18rem,68vw)] max-w-full flex-col gap-1", visual && "mt-1.5")}>{files}</div>}
+      {poll}
       {voice ??
         ((body || files || !visual) && (
           <p dir="auto" className={cn("text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap", (visual || files) && "max-w-[min(20rem,68vw)] px-2.5 pt-1.5 pb-1")}>

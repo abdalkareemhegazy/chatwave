@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\PollController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReactionController;
 use App\Http\Controllers\Api\RealtimeController;
@@ -155,6 +156,15 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
     Route::post('/messages/{message}/hide', [MessageActionController::class, 'hide'])
         ->can('view', 'message');
     Route::get('/messages/{message}/info', [MessageActionController::class, 'info'])
+        ->can('view', 'message');
+
+    // Polls
+    Route::post('/conversations/{conversation}/polls', [PollController::class, 'store'])
+        ->can('send', 'conversation');
+    Route::put('/messages/{message}/vote', [PollController::class, 'vote'])
+        ->can('view', 'message')
+        ->can('react', 'message');
+    Route::post('/messages/{message}/close-poll', [PollController::class, 'close'])
         ->can('view', 'message');
 
     // How you arrange a chat for yourself

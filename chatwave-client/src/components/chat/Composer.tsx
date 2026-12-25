@@ -14,7 +14,7 @@ import type { useAttachments } from "../../hooks/useAttachments";
 import type { PublicUser } from "../../types/user";
 import type { Message } from "../../types/message";
 import { EmojiButton } from "./EmojiButton";
-import { AttachMenu } from "./AttachMenu";
+import { AttachMenu, type AttachChoice } from "./AttachMenu";
 import { AttachmentTray } from "./media/AttachmentTray";
 import { MentionPicker } from "./MentionPicker";
 import { MessageSnippet } from "./MessageSnippet";
@@ -50,6 +50,7 @@ interface ComposerProps {
   onSendVoice: (recording: VoiceRecording) => void;
   /** Photos, videos and files waiting to be sent. */
   attachments: ReturnType<typeof useAttachments>;
+  onCreatePoll: () => void;
   onCancel: () => void;
   /** Arrow Up in an empty box edits your last message. */
   onEditLast: () => void;
@@ -73,6 +74,7 @@ export function Composer({
   onActivity,
   onSendVoice,
   attachments,
+  onCreatePoll,
   onCancel,
   onEditLast,
   replyTo,
@@ -150,7 +152,7 @@ export function Composer({
 
   const mediaInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const pick = (what: "media" | "files") => (what === "media" ? mediaInput : fileInput).current?.click();
+  const pick = (what: AttachChoice) => (what === "poll" ? onCreatePoll() : (what === "media" ? mediaInput : fileInput).current?.click());
   const picked = (input: HTMLInputElement, asFile: boolean) => {
     void attachments.add([...(input.files ?? [])], asFile);
     input.value = ""; // so the same file can be chosen again
