@@ -24,14 +24,16 @@ function mainAddress(): Promise<string | null> {
   });
 }
 
-/** All its network addresses, the one a phone most likely shares first. */
-async function networkAddresses(): Promise<string[]> {
+/** How the hardware address of a virtual machine's network, or of a VPN, starts: VMware, VirtualBox, Hyper-V and WSL, Docker, OpenVPN, and none at all. */
+const VIRTUAL = /^(00:50:56|00:0c:29|0a:00:27|08:00:27|00:15:5d|02:42|00:ff|00:00:00:00:00:00)/i;
+
+/** Its addresses on networks a phone can be on too, the likeliest first. */
+function phoneAddresses(main: string | null): string[] {
   const all = Object.values(networkInterfaces())
     .flatMap((addresses) => addresses ?? [])
-    .filter(({ family, internal, address }) => family === "IPv4" && !internal && !address.startsWith("169.254."))
-    .map(({ address }) => address);
-  const main = await mainAddress();
-  return all.sort((a, b) => Number(b === main) - Number(a === main));
+    .filter(({ family, internal, address }) => family === "IPv4" && !internal && !address.startsWith("169.254."));
+  const real = all.filter(({ mac, netmask }) => !VIRTUAL.test(mac) && netmask !== "255.255.255.255");
+  return (real.length > 0 ? real : all).map(({ address }) => address).sort((a, b) => Number(b === main) - Number(a === main));
 }
 
 /**
@@ -60,7 +62,8 @@ export function phoneAddress(): Plugin {
       const { httpServer, config } = server;
       if (!httpServer) return;
       const { port } = config.server;
-      const addresses = await networkAddresses();
+      const main = await mainAddress();
+      const addresses = phoneAddresses(main);
       // Loaded only here, so `composer dev` doesn't need it.
       const { getCertificate } = await import("@vitejs/plugin-basic-ssl");
       const certificate = await getCertificate(join(config.cacheDir, "phone"));
@@ -95,15 +98,16 @@ export function phoneAddress(): Plugin {
       });
 
       server.printUrls = () => {
-        const [main, ...others] = addresses.map((address) => `https://${address}:${port}/`);
+        const [phone, ...others] = addresses.map((address) => `https://${address}:${port}/`);
         const lines = [`  ➜  Computer: ${styleText("cyan", `http://localhost:${port}/`)}`];
-        if (main) {
+        if (phone) {
           lines.push(
-            `  ➜  Phone:    ${styleText("cyan", main)}  (on the same Wi-Fi)`,
+            `  ➜  Phone:    ${styleText("cyan", phone)}  (on the same Wi-Fi)`,
             "     The first time, the phone warns that the connection isn't private: choose Advanced,",
             "     then Proceed (on an iPhone: Show Details, then visit this website).",
           );
           if (others.length > 0) lines.push(`     If it doesn't open, try ${others.join(" or ")}`);
+          if (main && !addresses.includes(main)) lines.push("     A VPN seems to be on. If the phone can't open the address, turn the VPN off.");
         } else {
           lines.push("  ➜  Phone:    this computer isn't on a network. Connect it to your Wi-Fi, then start again.");
         }

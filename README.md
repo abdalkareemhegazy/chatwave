@@ -103,8 +103,8 @@ computer it's still http://localhost:5173. There is nothing to configure.
 - **The first time, the phone warns that the connection isn't private,** because the
   certificate was made on your own computer. Choose **Advanced**, then **Proceed** (on an
   iPhone: **Show Details**, then **visit this website**).
-- **If it doesn't open,** check that both are on the same Wi-Fi. Windows asks once whether
-  Node.js may be reached from your network: allow it.
+- **If it doesn't open,** check that both are on the same Wi-Fi, and turn off any VPN on
+  either of them. Windows asks once whether Node.js may be reached from your network: allow it.
 - Anyone on that Wi-Fi can open the app while this runs, so use it on a network you trust.
 
 ### Or start each part yourself
