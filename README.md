@@ -35,6 +35,8 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   the chat can open them.
 - Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
+- Disappearing messages: per chat, new messages delete themselves (files too) after a day, a
+  week or 90 days
 - Scheduled messages: write now, send later; edit, send at once or cancel until then
 - Polls: one or several answers, open or anonymous votes, results that move as people vote
 - Voice and video calls in private chats: ringing on every open tab, screen sharing, live
@@ -128,6 +130,7 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Disappearing messages | Making a chat's new messages delete themselves |
 | Schedule messages | Having a message sent later |
 | Create polls | Asking a question with answers to vote on (everyone can vote) |
 | Voice calls, Video calls, Share the screen | Starting calls (everyone can answer), the camera, and showing their screen |

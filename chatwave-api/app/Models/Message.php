@@ -37,10 +37,20 @@ class Message extends Model
         'is_forwarded' => 'boolean',
         'edited_at' => 'datetime',
         'pinned_at' => 'datetime',
+        'expires_at' => 'datetime',
     ];
 
     protected static function booted(): void
     {
+        // A disappearing message whose time is up is gone everywhere, right away.
+        static::addGlobalScope('expired', fn (Builder $query) => $query
+            ->where(fn (Builder $query) => $query->whereNull('messages.expires_at')->orWhere('messages.expires_at', '>', now())));
+
+        static::creating(function (self $message) {
+            $seconds = $message->type === 'system' ? null : Conversation::query()->whereKey($message->conversation_id)->value('disappear_after');
+            $message->expires_at = $seconds ? now()->addSeconds((int) $seconds) : null;
+        });
+
         static::saving(function (self $message) {
             if ($message->isDirty('body')) {
                 $message->search_text = $message->searchText();

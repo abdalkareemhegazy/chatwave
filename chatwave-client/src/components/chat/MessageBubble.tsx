@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import toast from "react-hot-toast";
-import { CircleAlert, Copy, Forward, Info, MoreHorizontal, Pencil, Pin, PinOff, Reply, RotateCcw, Star, StarOff, Trash2, X } from "lucide-react";
+import { CircleAlert, Copy, Forward, Info, MoreHorizontal, Pencil, Pin, PinOff, Reply, RotateCcw, Star, StarOff, Timer, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatLocale } from "../../i18n";
 import { isEditable } from "../../lib/messages";
@@ -111,6 +111,7 @@ export function MessageBubble({
     <>
       {message.pinned_at && <Pin className="me-1 inline size-3 align-[-0.15em]" aria-label={t("chat.pins.title")} />}
       {message.is_starred && <Star className="me-1 inline size-3 fill-current align-[-0.15em]" aria-label={t("chat.actions.starred")} />}
+      {message.expires_at && <Timer className="me-1 inline size-3 align-[-0.15em]" aria-label={t("disappearing.title")} />}
       {message.is_edited && <span>{t("chat.bubble.edited")} · </span>}
       <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
       {status && <MessageStatusIcon status={status} onBubble className="ms-1 align-[-0.2em]" />}

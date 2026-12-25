@@ -35,6 +35,7 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | POST, DELETE | `/conversations/{id}/group/avatar` | Its photo (`avatar`) |
 | PATCH | `/conversations/{id}/group/settings` | `only_admins_send`, `only_admins_edit` (admins) |
 | POST, DELETE | `/conversations/{id}/group/invite` | A new invite link, or none (admins, `groups.invite`) |
+| PUT | `/conversations/{id}/disappearing` | New messages disappear after `seconds` (86400, 604800, 7776000, or null). In groups, whoever may edit the group (`chats.disappear`) |
 | GET, POST | `/conversations/{id}/scheduled` | Your messages to send later here; add one with `body` and `send_at` (`messages.schedule`) |
 | PATCH, DELETE | `/scheduled/{id}` | Change its `body` or `send_at`, or cancel it |
 | POST | `/scheduled/{id}/send` | Send it now |

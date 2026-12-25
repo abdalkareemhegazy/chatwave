@@ -23,6 +23,8 @@ export interface Message {
   reactions?: MessageReaction[];
   /** On your own messages: whether it has reached the other person, and whether they've read it. */
   status?: MessageStatus | null;
+  /** When it disappears, if it does. */
+  expires_at?: string | null;
   is_forwarded: boolean;
   /** Only you see this. */
   is_starred?: boolean;
@@ -50,6 +52,8 @@ export interface CallSummary {
 }
 
 export interface GroupEvent {
+  /** "disappearing": how long new messages stay (null: always). */
+  seconds?: number | null;
   type:
     | "created"
     | "added"
@@ -63,6 +67,7 @@ export interface GroupEvent {
     | "description"
     | "photo"
     | "photo_removed"
+    | "disappearing"
     | "only_admins_send"
     | "only_admins_edit";
   /** Who it's about, by the names they had. */

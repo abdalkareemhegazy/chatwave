@@ -105,6 +105,9 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
     Route::delete('/conversations/{conversation}', [ConversationController::class, 'destroy'])
         ->can('leave', 'conversation');
 
+    Route::put('/conversations/{conversation}/disappearing', [ConversationController::class, 'setDisappearing'])
+        ->can('view', 'conversation');
+
     // Groups
     Route::post('/groups', [GroupController::class, 'store'])->middleware('throttle:20,1,groups');
     Route::controller(GroupController::class)->prefix('/conversations/{conversation}')->group(function () {

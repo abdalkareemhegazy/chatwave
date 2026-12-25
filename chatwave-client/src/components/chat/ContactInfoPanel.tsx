@@ -7,6 +7,7 @@ import { useNow } from "../../hooks/useNow";
 import { cn, formatMoment } from "../../lib/utils";
 import type { Conversation } from "../../types/conversation";
 import type { Message } from "../../types/message";
+import { DisappearingCard } from "./DisappearingCard";
 import { InfoPanel, PanelAction, PhotoViewer } from "./InfoPanel";
 import { SharedMedia } from "./media/SharedMedia";
 import { Avatar } from "../ui/Avatar";
@@ -86,6 +87,8 @@ export function ContactInfoPanel({
             {person?.status_text || <span className="text-fg-subtle">{t("chat.info.nothing")}</span>}
           </p>
         </section>
+
+        <DisappearingCard conversation={conversation} />
 
         <SharedMedia conversationId={conversation.id} onOpenMedia={onOpenMedia} />
 

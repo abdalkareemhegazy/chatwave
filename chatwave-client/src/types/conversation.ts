@@ -22,6 +22,9 @@ export interface Conversation {
   is_blocked: boolean;
   /** False when either person in a private chat blocked the other, or only a group's admins may write. */
   can_message: boolean;
+  /** New messages disappear after this many seconds; null when they stay. */
+  disappear_after: number | null;
+  can_set_disappearing: boolean;
   created_at: string;
   updated_at: string;
 }

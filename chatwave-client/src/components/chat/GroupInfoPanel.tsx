@@ -23,6 +23,7 @@ import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menu
 import { Skeleton } from "../ui/Skeleton";
 import { Switch } from "../ui/Switch";
 import { TextField } from "../ui/TextField";
+import { DisappearingCard } from "./DisappearingCard";
 import { InfoPanel, PanelAction, PhotoViewer } from "./InfoPanel";
 import { SharedMedia } from "./media/SharedMedia";
 import { PeoplePicker } from "./PeoplePicker";
@@ -119,6 +120,8 @@ export function GroupInfoPanel({
           ))}
         </section>
       )}
+
+      <DisappearingCard conversation={conversation} />
 
       <SharedMedia conversationId={conversation.id} onOpenMedia={onOpenMedia} />
 

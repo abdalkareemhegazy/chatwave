@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -87,19 +87,29 @@ export function useMessageHistory(conversationId: number) {
     refetchInterval: connected ? CONNECTED_POLL_MS : POLL_MS,
   });
 
+  const [now, setNow] = useState(() => Date.now());
   const messages = useMemo(() => {
     const seen = new Set<number>();
     const list: Message[] = [];
     for (const page of history.data?.pages ?? []) {
       for (const message of page.messages) {
-        if (!seen.has(message.id)) {
+        if (!seen.has(message.id) && !(message.expires_at && +new Date(message.expires_at) <= now)) {
           seen.add(message.id);
           list.push(message);
         }
       }
     }
     return list.reverse();
-  }, [history.data]);
+  }, [history.data, now]);
+
+  // Disappearing messages go the moment their time is up.
+  useEffect(() => {
+    const next = Math.min(...messages.map((message) => (message.expires_at ? +new Date(message.expires_at) : Infinity)));
+    if (next === Infinity) return;
+    // Timers can't be longer than 24 days; look again every hour.
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(3_600_000, Math.max(250, next - Date.now())));
+    return () => window.clearTimeout(timer);
+  }, [messages, now]);
 
   // The newest page carries the newest receipts (it's the one that's polled).
   const receipts = history.data?.pages[0]?.receipts;

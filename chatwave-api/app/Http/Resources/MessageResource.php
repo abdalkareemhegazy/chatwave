@@ -60,6 +60,8 @@ class MessageResource extends JsonResource
             // Only yours: nobody sees what others star.
             'is_starred' => $this->whenLoaded('stars', fn () => $this->stars->contains('user_id', $request->user()?->id)),
             'pinned_at' => $this->pinned_at?->toISOString(),
+            // When it disappears, if it does.
+            'expires_at' => $this->expires_at?->toISOString(),
             'is_edited' => $this->is_edited,
             'edited_at' => $this->edited_at?->toISOString(),
             'created_at' => $this->created_at->toISOString(),

@@ -22,6 +22,7 @@ export type Permission =
   | "groups.create"
   | "groups.invite"
   | "messages.schedule"
+  | "chats.disappear"
   | "polls.create"
   | "calls.voice"
   | "calls.video"

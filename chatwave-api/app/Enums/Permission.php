@@ -36,6 +36,9 @@ enum Permission: string
     /** Name people with @ in groups, so they're told. */
     case MentionPeople = 'messages.mention';
 
+    /** Make new messages in a chat delete themselves after a while. */
+    case DisappearingMessages = 'chats.disappear';
+
     /** Write a message now and have it sent later. */
     case ScheduleMessages = 'messages.schedule';
 

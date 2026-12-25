@@ -51,6 +51,9 @@ class ConversationResource extends JsonResource
             'last_message' => $this->latestMessage
                 ? (new MessageResource($this->latestMessage))->withReceipts(MessageReceipts::for($this->resource, $authUser))
                 : null,
+            // New messages disappear after this many seconds (null: never), and whether you can change it.
+            'disappear_after' => $this->disappear_after,
+            'can_set_disappearing' => $isGroup ? $admin || ! $this->group?->only_admins_edit : ! $iBlocked && ! $theyBlocked,
             // How this person arranged the chat for themselves.
             'pinned_at' => $time($mine?->pinned_at),
             'archived_at' => $time($mine?->archived_at),

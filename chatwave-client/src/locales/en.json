@@ -648,7 +648,11 @@
       "sendAdmins": "Only admins can send messages now",
       "sendEveryone": "Everyone can send messages now",
       "editAdmins": "Only admins can edit the group now",
-      "editEveryone": "Everyone can edit the group now"
+      "editEveryone": "Everyone can edit the group now",
+      "disappearing": "{{name}} made new messages disappear after {{time}}",
+      "disappearingByYou": "You made new messages disappear after {{time}}",
+      "disappearingOff": "{{name}} turned off disappearing messages",
+      "disappearingOffByYou": "You turned off disappearing messages"
     }
   },
   "settings": {
@@ -1228,6 +1232,10 @@
           "organize": {
             "label": "Organize chats",
             "description": "Pin, mute, archive and clear their own chats, and delete messages just for themselves."
+          },
+          "disappear": {
+            "label": "Disappearing messages",
+            "description": "Make new messages in a chat delete themselves after a day, a week or 90 days."
           }
         },
         "groups": {
@@ -1363,5 +1371,16 @@
     "waiting_other": "{{count}} scheduled messages",
     "failed": "That didn't work. Try again.",
     "notAllowed": "Your role doesn't allow scheduling messages."
+  },
+  "disappearing": {
+    "title": "Disappearing messages",
+    "off": "Off",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "hint": "New messages delete themselves for everyone after this time. Earlier ones stay.",
+    "notAllowed": "Your role doesn't allow changing this.",
+    "adminsOnly": "You can't change this here."
   }
 }

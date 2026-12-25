@@ -11,8 +11,11 @@ class Conversation extends Model
 
     protected $fillable = [
         'type',
+        'disappear_after',
         'created_by',
     ];
+
+    protected $casts = ['disappear_after' => 'integer'];
 
     public function creator()
     {
