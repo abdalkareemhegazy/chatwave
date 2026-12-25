@@ -52,9 +52,10 @@ export function useDownload() {
   return useCallback(async (media: MessageMedia) => {
     try {
       const { download_url } = await getMediaLinks(media.id);
+      // The API answers with "save this", and the name. A link with a "download" attribute would
+      // be refused where the person accepted the certificate themselves (`composer phone`).
       const link = document.createElement("a");
       link.href = download_url;
-      link.download = media.file_name;
       link.click();
     } catch (error) {
       toast.error(getErrorMessage(error, i18n.t("chat.media.downloadFailed")));
