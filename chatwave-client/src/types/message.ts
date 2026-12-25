@@ -45,6 +45,19 @@ export interface MessageMedia {
   duration_ms: number | null;
   /** Loudness over time, 0 to 100, for drawing a waveform before the audio is downloaded. */
   waveform: number[] | null;
+  /** What's said in a voice message: your own text for it, or else the sender's. */
+  transcript?: Transcript | null;
+}
+
+/** A word and when it's said, in milliseconds from the start. */
+export type TimedWord = [text: string, startMs: number, endMs: number];
+
+export interface Transcript {
+  /** Empty when no speech was heard. */
+  text: string;
+  /** The language it was heard as ("ar", "en"). */
+  language: string;
+  words?: TimedWord[] | null;
 }
 
 /** Everyone who chose one emoji. Each person has at most one reaction per message. */

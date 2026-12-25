@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\Permission;
 use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\MessageMedia;
@@ -25,5 +26,25 @@ class MessageMediaPolicy
             ->exists();
 
         return $participates ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /**
+     * Saving your text for a voice message.
+     */
+    public function transcribe(User $user, MessageMedia $media): Response
+    {
+        $view = $this->view($user, $media);
+
+        if ($view->denied()) {
+            return $view;
+        }
+
+        if (! str_starts_with($media->mime_type, 'audio/')) {
+            return Response::denyAsNotFound();
+        }
+
+        return $user->hasPermission(Permission::TranscribeVoice)
+            ? Response::allow()
+            : Response::deny(__("Your role doesn't allow turning voice into text."));
     }
 }

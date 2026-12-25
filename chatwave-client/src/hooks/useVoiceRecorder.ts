@@ -9,8 +9,8 @@ export const MAX_VOICE_MS = 5 * 60 * 1000;
 const MIN_VOICE_MS = 600;
 
 /** How often the loudness is sampled, and how many samples the live meter shows. */
-const SAMPLE_MS = 80;
-const LIVE_BARS = 36;
+export const SAMPLE_MS = 80;
+export const LIVE_BARS = 36;
 
 export type RecorderProblem = "denied" | "no-microphone" | "unsupported" | "too-short" | "failed";
 
@@ -26,13 +26,33 @@ interface Session {
 }
 
 /** Opus where the browser has it (Chrome, Edge, Firefox); MP4 in Safari. */
-function pickFormat(): string | undefined {
+export function pickFormat(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
   return ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
 }
 
+/** The microphone, cleaned up for speech. */
+export function openMicrophone(): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+}
+
+/** Why the microphone couldn't be opened. */
+export function microphoneProblem(error: unknown): RecorderProblem {
+  const name = error instanceof DOMException ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") return "denied";
+  return name === "NotFoundError" ? "no-microphone" : "failed";
+}
+
+/** How loud it is right now, 0 to 1. Speech rarely passes 0.3 RMS; scaled so normal talking fills the meter. */
+export function currentLevel(analyser: AnalyserNode, buffer: Float32Array<ArrayBuffer>): number {
+  analyser.getFloatTimeDomainData(buffer);
+  let sum = 0;
+  for (const value of buffer) sum += value * value;
+  return Math.min(1, Math.sqrt(sum / buffer.length) * 3.2);
+}
+
 /** Something to measure loudness with (the live meter and the saved waveform), if available. */
-function meter(stream: MediaStream): { context: AudioContext; analyser: AnalyserNode } | null {
+export function meter(stream: MediaStream): { context: AudioContext; analyser: AnalyserNode } | null {
   try {
     const context = new AudioContext();
     const analyser = context.createAnalyser();
@@ -97,15 +117,10 @@ export function useVoiceRecorder({
     setStatus("starting");
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-      });
+      stream = await openMicrophone();
     } catch (error) {
       setStatus("idle");
-      const name = error instanceof DOMException ? error.name : "";
-      handlers.current.onProblem(
-        name === "NotAllowedError" || name === "SecurityError" ? "denied" : name === "NotFoundError" ? "no-microphone" : "failed",
-      );
+      handlers.current.onProblem(microphoneProblem(error));
       return;
     }
 
@@ -140,11 +155,7 @@ export function useVoiceRecorder({
       timer: window.setInterval(() => {
         const elapsed = performance.now() - current.startedAt;
         if (analyser && buffer) {
-          analyser.getFloatTimeDomainData(buffer);
-          let sum = 0;
-          for (const value of buffer) sum += value * value;
-          // Speech rarely passes 0.3 RMS; scale so normal talking fills the meter.
-          current.samples.push(Math.min(1, Math.sqrt(sum / buffer.length) * 3.2));
+          current.samples.push(currentLevel(analyser, buffer));
         }
         setElapsedMs(elapsed);
         setLevels(current.samples.slice(-LIVE_BARS));

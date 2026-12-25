@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { RadioGroup } from "radix-ui";
 import toast from "react-hot-toast";
-import { HardDriveDownload, ShieldCheck, Trash2 } from "lucide-react";
+import { HardDriveDownload, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { removeDownloadedModels } from "../../lib/speech/engine";
 import { SPEECH_MODELS } from "../../lib/speech/models";
 import { cn, formatNumber } from "../../lib/utils";
+import { selectCan, useAuthStore } from "../../stores/authStore";
 import { useUIStore, type SpeechModel } from "../../stores/uiStore";
 import { Button } from "../ui/Button";
+import { Switch } from "../ui/Switch";
 import { ChoiceCheck } from "./ChoiceCheck";
 import { SettingsCard } from "./SettingsCard";
 
@@ -21,7 +23,12 @@ export function VoiceSettings() {
   const { t } = useTranslation();
   const model = useUIStore((s) => s.speechModel);
   const setModel = useUIStore((s) => s.setSpeechModel);
+  const automatic = useUIStore((s) => s.autoTranscribe);
+  const setAutomatic = useUIStore((s) => s.setAutoTranscribe);
+  const canConvert = useAuthStore(selectCan("voice.transcribe"));
+  const canSend = useAuthStore(selectCan("voice.send"));
   const [removing, setRemoving] = useState(false);
+  const id = useId();
 
   const remove = async () => {
     setRemoving(true);
@@ -37,10 +44,20 @@ export function VoiceSettings() {
 
   return (
     <>
+      {(!canConvert || !canSend) && (
+        <SettingsCard>
+          <ul className="space-y-2">
+            {!canSend && <Locked>{t("chat.voice.notAllowed")}</Locked>}
+            {!canConvert && <Locked>{t("settings.voice.locked")}</Locked>}
+          </ul>
+        </SettingsCard>
+      )}
+
       <SettingsCard title={t("settings.voice.title")} description={t("settings.voice.description")}>
         <RadioGroup.Root
           value={model}
           onValueChange={(value) => setModel(value as SpeechModel)}
+          disabled={!canConvert}
           aria-label={t("settings.voice.title")}
           className="space-y-2.5"
         >
@@ -69,7 +86,19 @@ export function VoiceSettings() {
           ))}
         </RadioGroup.Root>
 
-        <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
+        <div className="mt-6 flex items-start justify-between gap-6 border-t border-line/80 pt-6">
+          <div>
+            <label htmlFor={id} className="text-[0.9375rem] font-semibold text-fg">
+              {t("settings.voice.automatic")}
+            </label>
+            <p id={`${id}-hint`} className="mt-1 text-sm leading-relaxed text-fg-muted">
+              {t("settings.voice.automaticHint")}
+            </p>
+          </div>
+          <Switch id={id} checked={canConvert && automatic} disabled={!canConvert} onCheckedChange={setAutomatic} aria-describedby={`${id}-hint`} />
+        </div>
+
+        <p className="mt-6 flex items-start gap-2.5 rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {t("settings.voice.private")}
         </p>
@@ -82,5 +111,14 @@ export function VoiceSettings() {
         </Button>
       </SettingsCard>
     </>
+  );
+}
+
+function Locked({ children }: { children: string }) {
+  return (
+    <li className="flex items-center gap-2.5 text-sm font-medium text-warning">
+      <LockKeyhole className="size-4 shrink-0" aria-hidden="true" />
+      {children}
+    </li>
   );
 }

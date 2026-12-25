@@ -5,6 +5,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { cn, formatListTime, formatNumber } from "../../lib/utils";
 import type { Conversation } from "../../types/conversation";
 import { Avatar } from "../ui/Avatar";
+import { useActivityText } from "./activity";
 import { MessageStatusIcon } from "./MessageStatusIcon";
 
 export function ConversationItem({ conversation, active }: { conversation: Conversation; active: boolean }) {
@@ -15,6 +16,7 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
   const unread = active ? 0 : conversation.unread_count;
   const name = conversation.name ?? t("common.unknown");
   const mine = last?.sender.id === meId;
+  const activity = useActivityText(conversation);
 
   return (
     <li>
@@ -45,7 +47,9 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
           </div>
           <div className="mt-0.5 flex items-center justify-between gap-3">
             <p className={cn("flex min-w-0 items-center gap-1 text-sm", unread ? "font-medium text-fg" : "text-fg-muted", !last && "text-fg-subtle italic")}>
-              {last ? (
+              {activity ? (
+                <span className="truncate font-semibold text-success">{activity}</span>
+              ) : last ? (
                 <>
                   {/* Your own last message: its ticks, or "You:" where status isn't shown. */}
                   {mine && (last.status ? <MessageStatusIcon status={last.status} /> : <span className="shrink-0 text-fg-subtle">{t("chat.item.you")}</span>)}

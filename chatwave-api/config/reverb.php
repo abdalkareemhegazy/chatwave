@@ -58,6 +58,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | How the app (in the browser) reaches Reverb
+    |--------------------------------------------------------------------------
+    |
+    | Usually the same as REVERB_PORT and REVERB_SCHEME, at the address the app reaches the
+    | API at. Set these when Reverb has its own public address, e.g. behind a proxy.
+    |
+    */
+
+    'client' => [
+        'host' => env('REVERB_CLIENT_HOST'),
+        'port' => env('REVERB_CLIENT_PORT', env('REVERB_PORT', 8080)),
+        'scheme' => env('REVERB_CLIENT_SCHEME', env('REVERB_SCHEME', 'http')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Reverb Applications
     |--------------------------------------------------------------------------
     |
@@ -82,7 +98,11 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'https'),
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
-                'allowed_origins' => ['*'],
+                // The same sites that may call the API (hosts only).
+                'allowed_origins' => array_values(array_unique(array_map(
+                    fn (string $origin) => trim($origin) === '*' ? '*' : (parse_url(trim($origin), PHP_URL_HOST) ?: trim($origin)),
+                    explode(',', (string) env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173')),
+                ))),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),

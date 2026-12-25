@@ -1,4 +1,5 @@
 import type { SpeechModel } from "../../stores/uiStore";
+import type { TimedWord } from "../../types/message";
 
 /**
  * ChatWave's speech engine runs OpenAI's open Whisper models inside the browser, so voice
@@ -18,7 +19,7 @@ export const SAMPLE_RATE = 16_000;
 /** Where the browser keeps downloaded models (the library's cache name). */
 export const MODEL_CACHE = "transformers-cache";
 
-/** What the page asks the engine's worker to do. */
+/** What the page asks the engine's worker to do. Without audio, it only gets the model ready. */
 export interface TranscribeRequest {
   id: number;
   /** Mono audio at SAMPLE_RATE. */
@@ -34,5 +35,5 @@ export interface TranscribeRequest {
 export type TranscribeEvent =
   | { id: number; type: "loading"; progress: number }
   | { id: number; type: "listening" }
-  | { id: number; type: "done"; text: string; language: string }
+  | { id: number; type: "done"; text: string; language: string; words: TimedWord[] }
   | { id: number; type: "error"; message: string };

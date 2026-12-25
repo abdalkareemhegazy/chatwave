@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class ConversationService
 {
+    public function __construct(private readonly Realtime $realtime) {}
+
     /**
      * Relations ConversationResource needs.
      */
@@ -104,11 +106,15 @@ class ConversationService
             ->pluck('latest_id', 'conversation_id');
 
         foreach ($latest as $conversationId => $latestId) {
-            ConversationParticipant::query()
+            $updated = ConversationParticipant::query()
                 ->where('conversation_id', $conversationId)
                 ->where('user_id', $user->id)
                 ->where(fn ($query) => $query->whereNull('last_delivered_message_id')->orWhere('last_delivered_message_id', '<', $latestId))
                 ->update(['last_delivered_message_id' => $latestId]);
+
+            if ($updated) {
+                $this->realtime->receiptsChanged((int) $conversationId, $user);
+            }
         }
     }
 
@@ -131,11 +137,21 @@ class ConversationService
             return;
         }
 
+        $advanced = $readUpTo > (int) $participant->last_read_message_id;
+
         $participant->forceFill([
             'last_read_at' => now(),
             'last_read_message_id' => max((int) $participant->last_read_message_id, $readUpTo) ?: null,
             'last_delivered_message_id' => max((int) $participant->last_delivered_message_id, $readUpTo) ?: null,
         ])->save();
+
+        if ($advanced) {
+            // Your other devices always hear about it; other people only if you send read receipts.
+            if ($user->sendsReadReceipts()) {
+                $this->realtime->receiptsChanged($conversation->id, $user);
+            }
+            $this->realtime->conversationChanged($conversation->id, [$user->id]);
+        }
     }
 
     /**

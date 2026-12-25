@@ -2,7 +2,20 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+/**
+ * With these, browsers let the speech engine use several processor cores at once, which
+ * makes it a few times faster. Serve the built app with them too (see README.md); without
+ * them everything still works, on one core. "credentialless" keeps images and API calls
+ * from other addresses working.
+ */
+const isolation = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'credentialless',
+}
+
 export default defineConfig({
+  server: { headers: isolation },
+  preview: { headers: isolation },
   plugins: [
     react(),
     tailwindcss(),

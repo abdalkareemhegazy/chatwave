@@ -15,13 +15,17 @@ use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReactionController;
+use App\Http\Controllers\Api\RealtimeController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SessionController;
+use App\Http\Controllers\Api\TranscriptController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\RecordPresence;
 use Illuminate\Support\Facades\Route;
 
-// Every API route is also limited to 120 requests per minute per user/IP ("api" limiter).
+// Every API route is also limited to 300 requests per minute per user, or 120 per address when
+// signed out (the "api" limiter).
 
 // Public routes
 Route::prefix('auth')->group(function () {
@@ -97,6 +101,16 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])
         ->can('delete', 'message');
 
+    Route::get('/messages/{message}', [MessageController::class, 'show'])
+        ->can('view', 'message');
+
+    // Real-time updates
+    Route::get('/realtime', [RealtimeController::class, 'show']);
+    Route::post('/conversations/{conversation}/activity', [RealtimeController::class, 'activity'])
+        ->can('send', 'conversation');
+    Route::post('/presence/leave', [RealtimeController::class, 'leave'])
+        ->withoutMiddleware(RecordPresence::class);
+
     // Your emoji reaction to a message (one per person per message)
     Route::put('/messages/{message}/reaction', [ReactionController::class, 'update'])
         ->can('react', 'message');
@@ -108,6 +122,13 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
         ->whereNumber('media')
         ->can('view', 'media')
         ->name('media.show');
+    // What's said in a voice message, as the person's own device heard it
+    Route::put('/media/{media}/transcript', [TranscriptController::class, 'update'])
+        ->whereNumber('media')
+        ->can('transcribe', 'media');
+
+    // Find messages in all of your conversations
+    Route::get('/search', SearchController::class)->middleware('throttle:60,1,search');
 
     // Admin dashboard. Role-based: each area needs its own permission (App\Enums\Permission).
     Route::prefix('admin')->middleware('can:admin')->group(function () {

@@ -110,6 +110,9 @@
     "Your ChatWave password reset code is: :code": "رمز إعادة تعيين كلمة المرور في ChatWave هو: :code",
     "Your code is :code. It expires in :minutes minutes.": "رمزك هو :code. ينتهي خلال :minutes دقائق.",
     "Your role doesn't allow hiding your online status.": "لا يسمح دورك بإخفاء حالة اتصالك.",
+    "Your role doesn't allow searching messages.": "لا يسمح دورك بالبحث في الرسائل.",
+    "Your role doesn't allow sending voice messages.": "لا يسمح دورك بإرسال رسائل صوتية.",
     "Your role doesn't allow turning off read receipts.": "لا يسمح دورك بإيقاف إيصالات القراءة.",
+    "Your role doesn't allow turning voice into text.": "لا يسمح دورك بتحويل الصوت إلى نص.",
     "{1} :count background job has failed|[2,*] :count background jobs have failed": "فشلت :count مهمة خلفية|فشلت مهمة خلفية واحدة|فشلت مهمتان خلفيتان|فشلت :count مهام خلفية|فشلت :count مهمة خلفية|فشلت :count مهمة خلفية"
 }

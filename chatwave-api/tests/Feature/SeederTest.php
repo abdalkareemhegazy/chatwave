@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Conversation;
+use App\Models\Message;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,5 +29,9 @@ class SeederTest extends TestCase
         // The test user can open the admin dashboard, and one demo person uses a phone number.
         $this->assertTrue(User::firstWhere('email', 'test@example.com')->isAdmin());
         $this->assertSame(1, User::whereNull('email')->whereNotNull('phone_verified_at')->count());
+
+        // Regression: sample people had no role, and sample messages couldn't be searched.
+        $this->assertSame(0, User::whereNull('role_id')->count());
+        $this->assertSame(0, Message::whereNotNull('body')->whereNull('search_text')->count());
     }
 }

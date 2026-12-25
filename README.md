@@ -25,8 +25,15 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
 - An admin dashboard at `/admin`: activity charts, everyone's accounts (search, filters),
   suspending and restoring accounts, roles and permissions, signing people out everywhere,
   an audit log of admin actions, and a system health page with the production checklist.
-- New messages currently arrive by polling every few seconds. Real-time delivery with
-  Laravel Reverb is the top item in [AUDIT.md](AUDIT.md#recommended-next-steps-not-done).
+- Voice messages turn into text on the person's own device (English and Arabic, free, no
+  key): automatically once the speech engine is downloaded, with the words lighting up as
+  they play and each word a place to jump to. The same engine types what you say into the
+  message box.
+- Search every chat at once, including what was said in voice messages. Arabic is matched
+  with or without tashkeel and hamza. A result opens the chat at that message.
+- Real-time with Laravel Reverb: messages, ticks, reactions, edits, "typing…",
+  "recording…" and who's online show up at once. Without Reverb, or when it stops, the app
+  checks every few seconds instead.
 
 See [AUDIT.md](AUDIT.md) for the October 2026 security audit and what changed.
 
@@ -71,6 +78,20 @@ npm run dev
 The client calls `http://127.0.0.1:8000/api` unless `VITE_API_URL` says otherwise
 (see `chatwave-client/.env.example`).
 
+**Real-time** (optional). Once, inside `chatwave-api`:
+
+```bash
+php artisan chatwave:setup-realtime
+```
+
+It writes the keys to `.env`. Then keep this running in its own terminal:
+
+```bash
+php artisan reverb:start
+```
+
+`composer dev` starts the API, the queue worker and Reverb together.
+
 ### Demo accounts
 
 Sign in as `test@example.com` with password `password`; it's the admin, so the account
@@ -88,10 +109,14 @@ Everyone has exactly one role, and a role is a list of permissions:
 | See message status | Ticks on your messages (sent, delivered, seen) |
 | Turn off read receipts | Settings › Privacy › Send read receipts |
 | Hide online status | Settings › Privacy › Show when I'm online |
+| See who's typing | "typing…" and "recording…" |
+| Search messages | Searching inside messages, not only chat names |
+| Send voice messages | Recording and sending voice messages |
+| Voice to text | Turning voice messages into text, and dictation |
 | Overview, People, Moderate, Roles, Activity log, System | Each area of the admin dashboard (any one of them opens `/admin`) |
 
 Built in: **Admin** (every permission, always; can't be changed) and **Member** (the
-default for new accounts: the three messaging permissions). A sample **Moderator** role
+default for new accounts: every permission outside the dashboard). A sample **Moderator** role
 shows a custom one. Manage them under Admin › Roles, and give someone a role from their
 page in Admin › People. Changes apply right away. Nobody can give a role permissions they
 don't have or change their own role, and only admins can give or take away the Admin role.
@@ -110,6 +135,17 @@ Phone sign-up and phone password resets send a code by text message. In developm
 (`SMS_DRIVER=log`) nothing is sent: texts are written to `storage/logs/laravel.log`, and
 the sign-up screen also shows the code. To send real texts, set `SMS_DRIVER=twilio` with
 `TWILIO_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`.
+
+### Voice to text
+
+The engine is OpenAI's Whisper, running in the browser. The first use downloads it from
+Hugging Face (39, 73 or 238 MB, chosen in Settings › Voice messages) and keeps it on the
+device; the sound is never sent to a speech service. To host the models yourself, set
+`VITE_SPEECH_MODELS_URL`.
+
+The finished text is saved with your account, so it's there on your other devices. The
+sender's own text is shown to everyone in the chat; text made by anyone else is shown only
+to them.
 
 ### Languages
 
@@ -167,6 +203,9 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
 | `AUTH_TOKEN_LIFETIME` | API | `1440` | Minutes a sign-in token lasts. |
 | `AUTH_REMEMBER_TOKEN_LIFETIME` | API | `43200` | Minutes it lasts with "Keep me signed in" (30 days). |
 | `QUEUE_CONNECTION` | API | `database` | Reset emails and texts need a queue worker; `sync` sends them during the request instead. |
+| `BROADCAST_CONNECTION` | API | `log` | `reverb` turns real-time on (`chatwave:setup-realtime` sets it). |
+| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | API | | Written by `chatwave:setup-realtime`. |
+| `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | API | see `.env.example` | How the API reaches Reverb. |
 | `SMS_DRIVER` | API | `log` | `log` writes texts to the log (development); `twilio` sends them. |
 | `TWILIO_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | API | | Twilio account, and the number (or messaging service SID) texts come from. |
 
@@ -175,6 +214,10 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
 - Set `APP_ENV=production`, `APP_DEBUG=false` and `CORS_ALLOWED_ORIGINS`, and serve both
   apps over HTTPS.
 - Keep a queue worker running (`php artisan queue:work`).
+- Keep Reverb running (`php artisan reverb:start`) behind HTTPS, for real-time.
+- Serve the client with `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: credentialless`. Voice to text works without them, but on
+  one processor core, so more slowly.
 - Run the scheduler every minute (`* * * * * php artisan schedule:run`). It prunes expired
   tokens and reset codes.
 

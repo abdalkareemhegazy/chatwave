@@ -10,6 +10,14 @@ use Illuminate\Support\Facades\Gate;
 
 class MessagePolicy
 {
+    /**
+     * Anyone in the conversation. Everyone else gets a 404, so ids can't be probed.
+     */
+    public function view(User $user, Message $message): Response
+    {
+        return Gate::forUser($user)->inspect('view', $message->conversation);
+    }
+
     public function update(User $user, Message $message): Response
     {
         return $this->isActiveAuthor($user, $message) && $message->type === 'text'

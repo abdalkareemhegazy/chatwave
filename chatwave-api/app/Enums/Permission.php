@@ -17,6 +17,18 @@ enum Permission: string
     /** Hide your online status and last seen. */
     case HideOnlineStatus = 'presence.hide';
 
+    /** See "typing…" and "recording…" while other people write. */
+    case SeeTyping = 'presence.typing';
+
+    /** Search the text of messages, and what was said in voice messages. */
+    case SearchMessages = 'messages.search';
+
+    /** Record and send voice messages. */
+    case SendVoice = 'voice.send';
+
+    /** Turn voice into text: under voice messages, and dictating into the message box. */
+    case TranscribeVoice = 'voice.transcribe';
+
     // Administration
     case ViewOverview = 'admin.overview';
 

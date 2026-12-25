@@ -1,6 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { getConversation, getConversations } from "../api/conversations";
 import { getStatus } from "../lib/errors";
+import { useRealtimeStore } from "../stores/realtimeStore";
 import type { Conversation } from "../types/conversation";
 import type { Message } from "../types/message";
 
@@ -10,18 +11,26 @@ export const conversationKeys = {
 };
 
 /**
- * Until real-time updates exist, poll for new messages and unread counts. This also keeps
+ * Without a real-time connection, poll for new messages and unread counts. This also keeps
  * going (more slowly) in a background tab: fetching the list is what marks new messages
- * "delivered" for their senders.
+ * "delivered" for their senders. With a connection it's a safety net, and what keeps you
+ * "online" (the API counts two minutes from your last request).
  */
 const LIST_POLL_MS = 10_000;
 const BACKGROUND_POLL_MS = 30_000;
+const CONNECTED_POLL_MS = 45_000;
 
 export function useConversations() {
+  const connected = useRealtimeStore((state) => state.connected);
   return useQuery({
     queryKey: conversationKeys.all,
     queryFn: getConversations,
-    refetchInterval: () => (document.visibilityState === "hidden" ? BACKGROUND_POLL_MS : LIST_POLL_MS),
+    refetchInterval: () =>
+      connected
+        ? CONNECTED_POLL_MS
+        : document.visibilityState === "hidden"
+          ? BACKGROUND_POLL_MS
+          : LIST_POLL_MS,
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
   });

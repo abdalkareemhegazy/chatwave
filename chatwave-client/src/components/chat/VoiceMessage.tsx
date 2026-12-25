@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { Captions, Loader2, Pause, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isLanguage, LANGUAGES } from "../../i18n/languages";
-import { transcribe, type Transcript } from "../../lib/speech/engine";
-import { savedTranscript, saveTranscript } from "../../lib/speech/transcripts";
+import { useSaveTranscript } from "../../hooks/useMessages";
+import { transcribe } from "../../lib/speech/engine";
+import { savedTranscript } from "../../lib/speech/transcripts";
 import { cn } from "../../lib/utils";
 import { loadRecording } from "../../lib/voice/recordings";
 import { fit, formatDuration } from "../../lib/voice/waveform";
 import type { VoiceRecording } from "../../stores/outboxStore";
+import { selectCan, useAuthStore } from "../../stores/authStore";
 import { useUIStore, VOICE_SPEEDS } from "../../stores/uiStore";
-import type { MessageMedia } from "../../types/message";
+import type { Message, MessageMedia, Transcript } from "../../types/message";
 
 const BARS = 40;
 /** How far an arrow key moves through a recording. */
@@ -54,8 +56,8 @@ interface VoiceMessageProps {
   media?: MessageMedia | null;
   /** …one still on its way out, straight from the recorder. */
   local?: VoiceRecording;
-  /** Sent messages can be converted to text, remembered under this id. */
-  messageId?: number;
+  /** The sent message, whose text can be shown. */
+  message?: Message;
   /** On your own (colored) bubble. */
   mine: boolean;
   /** The time and ticks, shown at the end of the last line. */
@@ -66,7 +68,7 @@ interface VoiceMessageProps {
  * A voice message: play and pause, a waveform you can drag through, the playback speed,
  * and (once sent) converting it to text on this device.
  */
-export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessageProps) {
+export function VoiceMessage({ media, local, message, mine, meta }: VoiceMessageProps) {
   const { t } = useTranslation();
   const speed = useUIStore((s) => s.voiceSpeed);
   const setSpeed = useUIStore((s) => s.setVoiceSpeed);
@@ -162,6 +164,21 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
       failed();
     }
   };
+
+  const playFrom = async (ms: number) => {
+    await seek(ms);
+    if (audioRef.current?.paused) await toggle();
+  };
+
+  // "timeupdate" comes only four times a second: too slow to follow the words.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      const audio = audioRef.current;
+      if (audio && !audio.paused) setCurrentMs(audio.currentTime * 1000);
+    }, 70);
+    return () => window.clearInterval(timer);
+  }, [playing]);
 
   const changeSpeed = () => {
     const next = VOICE_SPEEDS[(VOICE_SPEEDS.indexOf(speed) + 1) % VOICE_SPEEDS.length];
@@ -262,26 +279,55 @@ export function VoiceMessage({ media, local, messageId, mine, meta }: VoiceMessa
         </span>
       </div>
 
-      {messageId !== undefined && <VoiceTranscript messageId={messageId} recording={recording} mine={mine} />}
+      {message && media && (
+        <VoiceTranscript
+          message={message}
+          media={media}
+          recording={recording}
+          mine={mine}
+          currentMs={playing ? currentMs : null}
+          onWord={(startMs) => void playFrom(startMs)}
+        />
+      )}
     </div>
   );
 }
 
-type TranscriptState =
-  | { status: "idle" }
-  | { status: "loading"; progress: number }
-  | { status: "listening" }
-  | { status: "done"; transcript: Transcript; shown: boolean }
-  | { status: "failed" };
+type Work = { status: "loading"; progress: number } | { status: "listening" } | { status: "failed" } | null;
 
-/** "Convert to text": runs the speech engine on this device and remembers the result. */
-function VoiceTranscript({ messageId, recording, mine }: { messageId: number; recording: () => Promise<Blob>; mine: boolean }) {
+/** Voice messages the engine has already tried by itself since the app opened. */
+const tried = new Set<number>();
+
+/**
+ * The text of a voice message. The speech engine writes it on this device: by itself for
+ * messages on screen (once an engine has been downloaded), or when asked.
+ */
+function VoiceTranscript({
+  message,
+  media,
+  recording,
+  mine,
+  currentMs,
+  onWord,
+}: {
+  message: Message;
+  media: MessageMedia;
+  recording: () => Promise<Blob>;
+  mine: boolean;
+  /** Where playback is, or null when it isn't playing. */
+  currentMs: number | null;
+  onWord: (startMs: number) => void;
+}) {
   const { t } = useTranslation();
   const model = useUIStore((s) => s.speechModel);
-  const [state, setState] = useState<TranscriptState>(() => {
-    const saved = savedTranscript(messageId);
-    return saved ? { status: "done", transcript: saved, shown: true } : { status: "idle" };
-  });
+  const automatic = useUIStore((s) => s.autoTranscribe && s.speechDownloaded.includes(s.speechModel));
+  const allowed = useAuthStore(selectCan("voice.transcribe"));
+  const save = useSaveTranscript(message);
+  const [local] = useState(() => savedTranscript(message.id));
+  const transcript = media.transcript ?? local;
+  const [work, setWork] = useState<Work>(null);
+  const [shown, setShown] = useState(true);
+  const root = useRef<HTMLDivElement>(null);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -291,46 +337,51 @@ function VoiceTranscript({ messageId, recording, mine }: { messageId: number; re
   }, []);
 
   const convert = async (language?: string) => {
-    const update = (next: TranscriptState) => mounted.current && setState(next);
+    const update = (next: Work) => mounted.current && setWork(next);
+    tried.add(message.id);
     update({ status: "listening" });
     try {
-      const transcript = await transcribe(await recording(), {
+      const result = await transcribe(await recording(), {
         model,
         language,
         onLoading: (progress) => update({ status: "loading", progress }),
         onListening: () => update({ status: "listening" }),
       });
-      saveTranscript(messageId, transcript);
-      update({ status: "done", transcript, shown: true });
+      // Silence has no language; the server wants one anyway.
+      await save(media.id, { ...result, language: result.language || language || "en" });
+      if (mounted.current) setShown(true);
+      update(null);
     } catch {
       update({ status: "failed" });
     }
   };
 
+  // Automatic: when the message comes into view and nobody has written it down yet.
+  const convertRef = useRef(convert);
+  useEffect(() => {
+    convertRef.current = convert;
+  });
+  const wanted = automatic && allowed && !transcript;
+  useEffect(() => {
+    const element = root.current;
+    if (!wanted || !element || tried.has(message.id)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || tried.has(message.id)) return;
+      observer.disconnect();
+      void convertRef.current();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [wanted, message.id]);
+
   const quiet = cn(
     "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 disabled:pointer-events-none",
     mine ? "bg-white/15 text-white hover:bg-white/25 focus-visible:ring-white/80" : "bg-fg/6 text-fg-muted hover:bg-fg/10 hover:text-fg focus-visible:ring-ring",
   );
-  const rule = cn("mt-2.5 border-t pt-2.5", mine ? "border-white/25" : "border-line");
+  const link = "rounded-sm font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-current";
 
-  if (state.status === "idle" || state.status === "failed") {
-    return (
-      <div className="mt-2.5">
-        {state.status === "failed" && (
-          <p role="alert" className={cn("mb-2 text-xs font-medium", mine ? "text-white" : "text-danger")}>
-            {t("chat.voice.convertFailed")}
-          </p>
-        )}
-        <button type="button" onClick={() => void convert()} className={quiet}>
-          <Captions className="size-3.5" aria-hidden="true" />
-          {state.status === "failed" ? t("common.retry") : t("chat.voice.convert")}
-        </button>
-      </div>
-    );
-  }
-
-  if (state.status === "loading" || state.status === "listening") {
-    const percent = state.status === "loading" ? Math.round(state.progress * 100) : null;
+  if (work?.status === "loading" || work?.status === "listening") {
+    const percent = work.status === "loading" ? Math.round(work.progress * 100) : null;
     return (
       <div className="mt-2.5" role="status">
         <p className={cn("flex items-center gap-2 text-xs font-medium", mine ? "text-white/95" : "text-fg-muted")}>
@@ -346,13 +397,29 @@ function VoiceTranscript({ messageId, recording, mine }: { messageId: number; re
     );
   }
 
-  const { transcript, shown } = state;
-  const others = Object.keys(LANGUAGES).filter((code) => code !== transcript.language);
+  const problem = work?.status === "failed" && (
+    <p role="alert" className={cn("mb-2 text-xs font-medium", mine ? "text-white" : "text-danger")}>
+      {t("chat.voice.convertFailed")}
+    </p>
+  );
+
+  if (!transcript) {
+    if (!allowed) return null;
+    return (
+      <div ref={root} className="mt-2.5">
+        {problem}
+        <button type="button" onClick={() => void convert()} className={quiet}>
+          <Captions className="size-3.5" aria-hidden="true" />
+          {work ? t("common.retry") : t("chat.voice.convert")}
+        </button>
+      </div>
+    );
+  }
 
   if (!shown) {
     return (
       <div className="mt-2.5">
-        <button type="button" onClick={() => setState({ ...state, shown: true })} className={quiet}>
+        <button type="button" onClick={() => setShown(true)} className={quiet}>
           <Captions className="size-3.5" aria-hidden="true" />
           {t("chat.voice.showText")}
         </button>
@@ -360,25 +427,87 @@ function VoiceTranscript({ messageId, recording, mine }: { messageId: number; re
     );
   }
 
+  const others = allowed ? Object.keys(LANGUAGES).filter((code) => code !== transcript.language) : [];
+
   return (
-    <div className={rule}>
-      <p dir="auto" className={cn("text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap", !transcript.text && "italic opacity-80")}>
-        {transcript.text || t("chat.voice.noSpeech")}
-      </p>
+    <div className={cn("mt-2.5 border-t pt-2.5", mine ? "border-white/25" : "border-line")}>
+      {problem}
+      {transcript.text ? (
+        <SpokenText transcript={transcript} currentMs={currentMs} mine={mine} onWord={onWord} />
+      ) : (
+        <p className="text-[0.9375rem] leading-relaxed italic opacity-80">{t("chat.voice.noSpeech")}</p>
+      )}
       <p className={cn("mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs", mine ? "text-white/85" : "text-fg-subtle")}>
         <span className="inline-flex items-center gap-1.5 font-medium">
           <Captions className="size-3.5" aria-hidden="true" />
           {isLanguage(transcript.language) ? LANGUAGES[transcript.language].name : transcript.language}
         </span>
         {others.map((code) => (
-          <button key={code} type="button" onClick={() => void convert(code)} className="rounded-sm font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-current">
+          <button key={code} type="button" onClick={() => void convert(code)} className={link}>
             {t("chat.voice.tryLanguage", { language: isLanguage(code) ? LANGUAGES[code].name : code })}
           </button>
         ))}
-        <button type="button" onClick={() => setState({ ...state, shown: false })} className="rounded-sm font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-current">
+        <button type="button" onClick={() => setShown(false)} className={link}>
           {t("chat.voice.hideText")}
         </button>
       </p>
     </div>
+  );
+}
+
+/** What was said. The word being spoken is lit while it plays; selecting a word plays from there. */
+function SpokenText({
+  transcript,
+  currentMs,
+  mine,
+  onWord,
+}: {
+  transcript: Transcript;
+  currentMs: number | null;
+  mine: boolean;
+  onWord: (startMs: number) => void;
+}) {
+  const { t } = useTranslation();
+  const className = "text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap";
+  const words = transcript.words;
+
+  if (!words?.length) {
+    return (
+      <p dir="auto" className={className}>
+        {transcript.text}
+      </p>
+    );
+  }
+
+  const speaking = currentMs === null ? -1 : words.findLastIndex(([, start]) => start <= currentMs);
+
+  return (
+    // Keyboards jump around with the waveform's slider, so words aren't tab stops.
+    <p
+      dir="auto"
+      title={t("chat.voice.jumpHint")}
+      className={className}
+      onClick={(event) => {
+        const start = (event.target as HTMLElement).dataset.start;
+        // Selecting text to copy it isn't asking to jump.
+        if (start !== undefined && !window.getSelection()?.toString()) onWord(Number(start));
+      }}
+    >
+      {words.map(([word, start], index) => (
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <span
+            data-start={start}
+            className={cn(
+              "cursor-pointer rounded-[0.3rem] transition-colors duration-100",
+              mine ? "hover:bg-white/20" : "hover:bg-primary-soft",
+              index === speaking && (mine ? "bg-white/30" : "bg-primary-soft text-primary-soft-fg"),
+            )}
+          >
+            {word}
+          </span>
+        </Fragment>
+      ))}
+    </p>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, useMatch } from "react-router-dom";
 import { useConversations } from "../hooks/useConversations";
+import { useRealtime } from "../hooks/useRealtime";
 import { useSession } from "../hooks/useSession";
 import { cn, formatNumber } from "../lib/utils";
 import { useUIStore } from "../stores/uiStore";
@@ -44,6 +45,7 @@ export default function ChatPage() {
   const [newChatOpen, setNewChatOpen] = useState(false);
 
   useSession();
+  useRealtime();
   const unread = useUnread(activeId);
 
   // Closing the chat brings the list back for good, so the next chat opens beside it.

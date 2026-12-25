@@ -1,10 +1,13 @@
-import { useLayoutEffect, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import toast from "react-hot-toast";
-import { Check, Loader2, Mic, Pencil, Reply, SendHorizontal, Trash2, X } from "lucide-react";
+import { AudioLines, Check, Loader2, Mic, Pencil, Reply, SendHorizontal, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { Activity } from "../../api/realtime";
+import { useDictation } from "../../hooks/useDictation";
 import { canRecordVoice, useVoiceRecorder, type RecorderProblem } from "../../hooks/useVoiceRecorder";
 import { cn, isTouchDevice } from "../../lib/utils";
 import { formatDuration } from "../../lib/voice/waveform";
+import { selectCan, useAuthStore } from "../../stores/authStore";
 import type { VoiceRecording } from "../../stores/outboxStore";
 import type { Message } from "../../types/message";
 import { IconButton } from "../ui/IconButton";
@@ -21,7 +24,9 @@ const problemText = {
   unsupported: "chat.voice.problems.unsupported",
   "too-short": "chat.voice.problems.tooShort",
   failed: "chat.voice.problems.failed",
-} as const satisfies Record<RecorderProblem, string>;
+  "no-speech": "chat.dictation.noSpeech",
+  engine: "chat.dictation.engineFailed",
+} as const satisfies Record<RecorderProblem | "no-speech" | "engine", string>;
 
 const roundButton =
   "grid size-11 shrink-0 place-items-center rounded-full outline-none transition-[box-shadow,transform,filter,background-color,color] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:scale-90";
@@ -31,6 +36,8 @@ interface ComposerProps {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  /** What you're doing, for "typing…" on the other side. */
+  onActivity: (activity: Activity) => void;
   /** A finished voice recording, ready to send. */
   onSendVoice: (recording: VoiceRecording) => void;
   onCancel: () => void;
@@ -51,6 +58,7 @@ export function Composer({
   value,
   onChange,
   onSubmit,
+  onActivity,
   onSendVoice,
   onCancel,
   onEditLast,
@@ -70,8 +78,38 @@ export function Composer({
     onProblem: (problem) => toast.error(t(problemText[problem]), { id: "voice-problem" }),
   });
   const recording = recorder.status === "recording";
+  const canSendVoice = useAuthStore(selectCan("voice.send"));
+  const canDictate = useAuthStore(selectCan("voice.transcribe"));
+
+  // What you say goes after what's already typed.
+  const dictation = useDictation({
+    onText: (text) => {
+      onChange(value.trim() ? `${value.trimEnd()} ${text}` : text);
+      requestAnimationFrame(() => {
+        const box = textareaRef.current;
+        box?.focus();
+        box?.setSelectionRange(box.value.length, box.value.length);
+      });
+    },
+    onProblem: (problem) => toast.error(t(problemText[problem]), { id: "voice-problem" }),
+  });
+  const dictating = dictation.status === "listening" || dictation.status === "finishing";
   // With nothing typed (and nothing being edited), offer the microphone instead of Send.
   const offerVoice = !editing && value.trim().length === 0 && canRecordVoice();
+
+  const record = () => {
+    if (canSendVoice) void recorder.start();
+    else toast(t("chat.voice.notAllowed"), { id: "voice-problem" });
+  };
+
+  // "Recording…" on the other side, repeated while it lasts.
+  const recordedSeconds = Math.floor(recorder.elapsedMs / 1000);
+  const wasRecording = useRef(false);
+  useEffect(() => {
+    if (recording) onActivity("recording");
+    else if (wasRecording.current) onActivity("idle");
+    wasRecording.current = recording;
+  }, [recording, recordedSeconds, onActivity]);
 
   // Grow with the text. scrollHeight leaves out any borders, so add them back; without
   // that the box could be a little short and Windows would show a scrollbar when empty.
@@ -83,7 +121,7 @@ export function Composer({
     const needed = el.scrollHeight + borders;
     el.style.height = `${Math.min(needed, MAX_HEIGHT)}px`;
     el.style.overflowY = needed > MAX_HEIGHT ? "auto" : "hidden";
-  }, [value, textareaRef, recording]);
+  }, [value, textareaRef, recording, dictating]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return; // e.g. picking a character in an IME
@@ -104,7 +142,7 @@ export function Composer({
       <div
         className={cn(
           "rounded-[1.75rem] bg-surface p-1.5 shadow-pop ring-1 ring-line transition-shadow duration-300",
-          remaining < 0 ? "ring-2 ring-danger/70" : recording ? "ring-2 ring-danger/45" : "focus-within:ring-2 focus-within:ring-primary/50",
+          remaining < 0 ? "ring-2 ring-danger/70" : recording ? "ring-2 ring-danger/45" : dictating ? "ring-2 ring-primary/50" : "focus-within:ring-2 focus-within:ring-primary/50",
         )}
       >
         {context && (
@@ -180,6 +218,8 @@ export function Composer({
               <SendHorizontal className="size-5 rtl:-scale-x-100" aria-hidden="true" />
             </button>
           </div>
+        ) : dictating ? (
+          <DictationPanel dictation={dictation} />
         ) : (
           <form
             className="flex items-end gap-1.5"
@@ -192,21 +232,40 @@ export function Composer({
               ref={textareaRef}
               rows={1}
               value={value}
-              onChange={(event) => onChange(event.target.value)}
+              onChange={(event) => {
+                onChange(event.target.value);
+                if (!editing) onActivity(event.target.value.trim() ? "typing" : "idle");
+              }}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
               aria-label={t("chat.composer.label")}
               dir="auto"
               className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-3.5 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
             />
+            {canDictate && canRecordVoice() && (
+              <button
+                type="button"
+                onClick={() => void dictation.start()}
+                disabled={dictation.status !== "idle" || recorder.status !== "idle"}
+                aria-label={t("chat.dictation.start")}
+                title={t("chat.dictation.start")}
+                className={cn(roundButton, "text-fg-muted hover:bg-fg/7 hover:text-primary")}
+              >
+                {dictation.status === "starting" ? (
+                  <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <AudioLines className="size-5" aria-hidden="true" />
+                )}
+              </button>
+            )}
             {offerVoice ? (
               <button
                 type="button"
-                onClick={() => void recorder.start()}
+                onClick={record}
                 disabled={recorder.status === "starting"}
                 aria-label={t("chat.voice.record")}
                 title={t("chat.voice.record")}
-                className={actionButton}
+                className={cn(actionButton, !canSendVoice && "bg-fg/8 bg-none text-fg-subtle shadow-none hover:shadow-none")}
               >
                 {recorder.status === "starting" ? (
                   <Loader2 className="size-5 animate-spin" aria-hidden="true" />
@@ -240,6 +299,73 @@ export function Composer({
             : t("chat.composer.charsLeft", { count: remaining })}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Dictating: the words so far, and buttons to put them in the message or drop them. */
+function DictationPanel({ dictation }: { dictation: ReturnType<typeof useDictation> }) {
+  const { t } = useTranslation();
+  const finishing = dictation.status === "finishing";
+  const note =
+    dictation.download !== null
+      ? t("chat.voice.gettingReady", { percent: Math.round(dictation.download * 100) })
+      : finishing
+        ? t("chat.dictation.finishing")
+        : t("chat.dictation.listening");
+
+  return (
+    <div
+      role="group"
+      aria-label={t("chat.dictation.label")}
+      className="animate-fade-in"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          dictation.cancel();
+        }
+      }}
+    >
+      <p
+        dir="auto"
+        aria-live="polite"
+        className={cn("scrollbar-thin max-h-40 overflow-y-auto px-3.5 pt-2.5 pb-1.5 text-base leading-6 md:text-[0.9375rem]", dictation.heard ? "text-fg" : "text-fg-subtle")}
+      >
+        {dictation.heard || note}
+      </p>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={dictation.cancel}
+          aria-label={t("chat.dictation.cancel")}
+          title={t("chat.dictation.cancel")}
+          className={cn(roundButton, "text-fg-muted hover:bg-fg/7 hover:text-fg")}
+        >
+          <X className="size-5" aria-hidden="true" />
+        </button>
+        <p className="shrink-0 text-sm font-bold text-fg tabular-nums" role="timer">
+          <span dir="ltr">{formatDuration(dictation.elapsedMs)}</span>
+        </p>
+        {finishing || dictation.download !== null ? (
+          <p className="flex min-w-0 flex-1 items-center gap-2 text-xs font-medium text-fg-muted" role="status">
+            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            <span className="truncate">{dictation.heard ? note : ""}</span>
+          </p>
+        ) : (
+          <LiveMeter levels={dictation.levels} />
+        )}
+        <button
+          type="button"
+          autoFocus
+          onClick={() => void dictation.finish()}
+          disabled={finishing}
+          aria-label={t("chat.dictation.done")}
+          title={t("chat.dictation.done")}
+          className={cn(actionButton, "disabled:opacity-60")}
+        >
+          <Check className="size-5" aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }

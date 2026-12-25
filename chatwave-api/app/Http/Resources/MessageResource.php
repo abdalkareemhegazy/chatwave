@@ -37,7 +37,8 @@ class MessageResource extends JsonResource
                     'sender' => new PublicUserResource($this->replyTo->sender),
                 ];
             }),
-            'media' => MediaResource::collection($this->whenLoaded('media')),
+            'media' => $this->whenLoaded('media', fn () => $this->media
+                ->map(fn ($media) => (new MediaResource($media))->sentBy($this->sender_id))),
             'reactions' => $this->whenLoaded('reactions', function () {
                 return $this->reactions->groupBy('emoji')->map(function ($items, $emoji) {
                     return [

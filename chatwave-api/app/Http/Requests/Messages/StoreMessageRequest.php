@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Messages;
 
+use App\Enums\Permission;
 use App\Models\Conversation;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,9 +31,12 @@ class StoreMessageRequest extends FormRequest
         'audio/mpeg', 'audio/wav', 'audio/x-wav',
     ];
 
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return true; // Participation is enforced on the route (can:send,conversation).
+        // Participation is enforced on the route (can:send,conversation).
+        return $this->hasFile('audio') && ! $this->user()->hasPermission(Permission::SendVoice)
+            ? Response::deny(__("Your role doesn't allow sending voice messages."))
+            : Response::allow();
     }
 
     public function rules(): array

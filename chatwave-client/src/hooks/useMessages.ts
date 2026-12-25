@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   useInfiniteQuery,
   useMutation,
@@ -11,20 +11,24 @@ import toast from "react-hot-toast";
 import {
   deleteMessage,
   editMessage,
+  getMessage,
   getMessages,
   markAsRead,
   sendMessage,
+  saveTranscript,
   sendVoiceMessage,
   setReaction,
   type MessagePage,
 } from "../api/messages";
 import i18n from "../i18n";
-import { getErrorMessage } from "../lib/errors";
+import { getErrorMessage, getStatus } from "../lib/errors";
 import { sameReceipts, statusOf } from "../lib/receipts";
+import { saveTranscript as rememberTranscript } from "../lib/speech/transcripts";
 import { uid } from "../lib/utils";
 import { useAuthStore } from "../stores/authStore";
+import { useRealtimeStore } from "../stores/realtimeStore";
 import { useOutboxStore, type PendingMessage, type VoiceRecording } from "../stores/outboxStore";
-import type { Message, MessageReaction, ReplyTo } from "../types/message";
+import type { Message, MessageReaction, ReplyTo, Transcript } from "../types/message";
 import type { PublicUser } from "../types/user";
 import { bumpConversation, conversationKeys, patchConversation } from "./useConversations";
 import { useDocumentVisible } from "./useDocumentVisible";
@@ -36,8 +40,10 @@ export const messageKeys = {
   poll: (conversationId: number) => ["messages", conversationId, "poll"] as const,
 };
 
-/** Until real-time updates exist, check the open conversation for new messages this often. */
+/** Without a real-time connection, check the open conversation for new messages this often. */
 const POLL_MS = 4_000;
+/** With one, this is only a safety net. */
+const CONNECTED_POLL_MS = 30_000;
 
 /**
  * Message history, oldest first. Older pages load on demand; new messages arrive by
@@ -47,6 +53,8 @@ const POLL_MS = 4_000;
 export function useMessageHistory(conversationId: number) {
   const queryClient = useQueryClient();
 
+  // Read as state, so losing the connection restarts the timer with the shorter wait.
+  const connected = useRealtimeStore((state) => state.connected);
   const history = useInfiniteQuery({
     queryKey: messageKeys.history(conversationId),
     queryFn: ({ pageParam, signal }) => getMessages(conversationId, pageParam, signal),
@@ -73,7 +81,7 @@ export function useMessageHistory(conversationId: number) {
       return latest.messages[0]?.id ?? 0;
     },
     enabled: history.isSuccess,
-    refetchInterval: POLL_MS,
+    refetchInterval: connected ? CONNECTED_POLL_MS : POLL_MS,
   });
 
   const messages = useMemo(() => {
@@ -93,7 +101,35 @@ export function useMessageHistory(conversationId: number) {
   // The newest page carries the newest receipts (it's the one that's polled).
   const receipts = history.data?.pages[0]?.receipts;
 
-  return { ...history, messages, receipts };
+  /**
+   * Loads history back to a message (to jump to a quote or a search result). Everything in
+   * between is loaded too, so the conversation stays continuous. False if it isn't there.
+   */
+  const loadUntil = useCallback(
+    async (messageId: number): Promise<boolean> => {
+      const key = messageKeys.history(conversationId);
+      await queryClient.cancelQueries({ queryKey: key, exact: true });
+      for (;;) {
+        const loaded = queryClient.getQueryData<History>(key);
+        const last = loaded?.pages.at(-1);
+        if (!loaded || !last) return false;
+        if (loaded.pages.some((page) => page.messages.some((m) => m.id === messageId))) return true;
+        if (!last.next_cursor || (last.messages.at(-1)?.id ?? 0) < messageId) return false;
+
+        const cursor = last.next_cursor;
+        const page = await getMessages(conversationId, cursor, undefined, messageId);
+        queryClient.setQueryData<History>(key, (data) =>
+          // Unless scrolling loaded the same page meanwhile.
+          data && data.pages.at(-1)?.next_cursor === cursor
+            ? { pages: [...data.pages, page], pageParams: [...data.pageParams, cursor] }
+            : data,
+        );
+      }
+    },
+    [conversationId, queryClient],
+  );
+
+  return { ...history, messages, receipts, loadUntil };
 }
 
 /** Keeps the ticks on the chat list's preview in step with the open conversation. */
@@ -133,7 +169,7 @@ function mergeNewestPage(cached: History, newest: MessagePage): History | null {
     merged.length === first.messages.length &&
     merged.every((m, i) => {
       const old = first.messages[i];
-      return m.id === old.id && m.body === old.body && m.edited_at === old.edited_at && reactionsKey(m) === reactionsKey(old);
+      return m.id === old.id && changesKey(m) === changesKey(old);
     });
 
   return unchanged
@@ -141,9 +177,14 @@ function mergeNewestPage(cached: History, newest: MessagePage): History | null {
     : { ...cached, pages: [{ ...first, messages: merged, receipts: newest.receipts }, ...rest] };
 }
 
-/** Who reacted with what, as one string: equal strings mean nothing changed. */
-function reactionsKey(message: Message): string {
-  return (message.reactions ?? []).map((r) => `${r.emoji}:${r.users.map((u) => u.id).join(",")}`).join("|");
+/** Everything about a message that can change, as one string: equal strings mean nothing did. */
+function changesKey(message: Message): string {
+  return JSON.stringify([
+    message.body,
+    message.edited_at,
+    (message.reactions ?? []).map((r) => [r.emoji, r.users.map((u) => u.id)]),
+    (message.media ?? []).map((m) => m.transcript?.text),
+  ]);
 }
 
 function updateHistory(
@@ -154,6 +195,23 @@ function updateHistory(
   queryClient.setQueryData<History>(messageKeys.history(conversationId), (data) =>
     data ? { ...data, pages: data.pages.map((page, i) => ({ ...page, messages: update(page.messages, i) })) } : data,
   );
+}
+
+/** A loaded message changed: fetch it again, or drop it if it's gone. */
+export async function refreshMessage(queryClient: QueryClient, conversationId: number, messageId: number, deleted: boolean) {
+  const loaded = queryClient
+    .getQueryData<History>(messageKeys.history(conversationId))
+    ?.pages.some((page) => page.messages.some((m) => m.id === messageId));
+  if (!loaded) return;
+
+  const drop = () => updateHistory(queryClient, conversationId, (messages) => messages.filter((m) => m.id !== messageId));
+  if (deleted) return drop();
+  try {
+    const fresh = await getMessage(messageId);
+    updateHistory(queryClient, conversationId, (messages) => messages.map((m) => (m.id === messageId ? fresh : m)));
+  } catch (error) {
+    if (getStatus(error) === 404) drop();
+  }
 }
 
 export function toReplyTo(message: Message): ReplyTo {
@@ -210,6 +268,28 @@ export function useSendMessage(conversationId: number) {
       mutation.mutate({ ...pending, status: "sending" });
     },
     discard: (pending: PendingMessage) => useOutboxStore.getState().remove(pending.clientId),
+  };
+}
+
+/**
+ * Keeps the text of a voice message: on the server, so it's on your other devices and can
+ * be searched, or just on this device when the server can't be reached.
+ */
+export function useSaveTranscript(message: Message | undefined) {
+  const queryClient = useQueryClient();
+
+  return async (mediaId: number, transcript: Transcript) => {
+    if (!message) return;
+    updateHistory(queryClient, message.conversation_id, (messages) =>
+      messages.map((m) =>
+        m.id === message.id ? { ...m, media: m.media?.map((item) => (item.id === mediaId ? { ...item, transcript } : item)) } : m,
+      ),
+    );
+    try {
+      await saveTranscript(mediaId, transcript);
+    } catch {
+      rememberTranscript(message.id, transcript);
+    }
   };
 }
 

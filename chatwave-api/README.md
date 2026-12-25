@@ -35,6 +35,12 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | POST | `/conversations/{id}/read` | Mark as read, up to `message_id` if given (otherwise everything) |
 | PUT | `/messages/{id}` | Edit your message: `body` |
 | DELETE | `/messages/{id}` | Delete your message |
+| GET | `/messages/{id}` | One message |
+| PUT | `/media/{id}/transcript` | Save the text of a voice message (`voice.transcribe`) |
+| GET | `/search?q=` | Search your messages and voice text (`messages.search`) |
+| GET | `/realtime` | How to connect to Reverb, and whether it's on |
+| POST | `/conversations/{id}/activity` | Tell the others you're typing or recording |
+| POST | `/presence/leave` | The app was closed |
 | PATCH | `/profile` | `name`, `status_text`, `show_online_status`, `read_receipts`, `locale` (`en` or `ar`) |
 | POST | `/profile/avatar` | Upload a photo (`avatar`: JPG, PNG or WebP, up to 2 MB) |
 | DELETE | `/profile/avatar` | Remove the photo |
@@ -59,6 +65,14 @@ delivered) or `seen` (they read up to it). The message list also returns
 messages it already has. Both are `null` in group chats and for roles without
 `messages.status`. `read_up_to` is `null` when either person turned off read receipts
 (only possible when their role has `receipts.hide`).
+
+### Real-time
+
+Clients listen on the private channel `user.{id}` (authorized at `/api/broadcasting/auth`).
+Events are signals that carry ids only (`message`, `receipts`, `conversation`, `presence`,
+`activity`); the app then fetches what changed, so permissions and privacy are checked in
+one place. If Reverb can't be reached, requests carry on and it's tried again after 20
+seconds (`App\Services\Realtime`).
 
 ### Admin
 

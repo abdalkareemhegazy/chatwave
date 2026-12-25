@@ -299,12 +299,12 @@
       "label": "Messages",
       "loadingOlder": "Loading older messages",
       "loading": "Loading messages",
-      "furtherBack": "That message is further back. Scroll up to load it.",
       "jumpLatest": "Jump to latest",
       "jumpNew": "New messages, jump to latest",
       "newMessages": "New messages",
       "groupStart": "This is the beginning of the group.",
-      "privateStart": "This is the beginning of your conversation with {{name}}."
+      "privateStart": "This is the beginning of your conversation with {{name}}.",
+      "notFound": "That message isn't here any more."
     },
     "bubble": {
       "reply": "Reply",
@@ -361,7 +361,9 @@
         "unsupported": "This browser can't record voice messages.",
         "tooShort": "That recording was too short to send.",
         "failed": "Recording stopped unexpectedly. Please try again."
-      }
+      },
+      "jumpHint": "Select a word to play from there",
+      "notAllowed": "Your role doesn't allow sending voice messages."
     },
     "reactions": {
       "add": "React",
@@ -418,6 +420,32 @@
       "settings": "Settings",
       "admin": "Admin dashboard",
       "signOut": "Sign out"
+    },
+    "dictation": {
+      "label": "Dictating a message",
+      "start": "Speak instead of typing",
+      "listening": "Listening… start talking",
+      "finishing": "Writing down the last words…",
+      "done": "Put the text in the message",
+      "cancel": "Cancel dictation",
+      "noSpeech": "We didn't hear any speech. Try again, a little closer to the microphone.",
+      "engineFailed": "The speech engine couldn't start. Check your connection and try again."
+    },
+    "search": {
+      "label": "Search chats and messages",
+      "chats": "Chats",
+      "messages": "Messages",
+      "searching": "Searching",
+      "none": "No messages match “{{query}}”",
+      "more": "Show more",
+      "notAllowed": "Your role allows searching chat names only."
+    },
+    "activity": {
+      "typing": "Typing…",
+      "recording": "Recording a voice message…",
+      "personTyping": "{{name}} is typing…",
+      "personRecording": "{{name}} is recording…",
+      "several": "Several people are typing…"
     }
   },
   "settings": {
@@ -566,11 +594,14 @@
           "detail": "The best results, especially in Arabic. Slow on phones and older computers."
         }
       },
-      "private": "Voice messages are converted on this device. The recording and its text aren't sent anywhere to do it.",
+      "private": "Voice is turned into text on this device, never by an outside service. The text is saved with your account so you can search it. People in the chat see the text you save for your own voice messages.",
       "storageTitle": "Downloaded speech engines",
       "storageDescription": "An engine is downloaded the first time you use it and kept on this device. Removing them frees the space; they download again when needed.",
       "remove": "Remove downloaded engines",
-      "removed": "Speech engines removed from this device"
+      "removed": "Speech engines removed from this device",
+      "automatic": "Write the text automatically",
+      "automaticHint": "Voice messages you open are written out by themselves, once a speech engine has been downloaded to this device.",
+      "locked": "Your role doesn't allow turning voice into text."
     },
     "devices": {
       "title": "Signed-in devices",
@@ -888,13 +919,18 @@
       },
       "groups": {
         "messaging": "Messaging and privacy",
-        "dashboard": "Admin dashboard"
+        "dashboard": "Admin dashboard",
+        "voice": "Voice"
       },
       "permissions": {
         "messages": {
           "status": {
             "label": "See message status",
             "description": "Ticks on their messages show when each one is delivered and seen."
+          },
+          "search": {
+            "label": "Search messages",
+            "description": "Can find messages in all of their chats, including what was said in voice messages."
           }
         },
         "receipts": {
@@ -907,6 +943,10 @@
           "hide": {
             "label": "Hide online status",
             "description": "Can hide \"Online\" and \"Last seen\" from others."
+          },
+          "typing": {
+            "label": "See who's typing",
+            "description": "Sees “Typing…” and “Recording…” while others write."
           }
         },
         "admin": {
@@ -933,6 +973,16 @@
           "system": {
             "label": "System",
             "description": "See configuration and health checks."
+          }
+        },
+        "voice": {
+          "send": {
+            "label": "Send voice messages",
+            "description": "Can record voice messages. Everyone can always listen to them."
+          },
+          "transcribe": {
+            "label": "Voice to text",
+            "description": "Can turn voice messages into text, and dictate messages instead of typing."
           }
         }
       },

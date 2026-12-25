@@ -20,8 +20,9 @@ export function loggedRoleName(name: string | undefined, key: RoleKey | undefine
 }
 
 /** The permissions, grouped the way the roles editor shows them. */
-export const PERMISSION_GROUPS: { id: "messaging" | "dashboard"; permissions: Permission[] }[] = [
-  { id: "messaging", permissions: ["messages.status", "receipts.hide", "presence.hide"] },
+export const PERMISSION_GROUPS: { id: "messaging" | "voice" | "dashboard"; permissions: Permission[] }[] = [
+  { id: "messaging", permissions: ["messages.status", "receipts.hide", "presence.hide", "presence.typing", "messages.search"] },
+  { id: "voice", permissions: ["voice.send", "voice.transcribe"] },
   {
     id: "dashboard",
     permissions: ["admin.overview", "admin.people", "admin.moderate", "admin.roles", "admin.activity", "admin.system"],

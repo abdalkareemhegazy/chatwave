@@ -9,7 +9,9 @@ import { IconButton } from "../ui/IconButton";
 import { Logo } from "../ui/Logo";
 import { SearchInput } from "../ui/SearchInput";
 import { Skeleton } from "../ui/Skeleton";
+import { selectCan, useAuthStore } from "../../stores/authStore";
 import { ConversationItem } from "./ConversationItem";
+import { MessageResults } from "./MessageResults";
 import { UserMenu } from "./UserMenu";
 
 interface SidebarProps {
@@ -23,6 +25,8 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
   const { data: conversations, isPending, isError, refetch, isRefetching } = useConversations();
   const setChatListHidden = useUIStore((s) => s.setChatListHidden);
   const [search, setSearch] = useState("");
+  const canSearch = useAuthStore(selectCan("messages.search"));
+  const searchingMessages = canSearch && search.trim().length >= 2;
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -64,7 +68,8 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
       </div>
 
       <div className="px-4 pb-3">
-        <SearchInput value={search} onChange={setSearch} label={t("chat.list.search")} />
+        <SearchInput value={search} onChange={setSearch} label={canSearch ? t("chat.search.label") : t("chat.list.search")} />
+        {!canSearch && search && <p className="mt-2 px-3 text-xs text-fg-subtle">{t("chat.search.notAllowed")}</p>}
       </div>
 
       <nav aria-label={t("chat.list.nav")} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
@@ -78,12 +83,16 @@ export function Sidebar({ activeId, onNewChat, className }: SidebarProps) {
               {t("common.retry")}
             </Button>
           </div>
-        ) : filtered.length > 0 ? (
-          <ul className="space-y-1">
-            {filtered.map((conversation) => (
-              <ConversationItem key={conversation.id} conversation={conversation} active={conversation.id === activeId} />
-            ))}
-          </ul>
+        ) : filtered.length > 0 || searchingMessages ? (
+          <>
+            {searchingMessages && filtered.length > 0 && <h3 className="px-3 pt-1 pb-1.5 text-xs font-bold text-fg-subtle">{t("chat.search.chats")}</h3>}
+            <ul className="space-y-1">
+              {filtered.map((conversation) => (
+                <ConversationItem key={conversation.id} conversation={conversation} active={conversation.id === activeId} />
+              ))}
+            </ul>
+            {searchingMessages && <MessageResults search={search.trim()} conversations={conversations ?? []} />}
+          </>
         ) : search ? (
           <div className="flex animate-fade-in flex-col items-center px-6 py-12 text-center">
             <span className="grid size-12 place-items-center rounded-2xl bg-fg/5 text-fg-subtle">

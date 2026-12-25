@@ -1,8 +1,8 @@
-import type { Transcript } from "./engine";
+import type { Transcript } from "../../types/message";
 
 /**
- * Text already converted from voice messages, remembered on this device so it's instant
- * next time. It stays here: transcripts aren't sent to the server or to other people.
+ * Text converted from voice messages that isn't on the server: converted before ChatWave
+ * saved it there, or while the server couldn't be reached. Remembered on this device only.
  */
 const STORAGE_KEY = "chatwave-transcripts";
 const KEEP = 200;

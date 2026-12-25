@@ -201,20 +201,16 @@ Symfony 8.1 releases need 8.4.1).
 
 These are missing features or larger design decisions rather than bugs.
 
-1. **Real-time messaging.** Reverb is installed and configured, but no events are
-   broadcast; the client polls (4 s for the open chat, 10 s for the list). To finish it:
-   broadcast message created/updated/deleted events on private per-conversation
-   channels; authorize them in `routes/channels.php` (participants only); register the
-   broadcasting auth route under `api` + `auth:sanctum` (it currently uses the `web`
-   middleware); restrict Reverb's `allowed_origins` (currently `*`); then connect
-   `laravel-echo` in the client (already a dependency) and slow polling to a fallback.
+1. ~~**Real-time messaging.**~~ Done after the audit: signals with ids only on one private
+   channel per person, authorized with the same token as the API; allowed origins follow
+   `CORS_ALLOWED_ORIGINS`; polling remains as the fallback. The API limit is now 300
+   requests a minute per signed-in user (120 signed out), since signals cause refetches.
 2. ~~**Presence.**~~ Done after the audit: activity is recorded (at most once a minute),
    people show as online for two minutes after their last request, signing out marks
    you offline, and a privacy setting hides it.
-3. **Media in messages.** Schema and resource exist; there's no upload endpoint. (Profile
-   photos are done: type and size validated, random names, SVG refused.) Validate type
-   and size, store privately, serve through signed URLs.
-4. **Reactions.** Schema and resource exist; there's no endpoint to add or remove one.
+3. **Media in messages.** Voice messages are done (private storage, participants only).
+   Photos, videos and files aren't yet.
+4. ~~**Reactions.**~~ Done after the audit.
 5. ~~**Blocking.**~~ Done after the audit, enforced by the API: in a private chat where
    either person blocked the other, neither can send; the blocked person can't start a
    new chat and no longer sees your online status or last seen. Block from a chat's

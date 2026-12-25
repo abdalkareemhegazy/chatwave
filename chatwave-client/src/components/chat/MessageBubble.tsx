@@ -59,12 +59,14 @@ export function MessageBubble({
   const [pickerOpen, setPickerOpen] = useState(false);
   const canEdit = mine && message.type === "text";
   const voice = message.type === "audio" ? (message.media?.[0] ?? null) : null;
+  // Text to copy: what was written, or what was said.
+  const copyable = message.body || voice?.transcript?.text || null;
   const reactions = message.reactions ?? [];
   const myReaction = reactions.find((reaction) => reaction.users.some((user) => user.id === meId))?.emoji ?? null;
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(message.body ?? "");
+      await navigator.clipboard.writeText(copyable ?? "");
       toast.success(t("chat.bubble.copied"));
     } catch {
       toast.error(t("chat.bubble.copyFailed"));
@@ -112,7 +114,7 @@ export function MessageBubble({
                 {t("chat.bubble.reply")}
               </DropdownMenu.Item>
             )}
-            {message.body && (
+            {copyable && (
               <DropdownMenu.Item className={menuItem} onSelect={() => void copy()}>
                 <Copy aria-hidden="true" />
                 {t("chat.bubble.copy")}
@@ -126,7 +128,7 @@ export function MessageBubble({
             )}
             {mine && (
               <>
-                {(canInteract || message.body) && <DropdownMenu.Separator className={menuSeparator} />}
+                {(canInteract || copyable) && <DropdownMenu.Separator className={menuSeparator} />}
                 <DropdownMenu.Item className={cn(menuItem, menuItemDanger)} onSelect={() => onDelete(message)}>
                   <Trash2 aria-hidden="true" />
                   {t("chat.bubble.delete")}
@@ -140,7 +142,7 @@ export function MessageBubble({
   );
 
   // A received voice message from someone else, with a block in place, has nothing to offer.
-  const hasActions = canInteract || mine || Boolean(message.body);
+  const hasActions = canInteract || mine || Boolean(copyable);
 
   return (
     // tabIndex lets a tap on touch screens reveal the actions (via focus-within).
@@ -168,7 +170,7 @@ export function MessageBubble({
           meId={meId}
           onQuoteClick={onQuoteClick}
           meta={meta}
-          voice={message.type === "audio" ? <VoiceMessage media={voice} messageId={message.id} mine={mine} meta={meta} /> : undefined}
+          voice={message.type === "audio" ? <VoiceMessage media={voice} message={message} mine={mine} meta={meta} /> : undefined}
         />
         {reactions.length > 0 && (
           <Reactions reactions={reactions} meId={meId} mine={mine} disabled={!canInteract} onToggle={(emoji) => onReact(message, emoji)} />

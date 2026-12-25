@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
-import { ArrowDown, Loader2 } from "lucide-react";
+import { ArrowDown, Loader2, Mic } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { statusOf } from "../../lib/receipts";
 import { cn, formatDayLabel } from "../../lib/utils";
+import { selectActivity, useRealtimeStore } from "../../stores/realtimeStore";
 import type { PendingMessage } from "../../stores/outboxStore";
 import type { Conversation } from "../../types/conversation";
 import type { Message, Receipts } from "../../types/message";
@@ -27,6 +28,10 @@ interface MessageListProps {
   hasOlder: boolean;
   isLoadingOlder: boolean;
   loadOlder: () => void;
+  /** Loads history back to a message; false if it isn't in this conversation any more. */
+  loadUntil: (messageId: number) => Promise<boolean>;
+  /** A message to go to (from a search result). A new object goes there again. */
+  jumpTo: { messageId: number } | null;
   /** Whether messages can be sent here (false when there's a block): no replies or reactions. */
   canInteract: boolean;
   onReply: (message: Message) => void;
@@ -76,6 +81,8 @@ export function MessageList({
   hasOlder,
   isLoadingOlder,
   loadOlder,
+  loadUntil,
+  jumpTo,
   canInteract,
   onReply,
   onEdit,
@@ -119,17 +126,38 @@ export function MessageList({
     if (pendingCount > 0) scrollRef.current?.scrollTo({ top: 0 });
   }, [pendingCount]);
 
-  const scrollToMessage = (id: number) => {
-    const element = document.getElementById(`message-${id}`);
+  const [finding, setFinding] = useState(false);
+  const scrollToMessage = async (id: number) => {
+    let element = document.getElementById(`message-${id}`);
+    const near = element !== null;
     if (!element) {
-      toast(t("chat.messages.furtherBack"));
+      setFinding(true);
+      const found = await loadUntil(id).catch(() => false);
+      setFinding(false);
+      // Give the newly loaded messages a moment to appear.
+      for (let i = 0; found && !element && i < 30; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        element = document.getElementById(`message-${id}`);
+      }
+    }
+    if (!element) {
+      toast(t("chat.messages.notFound"));
       return;
     }
-    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Far away, go straight there rather than scrolling past everything in between.
+    element.scrollIntoView({ behavior: near ? "smooth" : "instant", block: "center" });
     element.classList.remove("animate-flash");
     void element.offsetWidth; // restart the highlight animation
     element.classList.add("animate-flash");
   };
+
+  const goTo = useRef(scrollToMessage);
+  useEffect(() => {
+    goTo.current = scrollToMessage;
+  });
+  useEffect(() => {
+    if (jumpTo && !isLoading) void goTo.current(jumpTo.messageId);
+  }, [jumpTo, isLoading]);
 
   const onScroll = () => {
     const el = scrollRef.current;
@@ -157,7 +185,7 @@ export function MessageList({
             <MessagesSkeleton />
           ) : (
             <>
-              {isLoadingOlder && (
+              {(isLoadingOlder || finding) && (
                 <div className="flex justify-center py-3" role="status">
                   <Loader2 className="size-5 animate-spin text-fg-subtle" aria-label={t("chat.messages.loadingOlder")} />
                 </div>
@@ -187,7 +215,7 @@ export function MessageList({
                       onEdit={onEdit}
                       onDelete={onDelete}
                       onReact={onReact}
-                      onQuoteClick={scrollToMessage}
+                      onQuoteClick={(id) => void scrollToMessage(id)}
                     />
                   ))}
                 </section>
@@ -201,9 +229,11 @@ export function MessageList({
                   first={index === 0 && messages.at(-1)?.sender.id !== meId}
                   onRetry={onRetry}
                   onDiscard={onDiscard}
-                  onQuoteClick={scrollToMessage}
+                  onQuoteClick={(id) => void scrollToMessage(id)}
                 />
               ))}
+
+              {conversation && <ActivityBubble conversationId={conversation.id} />}
             </>
           )}
         </div>
@@ -223,6 +253,23 @@ export function MessageList({
           {hasUnseen && <span>{t("chat.messages.newMessages")}</span>}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Three dots (or a microphone) where the next message will appear. */
+function ActivityBubble({ conversationId }: { conversationId: number }) {
+  const people = useRealtimeStore(selectActivity(conversationId));
+  if (people.length === 0) return null;
+  // The header says who, in words.
+  return (
+    <div aria-hidden="true" className="mt-3.5 flex origin-bottom-left animate-bubble-in rtl:origin-bottom-right">
+      <span className="flex h-10 items-center gap-1.5 rounded-[1.375rem] rounded-es-[0.4rem] bg-bubble-in px-4 text-fg-subtle shadow-soft ring-1 ring-line">
+        {people.every((person) => person.activity === "recording") && <Mic className="me-0.5 size-4 text-danger" />}
+        {[0, 1, 2].map((dot) => (
+          <span key={dot} className="size-1.5 animate-typing rounded-full bg-current" style={{ animationDelay: `${dot * 160}ms` }} />
+        ))}
+      </span>
     </div>
   );
 }

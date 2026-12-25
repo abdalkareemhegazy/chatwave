@@ -1,12 +1,7 @@
 import { LANGUAGES } from "../../i18n/languages";
-import type { SpeechModel } from "../../stores/uiStore";
+import { useUIStore, type SpeechModel } from "../../stores/uiStore";
+import type { Transcript } from "../../types/message";
 import { MODEL_CACHE, SAMPLE_RATE, SPEECH_MODELS, type TranscribeEvent, type TranscribeRequest } from "./models";
-
-export interface Transcript {
-  text: string;
-  /** The language it was heard as ("ar", "en"). */
-  language: string;
-}
 
 export interface TranscribeOptions {
   model: SpeechModel;
@@ -42,7 +37,7 @@ function engine(): Worker {
     else if (message.type === "listening") job.options.onListening?.();
     else {
       jobs.delete(message.id);
-      if (message.type === "done") job.resolve({ text: message.text, language: message.language });
+      if (message.type === "done") job.resolve({ text: message.text, language: message.language, words: message.words });
       else job.reject(new Error(message.message));
     }
   };
@@ -80,7 +75,18 @@ async function decode(recording: Blob): Promise<Float32Array> {
  * it; after that it works offline.
  */
 export async function transcribe(recording: Blob, options: TranscribeOptions): Promise<Transcript> {
-  const audio = await decode(recording);
+  return run(await decode(recording), options);
+}
+
+/**
+ * Downloads the model (the first time) and loads it, so the first words of a dictation
+ * don't have to wait for it.
+ */
+export async function getReady(options: TranscribeOptions): Promise<void> {
+  await run(new Float32Array(0), options);
+}
+
+async function run(audio: Float32Array, options: TranscribeOptions): Promise<Transcript> {
   const id = nextId++;
   const request: TranscribeRequest = {
     id,
@@ -90,10 +96,12 @@ export async function transcribe(recording: Blob, options: TranscribeOptions): P
     candidates: Object.keys(LANGUAGES),
   };
 
-  return new Promise<Transcript>((resolve, reject) => {
+  const transcript = await new Promise<Transcript>((resolve, reject) => {
     jobs.set(id, { resolve, reject, options });
     engine().postMessage(request, [audio.buffer]);
   });
+  useUIStore.getState().setSpeechDownloaded(options.model);
+  return transcript;
 }
 
 /** Frees the space downloaded models take up; they download again when next needed. */
@@ -102,5 +110,6 @@ export async function removeDownloadedModels(): Promise<void> {
   worker = null;
   for (const job of jobs.values()) job.reject(new Error("The speech models were removed."));
   jobs.clear();
+  useUIStore.getState().setSpeechDownloaded(null);
   if (typeof caches !== "undefined") await caches.delete(MODEL_CACHE);
 }

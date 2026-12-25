@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\ConversationService;
 use Illuminate\Database\Seeder;
@@ -49,6 +50,8 @@ class DemoSeeder extends Seeder
                 'status_text' => 'Signed up with my phone',
             ]))->forceFill(['phone_verified_at' => now()])->save();
         }
+
+        User::whereNull('role_id')->update(['role_id' => Role::member()->id]);
 
         // Presence, so "Online" and "Last seen" show up. Yuki keeps it private.
         foreach ([

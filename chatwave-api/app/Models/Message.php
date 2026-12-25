@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SearchText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -13,7 +14,7 @@ class Message extends Model
     /**
      * Relations MessageResource needs; load these wherever messages are returned.
      */
-    public const RESOURCE_RELATIONS = ['sender', 'media', 'reactions.user', 'replyTo.sender'];
+    public const RESOURCE_RELATIONS = ['sender', 'media.transcripts', 'reactions.user', 'replyTo.sender'];
 
     protected $fillable = [
         'conversation_id',
@@ -29,6 +30,15 @@ class Message extends Model
         'is_edited' => 'boolean',
         'edited_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $message) {
+            if ($message->isDirty('body')) {
+                $message->search_text = $message->body === null ? null : SearchText::normalize($message->body);
+            }
+        });
+    }
 
     public function conversation()
     {

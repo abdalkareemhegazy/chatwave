@@ -1,5 +1,5 @@
 import api from '../lib/axios';
-import type { Message, Receipts } from '../types/message';
+import type { Message, Receipts, Transcript } from '../types/message';
 
 export interface MessagePage {
   messages: Message[];
@@ -12,13 +12,20 @@ export interface MessagePage {
 export async function getMessages(
   conversationId: number,
   cursor?: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** Load at least back to this message. */
+  until?: number
 ): Promise<MessagePage> {
   const res = await api.get(`/conversations/${conversationId}/messages`, {
-    params: cursor ? { cursor } : {},
+    params: { ...(cursor && { cursor }), ...(until && { until }) },
     signal,
   });
   return res.data;
+}
+
+export async function getMessage(messageId: number): Promise<Message> {
+  const res = await api.get(`/messages/${messageId}`);
+  return res.data.message;
 }
 
 export async function sendMessage(
@@ -54,6 +61,21 @@ function extensionOf(mimeType: string): string {
 /** A message's file (a voice recording). Private, so it's fetched with your sign-in. */
 export async function getMedia(mediaId: number, signal?: AbortSignal): Promise<Blob> {
   const res = await api.get(`/media/${mediaId}`, { responseType: 'blob', signal });
+  return res.data;
+}
+
+/** Saves your text for a voice message (everyone sees the sender's, unless they have their own). */
+export async function saveTranscript(mediaId: number, transcript: Transcript): Promise<void> {
+  await api.put(`/media/${mediaId}/transcript`, transcript);
+}
+
+/** Messages from all of your chats, by what was written or said. Newest first. */
+export async function searchMessages(
+  q: string,
+  cursor: string | null,
+  signal?: AbortSignal
+): Promise<{ messages: Message[]; next_cursor: string | null }> {
+  const res = await api.get('/search', { params: { q, ...(cursor && { cursor }) }, signal });
   return res.data;
 }
 

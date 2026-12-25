@@ -16,6 +16,7 @@ import {
 } from "../../hooks/useMessages";
 import { getDraft, setDraft } from "../../lib/drafts";
 import { cn, formatMoment, isTouchDevice } from "../../lib/utils";
+import { useSendActivity } from "../../hooks/useRealtime";
 import { useNow } from "../../hooks/useNow";
 import { useAuthStore } from "../../stores/authStore";
 import { useOutboxStore, type VoiceRecording } from "../../stores/outboxStore";
@@ -27,6 +28,7 @@ import { Button } from "../ui/Button";
 import { buttonStyles } from "../ui/buttonStyles";
 import { IconButton } from "../ui/IconButton";
 import { Skeleton } from "../ui/Skeleton";
+import { useActivityText } from "./activity";
 import { Composer } from "./Composer";
 import { ContactInfoPanel } from "./ContactInfoPanel";
 import { DeleteMessageDialog } from "./DeleteMessageDialog";
@@ -44,6 +46,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   const edit = useEditMessage(conversationId);
   const remove = useDeleteMessage(conversationId);
   const react = useReactToMessage(conversationId);
+  const sendActivity = useSendActivity(conversationId);
 
   const [text, setText] = useState(() => getDraft(conversationId));
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -61,6 +64,12 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   useEffect(() => {
     if (!isTouchDevice()) textareaRef.current?.focus();
   }, []);
+
+  // Search results open the chat at a message.
+  const jumpTo = useMemo(() => {
+    const messageId = (location.state as { messageId?: number } | null)?.messageId;
+    return messageId ? { messageId } : null;
+  }, [location.state]);
 
   const openedFromChat = (location.state as { fromChat?: boolean } | null)?.fromChat === true;
   const openInfo = () => navigate(`/chat/${conversationId}/info`, { state: { fromChat: true } });
@@ -193,6 +202,8 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
           hasOlder={history.hasNextPage}
           isLoadingOlder={history.isFetchingNextPage}
           loadOlder={() => void history.fetchNextPage()}
+          loadUntil={history.loadUntil}
+          jumpTo={jumpTo}
           canInteract={conversation?.can_message ?? false}
           onReply={startReply}
           onEdit={startEdit}
@@ -209,6 +220,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
             value={text}
             onChange={updateText}
             onSubmit={submit}
+            onActivity={sendActivity}
             onSendVoice={submitVoice}
             onCancel={cancel}
             onEditLast={editLast}
@@ -258,8 +270,11 @@ function ThreadHeader({
   const isPrivate = conversation?.type === "private";
   const online = isPrivate && conversation.is_online === true;
 
+  const activity = useActivityText(conversation);
   let subtitle = "";
-  if (conversation?.type === "group") {
+  if (activity) {
+    subtitle = activity;
+  } else if (conversation?.type === "group") {
     subtitle = conversation.group?.description ?? t("chat.thread.group");
   } else if (online) {
     subtitle = t("chat.thread.online");
@@ -302,7 +317,7 @@ function ThreadHeader({
             {subtitle && (
               <span
                 dir="auto"
-                className={cn("block truncate text-xs", online ? "font-semibold text-success" : "font-medium text-fg-subtle")}
+                className={cn("block truncate text-xs", online || activity ? "font-semibold text-success" : "font-medium text-fg-subtle")}
               >
                 {subtitle}
               </span>
