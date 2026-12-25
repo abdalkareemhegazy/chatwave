@@ -6,6 +6,7 @@ import { selectCanAccessAdmin, selectIsAuthenticated, useAuthStore } from "./sto
 import { useApplyTheme } from "./hooks/useApplyTheme";
 import { FullScreenLoader } from "./components/ui/FullScreenLoader";
 import { CallCenter } from "./components/calls/CallCenter";
+import { Notifier } from "./components/Notifier";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -28,6 +29,7 @@ function RequireAuth() {
     <>
       <Outlet />
       <CallCenter />
+      <Notifier />
     </>
   );
 }

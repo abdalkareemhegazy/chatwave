@@ -10,7 +10,10 @@ import "./i18n";
 import "./index.css";
 import App from "./App";
 import { FullScreenLoader } from "./components/ui/FullScreenLoader";
+import { setUpApp } from "./lib/pwa";
 import { queryClient } from "./lib/queryClient";
+
+setUpApp();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

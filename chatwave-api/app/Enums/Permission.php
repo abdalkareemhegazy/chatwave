@@ -36,6 +36,9 @@ enum Permission: string
     /** Name people with @ in groups, so they're told. */
     case MentionPeople = 'messages.mention';
 
+    /** Notifications on their computer or phone. (Shown by the app; the API has no part in it.) */
+    case Notifications = 'notifications.desktop';
+
     /** Make new messages in a chat delete themselves after a while. */
     case DisappearingMessages = 'chats.disappear';
 

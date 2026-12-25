@@ -473,7 +473,7 @@
       "removeShort": "Remove",
       "preparing": "Opening…",
       "addMore": "Add more",
-      "attach": "Add photos or files",
+      "attach": "Attach",
       "photosAndVideos": "Photos and videos",
       "anyFile": "File",
       "mediaNotAllowed": "Your role doesn't allow sending photos and videos.",
@@ -690,6 +690,10 @@
       "devices": {
         "title": "Devices",
         "description": "Where you're signed in"
+      },
+      "notifications": {
+        "title": "Notifications and app",
+        "description": "Alerts, sound and installing the app"
       }
     },
     "profile": {
@@ -1267,6 +1271,12 @@
             "label": "Create polls",
             "description": "Ask a question with answers to choose from. Everyone can vote."
           }
+        },
+        "notifications": {
+          "desktop": {
+            "label": "Notifications",
+            "description": "Alerts on their computer or phone about new messages and calls."
+          }
         }
       },
       "deleteDialog": {
@@ -1382,5 +1392,26 @@
     "hint": "New messages delete themselves for everyone after this time. Earlier ones stay.",
     "notAllowed": "Your role doesn't allow changing this.",
     "adminsOnly": "You can't change this here."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Know about new messages and calls while you're doing something else. This is for this device only. Muted and archived chats stay quiet.",
+    "show": "Show notifications",
+    "showHint": "While ChatWave is open in a tab or a window, even in the background.",
+    "preview": "Show the message",
+    "previewHint": "When off, notifications only say who wrote.",
+    "sound": "Sound for new messages",
+    "soundHint": "A short, soft sound.",
+    "newMessage": "New message",
+    "ready": "Notifications are on.",
+    "blocked": "The browser is blocking notifications for this site. Allow them in the site's settings (the icon beside the address).",
+    "unsupported": "This browser can't show notifications here. They need a secure address (https).",
+    "notAllowed": "Your role doesn't include notifications.",
+    "offline": "You're offline. Everything catches up when you're back.",
+    "installTitle": "Install ChatWave",
+    "installDescription": "Its own window and icon on your computer or phone, and it opens without a connection.",
+    "install": "Install",
+    "installed": "Installed on this device.",
+    "installHow": "In Chrome or Edge, open the browser's menu and choose \"Install\". On an iPhone, open Share in Safari, then \"Add to Home Screen\"."
   }
 }

@@ -16,6 +16,13 @@ interface UIState {
   /** Desktop: hide the conversation list while a chat is open. */
   chatListHidden: boolean;
   setChatListHidden: (hidden: boolean) => void;
+  /** Notifications on this device (the browser has to allow them too). */
+  notifications: boolean;
+  /** A short sound with a new message. */
+  notificationSound: boolean;
+  /** Show what the message says, not just who it's from. */
+  notificationPreview: boolean;
+  setNotifications: (change: Partial<Pick<UIState, "notifications" | "notificationSound" | "notificationPreview">>) => void;
   voiceSpeed: VoiceSpeed;
   setVoiceSpeed: (speed: VoiceSpeed) => void;
   speechModel: SpeechModel;
@@ -37,6 +44,10 @@ export const useUIStore = create<UIState>()(
       setTheme: (theme) => set({ theme }),
       chatListHidden: false,
       setChatListHidden: (chatListHidden) => set({ chatListHidden }),
+      notifications: false,
+      notificationSound: true,
+      notificationPreview: true,
+      setNotifications: (change) => set(change),
       voiceSpeed: 1,
       setVoiceSpeed: (voiceSpeed) => set({ voiceSpeed }),
       speechModel: "balanced",

@@ -35,6 +35,8 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   the chat can open them.
 - Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
+- Notifications for messages and calls while the app is open in the background, with a soft
+  sound; muted chats stay quiet. Installs like an app, and opens without a connection
 - Disappearing messages: per chat, new messages delete themselves (files too) after a day, a
   week or 90 days
 - Scheduled messages: write now, send later; edit, send at once or cancel until then
@@ -130,6 +132,7 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Notifications | Alerts on their computer or phone |
 | Disappearing messages | Making a chat's new messages delete themselves |
 | Schedule messages | Having a message sent later |
 | Create polls | Asking a question with answers to vote on (everyone can vote) |
@@ -257,6 +260,9 @@ cd chatwave-client && npm run lint && npm run check:locales && npm run build
   apps over HTTPS.
 - Keep a queue worker running (`php artisan queue:work`).
 - Keep Reverb running (`php artisan reverb:start`) behind HTTPS, for real-time.
+- Serve `sw.js` and `index.html` with `Cache-Control: no-cache`, so updates arrive at once
+  (files in `assets/` never change and can be kept forever). Notifications and installing
+  need HTTPS too.
 - Calls, like the microphone, only work over HTTPS (or on `localhost`). Without a TURN
   server some mobile and office networks can't connect: see `CALLS_TURN_URLS`.
 - Serve the client with `Cross-Origin-Opener-Policy: same-origin` and
