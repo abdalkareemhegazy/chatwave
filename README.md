@@ -29,7 +29,11 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   key): automatically once the speech engine is downloaded, with the words lighting up as
   they play and each word a place to jump to. The same engine types what you say into the
   message box.
-- Search every chat at once, including what was said in voice messages. Arabic is matched
+- Photos, videos and files: from the + button, by pasting or by dragging them in, up to 10
+  at once with a caption and 100 MB each. A full-screen viewer (zoom, swipe, arrow keys),
+  and everything shared in a chat under its contact info. Files are private: only people in
+  the chat can open them.
+- Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
 - Real-time with Laravel Reverb: messages, ticks, reactions, edits, "typing…",
   "recording…" and who's online show up at once. Without Reverb, or when it stops, the app
@@ -111,6 +115,8 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Send photos and videos | Photos and videos in chats |
+| Send files | Documents and any other files |
 | Send voice messages | Recording and sending voice messages |
 | Voice to text | Turning voice messages into text, and dictation |
 | Overview, People, Moderate, Roles, Activity log, System | Each area of the admin dashboard (any one of them opens `/admin`) |
@@ -146,6 +152,14 @@ device; the sound is never sent to a speech service. To host the models yourself
 The finished text is saved with your account, so it's there on your other devices. The
 sender's own text is shown to everyone in the chat; text made by anyone else is shown only
 to them.
+
+### Photos, videos and files
+
+Files are sent in 2 MB pieces, so PHP's own upload limits (`upload_max_filesize` is 2 MB by
+default) don't need changing, and a dropped connection picks up where it stopped. Photos are
+scaled to at most 2560 pixels on the sender's device, which also removes where they were
+taken; choose **File** to send the original. The small previews are made there too, so the
+server doesn't need the `gd` extension. Everything is kept in `storage/app/private`.
 
 ### Languages
 

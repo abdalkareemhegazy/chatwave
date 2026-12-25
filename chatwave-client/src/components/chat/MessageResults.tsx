@@ -63,7 +63,10 @@ function Result({ message, term, chat }: { message: Message; term: string; chat:
   const { t } = useTranslation();
   const meId = useAuthStore((s) => s.user?.id);
   const spoken = message.type === "audio";
-  const text = (spoken ? message.media?.[0]?.transcript?.text : message.body) ?? "";
+  // By what was said, or written, or a file's name.
+  const names = message.media?.filter((media) => media.kind === "file").map((media) => media.file_name) ?? [];
+  const written = [message.body, ...names].filter((part): part is string => Boolean(part));
+  const text = (spoken ? message.media?.[0]?.transcript?.text : (written.find((part) => findTerm(part, term)) ?? written[0])) ?? "";
   const sender = message.sender.id === meId ? t("chat.bubble.you") : message.sender.name.split(" ")[0];
 
   return (

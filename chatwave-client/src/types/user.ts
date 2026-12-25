@@ -15,6 +15,8 @@ export type Permission =
   | "presence.hide"
   | "presence.typing"
   | "messages.search"
+  | "media.send"
+  | "files.send"
   | "voice.send"
   | "voice.transcribe"
   | "admin.overview"

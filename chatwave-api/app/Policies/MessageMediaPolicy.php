@@ -39,7 +39,7 @@ class MessageMediaPolicy
             return $view;
         }
 
-        if (! str_starts_with($media->mime_type, 'audio/')) {
+        if ($media->kind !== 'voice') {
             return Response::denyAsNotFound();
         }
 

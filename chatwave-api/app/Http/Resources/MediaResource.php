@@ -21,17 +21,22 @@ class MediaResource extends JsonResource
 
     public function toArray(Request $request): array
     {
-        $transcript = $this->senderId !== null && $request->user()
+        // Conversation previews don't load the text.
+        $transcript = $this->senderId !== null && $request->user() && $this->resource->relationLoaded('transcripts')
             ? $this->resource->transcriptFor($request->user(), $this->senderId)
             : null;
 
         return [
             'id' => $this->id,
+            'kind' => $this->kind,
             'file_name' => $this->file_name,
             'file_size' => $this->file_size,
             'mime_type' => $this->mime_type,
             // Private: fetched with the viewer's token, never a public link.
             'url' => $this->url,
+            'width' => $this->width,
+            'height' => $this->height,
+            'has_thumbnail' => $this->thumbnail_path !== null,
             'duration_ms' => $this->duration_ms,
             'waveform' => $this->waveform,
             // Null until someone whose text this person sees has converted it.

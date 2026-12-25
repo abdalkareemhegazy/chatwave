@@ -208,8 +208,10 @@ These are missing features or larger design decisions rather than bugs.
 2. ~~**Presence.**~~ Done after the audit: activity is recorded (at most once a minute),
    people show as online for two minutes after their last request, signing out marks
    you offline, and a privacy setting hides it.
-3. **Media in messages.** Voice messages are done (private storage, participants only).
-   Photos, videos and files aren't yet.
+3. ~~**Media in messages.**~~ Done after the audit: voice messages, photos, videos and
+   files. What a file is gets decided by its contents, files are stored privately under
+   random names, served to participants only with `nosniff` and a sandboxing policy, and
+   links for playing a video are signed for one person and expire.
 4. ~~**Reactions.**~~ Done after the audit.
 5. ~~**Blocking.**~~ Done after the audit, enforced by the API: in a private chat where
    either person blocked the other, neither can send; the blocked person can't start a

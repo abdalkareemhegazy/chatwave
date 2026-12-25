@@ -12,8 +12,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Finds messages across all of your conversations, by what was written and by what was
- * said in voice messages (the text you'd see under them).
+ * Finds messages across all of your conversations, by what was written, by what was
+ * said in voice messages (the text you'd see under them), and by the names of files.
  */
 class SearchController extends Controller
 {

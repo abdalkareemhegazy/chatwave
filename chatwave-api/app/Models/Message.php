@@ -35,9 +35,19 @@ class Message extends Model
     {
         static::saving(function (self $message) {
             if ($message->isDirty('body')) {
-                $message->search_text = $message->body === null ? null : SearchText::normalize($message->body);
+                $message->search_text = $message->searchText();
             }
         });
+    }
+
+    /**
+     * What search looks at: the text, and the names of files.
+     */
+    public function searchText(): ?string
+    {
+        $names = $this->exists && $this->type === 'file' ? $this->media()->where('kind', 'file')->pluck('file_name') : collect();
+
+        return SearchText::normalize(collect([$this->body, ...$names])->filter()->implode(' ')) ?: null;
     }
 
     public function conversation()

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Messages\StoreMessageRequest;
 use App\Http\Requests\Messages\UpdateMessageRequest;
@@ -9,6 +10,8 @@ use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\MessageMedia;
+use App\Models\Upload;
+use App\Services\Attachments;
 use App\Services\ConversationService;
 use App\Services\Realtime;
 use App\Support\MessageReceipts;
@@ -18,6 +21,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -29,7 +33,7 @@ class MessageController extends Controller
 
     private const MAX_PAGE = 300;
 
-    public function __construct(protected ConversationService $conversationService, protected Realtime $realtime) {}
+    public function __construct(protected ConversationService $conversationService, protected Realtime $realtime, protected Attachments $attachments) {}
 
     public function index(Request $request, Conversation $conversation): JsonResponse
     {
@@ -58,8 +62,15 @@ class MessageController extends Controller
         ]);
     }
 
+    /**
+     * Text, a voice message, or files (see StoreMessageRequest).
+     */
     public function store(StoreMessageRequest $request, Conversation $conversation): JsonResponse
     {
+        if ($request->filled('attachments')) {
+            return $this->storeAttachments($request, $conversation);
+        }
+
         /** @var UploadedFile|null $audio */
         $audio = $request->file('audio');
         // Recordings go on the private disk: only participants may download them.
@@ -78,6 +89,7 @@ class MessageController extends Controller
 
                 if ($audio) {
                     $message->media()->create([
+                        'kind' => 'voice',
                         'file_path' => $path,
                         'file_name' => 'voice-message.'.pathinfo($path, PATHINFO_EXTENSION),
                         'file_size' => $audio->getSize(),
@@ -101,6 +113,56 @@ class MessageController extends Controller
         }
 
         $this->realtime->messageChanged($message, $request->user(), 'created');
+
+        return $this->respond($request, $message, 201);
+    }
+
+    /**
+     * Photos and videos, or files. The message's type is what's in it: "image", "video", or
+     * "file" as soon as one of them is just a file.
+     */
+    private function storeAttachments(StoreMessageRequest $request, Conversation $conversation): JsonResponse
+    {
+        $user = $request->user();
+        $attachments = collect($request->validated('attachments'));
+        $uploads = Upload::where('user_id', $user->id)->findMany($attachments->pluck('upload_id'))->keyBy('id');
+
+        foreach ($attachments as $index => $attachment) {
+            if (! $uploads->get($attachment['upload_id'])?->isComplete()) {
+                throw ValidationException::withMessages(["attachments.{$index}.upload_id" => __("That file hasn't finished uploading. Try again.")]);
+            }
+        }
+
+        $infos = $attachments->map(fn ($attachment) => $this->attachments->inspect($uploads[$attachment['upload_id']], (bool) ($attachment['as_file'] ?? false)));
+        $kinds = $infos->pluck('kind')->unique();
+        abort_if($kinds->contains('file') && ! $user->hasPermission(Permission::SendFiles), 403, __("Your role doesn't allow sending files."));
+        abort_if($kinds->diff(['file'])->isNotEmpty() && ! $user->hasPermission(Permission::SendMedia), 403, __("Your role doesn't allow sending photos and videos."));
+
+        $stored = [];
+        try {
+            $message = DB::transaction(function () use ($request, $conversation, $user, $attachments, $uploads, $infos, $kinds, &$stored) {
+                $message = $conversation->messages()->create([
+                    'sender_id' => $user->id,
+                    'type' => $kinds->contains('file') ? 'file' : ($kinds->contains('image') ? 'image' : 'video'),
+                    'body' => $request->validated('body'),
+                    'reply_to_id' => $request->validated('reply_to_id'),
+                ]);
+                foreach ($attachments as $index => $attachment) {
+                    $this->attachments->attach($message, $uploads[$attachment['upload_id']], $infos[$index], $attachment, $stored);
+                }
+                $message->forceFill(['search_text' => $message->searchText()])->saveQuietly();
+                $conversation->touch();
+
+                return $message;
+            });
+        } catch (Throwable $e) {
+            Storage::disk(MessageMedia::DISK)->delete($stored);
+
+            throw $e;
+        }
+
+        $uploads->each->delete();
+        $this->realtime->messageChanged($message, $user, 'created');
 
         return $this->respond($request, $message, 201);
     }
@@ -138,7 +200,7 @@ class MessageController extends Controller
 
     public function destroy(Request $request, Message $message): JsonResponse
     {
-        // "Removed for everyone" includes the recording itself, not just the message row.
+        // "Removed for everyone" includes the files themselves, not just the message row.
         $media = $message->media()->get();
 
         DB::transaction(function () use ($message) {
@@ -146,7 +208,7 @@ class MessageController extends Controller
             $message->delete();
         });
 
-        Storage::disk(MessageMedia::DISK)->delete($media->pluck('file_path')->all());
+        Storage::disk(MessageMedia::DISK)->delete($media->flatMap(fn (MessageMedia $item) => $item->paths())->all());
 
         $this->realtime->messageChanged($message, $request->user(), 'deleted');
 

@@ -4,11 +4,13 @@ export interface Message {
   id: number;
   conversation_id: number;
   sender: PublicUser;
-  /** "audio" is a voice message: no body, one recording in `media`. */
-  type: "text" | "image" | "file" | "audio" | "system";
+  /**
+   * "audio" is a voice message: no body, one recording in `media`. "image" and "video" may
+   * hold several of both, and "file" anything; their body is a caption.
+   */
+  type: "text" | "image" | "video" | "file" | "audio" | "system";
   body: string | null;
   reply_to?: ReplyTo | null;
-  /** Not included in a conversation's last_message preview. */
   media?: MessageMedia[];
   reactions?: MessageReaction[];
   /** On your own messages: whether it has reached the other person, and whether they've read it. */
@@ -37,11 +39,15 @@ export interface ReplyTo {
 
 export interface MessageMedia {
   id: number;
+  kind: "voice" | "image" | "video" | "file";
   file_name: string;
   file_size: number;
   mime_type: string;
   /** Private: download it with the API client (it needs your sign-in), not as a link. */
   url: string;
+  width: number | null;
+  height: number | null;
+  has_thumbnail: boolean;
   duration_ms: number | null;
   /** Loudness over time, 0 to 100, for drawing a waveform before the audio is downloaded. */
   waveform: number[] | null;

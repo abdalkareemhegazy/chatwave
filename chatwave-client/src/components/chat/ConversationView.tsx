@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowLeft, Ban, Info, MessageCircleOff, PanelLeftOpen, X } from "lucide-react";
+import { ArrowLeft, Ban, FileUp, Info, MessageCircleOff, PanelLeftOpen, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useAttachments } from "../../hooks/useAttachments";
 import { useBlockActions } from "../../hooks/useBlocks";
+import { useFileDrop } from "../../hooks/useFileDrop";
 import { useConversation } from "../../hooks/useConversations";
 import {
   toReplyTo,
@@ -32,6 +34,7 @@ import { useActivityText } from "./activity";
 import { Composer } from "./Composer";
 import { ContactInfoPanel } from "./ContactInfoPanel";
 import { DeleteMessageDialog } from "./DeleteMessageDialog";
+import { MediaViewer } from "./media/MediaViewer";
 import { MessageList } from "./MessageList";
 
 export function ConversationView({ conversationId, infoOpen }: { conversationId: number; infoOpen: boolean }) {
@@ -42,7 +45,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   const { conversation, notFound } = useConversation(conversationId);
   const history = useMessageHistory(conversationId);
   const pending = useOutboxStore(useShallow((s) => s.pending.filter((p) => p.conversationId === conversationId)));
-  const { send, sendVoice, retry, discard } = useSendMessage(conversationId);
+  const { send, sendVoice, sendAttachments, retry, discard } = useSendMessage(conversationId);
   const edit = useEditMessage(conversationId);
   const remove = useDeleteMessage(conversationId);
   const react = useReactToMessage(conversationId);
@@ -51,6 +54,14 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   const [text, setText] = useState(() => getDraft(conversationId));
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<{ message: Message; draft: string } | null>(null);
+  const attachments = useAttachments();
+  const canAttach = conversation?.can_message === true && editing === null;
+  const drop = useFileDrop((files) => {
+    void attachments.add(files);
+    textareaRef.current?.focus();
+  }, canAttach);
+  /** What's open on the whole screen, and the messages to page through (or the chat's own). */
+  const [viewing, setViewing] = useState<{ mediaId: number; messages: Message[] | null } | null>(null);
   const [deleting, setDeleting] = useState<Message | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -130,7 +141,8 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
 
   const submit = () => {
     const body = text.trim();
-    if (!body) return;
+    const files = editing ? [] : attachments.attachments;
+    if (!body && files.length === 0) return;
 
     if (editing) {
       const { message, draft } = editing;
@@ -150,7 +162,12 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
       return;
     }
 
-    send(body, replyTo ? toReplyTo(replyTo) : null);
+    if (files.length > 0) {
+      sendAttachments(body, files, replyTo ? toReplyTo(replyTo) : null);
+      attachments.clear();
+    } else {
+      send(body, replyTo ? toReplyTo(replyTo) : null);
+    }
     setText("");
     setReplyTo(null);
     setDraft(conversationId, "");
@@ -164,7 +181,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
   };
 
   const editLast = () => {
-    const last = history.messages.findLast((m) => m.sender.id === meId && m.type === "text");
+    const last = history.messages.findLast((m) => m.sender.id === meId && m.body !== null && m.type !== "system");
     if (last) startEdit(last);
   };
 
@@ -189,7 +206,15 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
 
   return (
     <div className="relative flex min-h-0 flex-1 animate-fade-in">
-      <div className="thread-wallpaper flex min-w-0 flex-1 flex-col">
+      <div className="thread-wallpaper relative flex min-w-0 flex-1 flex-col" {...drop.handlers}>
+        {drop.over && (
+          <div className="pointer-events-none absolute inset-3 z-30 grid animate-fade-in place-items-center rounded-3xl border-2 border-dashed border-primary bg-surface/90">
+            <p className="flex flex-col items-center gap-3 font-display text-lg font-bold text-primary">
+              <FileUp className="size-10" aria-hidden="true" />
+              {t("chat.media.dropHere")}
+            </p>
+          </div>
+        )}
         <ThreadHeader conversation={conversation} onOpenInfo={openInfo} onClose={closeChat} />
 
         <MessageList
@@ -209,6 +234,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
           onEdit={startEdit}
           onDelete={setDeleting}
           onReact={(message, emoji) => react.mutate({ message, emoji })}
+          onOpenMedia={(mediaId) => setViewing({ mediaId, messages: null })}
           onRetry={retry}
           onDiscard={discard}
         />
@@ -222,6 +248,7 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
             onSubmit={submit}
             onActivity={sendActivity}
             onSendVoice={submitVoice}
+            attachments={attachments}
             onCancel={cancel}
             onEditLast={editLast}
             replyTo={replyTo}
@@ -233,7 +260,18 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
         )}
       </div>
 
-      {showInfo && conversation && <ContactInfoPanel conversation={conversation} onClose={closeInfo} />}
+      {showInfo && conversation && <ContactInfoPanel conversation={conversation} onClose={closeInfo} onOpenMedia={(mediaId, messages) => setViewing({ mediaId, messages })} />}
+
+      <MediaViewer
+        messages={viewing?.messages ?? history.messages}
+        mediaId={viewing?.mediaId ?? null}
+        onChange={(mediaId) => setViewing((current) => current && { ...current, mediaId })}
+        onClose={() => setViewing(null)}
+        onGoTo={(messageId) => {
+          setViewing(null);
+          navigate(`/chat/${conversationId}`, { replace: true, state: { messageId } });
+        }}
+      />
 
       <DeleteMessageDialog
         message={deleting}

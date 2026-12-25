@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
-import { Mic } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../stores/authStore";
 import { cn, formatListTime, formatNumber } from "../../lib/utils";
 import type { Conversation } from "../../types/conversation";
 import { Avatar } from "../ui/Avatar";
 import { useActivityText } from "./activity";
+import { MessageSnippet } from "./MessageSnippet";
 import { MessageStatusIcon } from "./MessageStatusIcon";
 
 export function ConversationItem({ conversation, active }: { conversation: Conversation; active: boolean }) {
@@ -53,16 +53,7 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
                 <>
                   {/* Your own last message: its ticks, or "You:" where status isn't shown. */}
                   {mine && (last.status ? <MessageStatusIcon status={last.status} /> : <span className="shrink-0 text-fg-subtle">{t("chat.item.you")}</span>)}
-                  {last.type === "audio" ? (
-                    <>
-                      <Mic className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{t("chat.voice.label")}</span>
-                    </>
-                  ) : (
-                    <span dir="auto" className="truncate">
-                      {last.body}
-                    </span>
-                  )}
+                  <MessageSnippet message={last} />
                 </>
               ) : (
                 t("chat.item.noMessages")

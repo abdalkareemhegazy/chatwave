@@ -9,7 +9,11 @@ import { cn, isTouchDevice } from "../../lib/utils";
 import { formatDuration } from "../../lib/voice/waveform";
 import { selectCan, useAuthStore } from "../../stores/authStore";
 import type { VoiceRecording } from "../../stores/outboxStore";
+import type { useAttachments } from "../../hooks/useAttachments";
 import type { Message } from "../../types/message";
+import { AttachMenu } from "./AttachMenu";
+import { AttachmentTray } from "./media/AttachmentTray";
+import { MessageSnippet } from "./MessageSnippet";
 import { IconButton } from "../ui/IconButton";
 
 export const MAX_MESSAGE_LENGTH = 5000;
@@ -40,6 +44,8 @@ interface ComposerProps {
   onActivity: (activity: Activity) => void;
   /** A finished voice recording, ready to send. */
   onSendVoice: (recording: VoiceRecording) => void;
+  /** Photos, videos and files waiting to be sent. */
+  attachments: ReturnType<typeof useAttachments>;
   onCancel: () => void;
   /** Arrow Up in an empty box edits your last message. */
   onEditLast: () => void;
@@ -60,6 +66,7 @@ export function Composer({
   onSubmit,
   onActivity,
   onSendVoice,
+  attachments,
   onCancel,
   onEditLast,
   replyTo,
@@ -69,7 +76,10 @@ export function Composer({
   textareaRef,
 }: ComposerProps) {
   const { t } = useTranslation();
-  const canSend = value.trim().length > 0 && value.length <= MAX_MESSAGE_LENGTH;
+  const files = editing ? [] : attachments.attachments;
+  const hasFiles = files.length > 0 || (!editing && attachments.preparing > 0);
+  const canSend =
+    (value.trim().length > 0 || files.length > 0) && value.length <= MAX_MESSAGE_LENGTH && (editing !== null || attachments.preparing === 0);
   const remaining = MAX_MESSAGE_LENGTH - value.length;
   const context = editing ?? replyTo;
 
@@ -95,7 +105,16 @@ export function Composer({
   });
   const dictating = dictation.status === "listening" || dictation.status === "finishing";
   // With nothing typed (and nothing being edited), offer the microphone instead of Send.
-  const offerVoice = !editing && value.trim().length === 0 && canRecordVoice();
+  const offerVoice = !editing && !hasFiles && value.trim().length === 0 && canRecordVoice();
+
+  const mediaInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const pick = (what: "media" | "files") => (what === "media" ? mediaInput : fileInput).current?.click();
+  const picked = (input: HTMLInputElement, asFile: boolean) => {
+    void attachments.add([...(input.files ?? [])], asFile);
+    input.value = ""; // so the same file can be chosen again
+    textareaRef.current?.focus();
+  };
 
   const record = () => {
     if (canSendVoice) void recorder.start();
@@ -160,16 +179,9 @@ export function Composer({
                     ? t("chat.composer.replyingToSelf")
                     : t("chat.composer.replyingTo", { name: replyTo?.sender.name })}
               </p>
-              {context.type === "audio" ? (
-                <p className="flex items-center gap-1.5 text-sm text-fg-muted">
-                  <Mic className="size-3.5 shrink-0" aria-hidden="true" />
-                  {t("chat.voice.label")}
-                </p>
-              ) : (
-                <p dir="auto" className="truncate text-sm text-fg-muted">
-                  {context.body}
-                </p>
-              )}
+              <p className="text-sm text-fg-muted">
+                <MessageSnippet message={context} />
+              </p>
             </div>
             <IconButton
               icon={X}
@@ -179,6 +191,17 @@ export function Composer({
             />
           </div>
         )}
+
+        {hasFiles && !recording && !dictating && (
+          <AttachmentTray
+            attachments={files}
+            preparing={attachments.preparing}
+            onRemove={attachments.remove}
+            onAdd={() => pick(files.every((file) => file.kind === "file") && files.length > 0 ? "files" : "media")}
+          />
+        )}
+        <input ref={mediaInput} type="file" accept="image/*,video/*" multiple hidden data-testid="pick-media" onChange={(event) => picked(event.target, false)} />
+        <input ref={fileInput} type="file" multiple hidden data-testid="pick-files" onChange={(event) => picked(event.target, true)} />
 
         {recording ? (
           // Recording: discard on one side, send on the other, the time and loudness between.
@@ -228,6 +251,7 @@ export function Composer({
               if (canSend) onSubmit();
             }}
           >
+            {!editing && <AttachMenu onPick={pick} className={cn(roundButton, "text-fg-muted hover:bg-fg/7 hover:text-primary")} />}
             <textarea
               ref={textareaRef}
               rows={1}
@@ -237,10 +261,17 @@ export function Composer({
                 if (!editing) onActivity(event.target.value.trim() ? "typing" : "idle");
               }}
               onKeyDown={handleKeyDown}
-              placeholder={placeholder}
+              onPaste={(event) => {
+                // Copying from Word or Excel brings a picture of the text along: prefer the text.
+                const pasted = [...event.clipboardData.files];
+                if (editing || pasted.length === 0 || event.clipboardData.types.includes("text/plain")) return;
+                event.preventDefault();
+                void attachments.add(pasted);
+              }}
+              placeholder={hasFiles ? t("chat.media.captionPlaceholder") : placeholder}
               aria-label={t("chat.composer.label")}
               dir="auto"
-              className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-3.5 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
+              className="scrollbar-thin min-h-11 flex-1 resize-none overflow-y-hidden bg-transparent px-2 py-2.5 text-base leading-6 text-fg outline-none placeholder:text-fg-subtle md:text-[0.9375rem]"
             />
             {canDictate && canRecordVoice() && (
               <button

@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\RealtimeController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\TranscriptController;
+use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\RecordPresence;
@@ -51,6 +52,13 @@ Route::prefix('auth')->group(function () {
 Route::get('/avatars/{file}', [AvatarController::class, 'show'])
     ->where('file', '[A-Za-z0-9]{20,64}\.(jpg|jpeg|png|webp)')
     ->name('avatars.show');
+
+// Temporary links to a message's file, made for one person (see MediaController::link).
+Route::get('/media/{media}/open', [MediaController::class, 'open'])
+    ->whereNumber('media')
+    ->middleware('signed')
+    ->withoutMiddleware('throttle:api')
+    ->name('media.open');
 
 // Protected routes. Suspended accounts are turned away; RecordPresence keeps "online" and
 // "last seen" current.
@@ -117,11 +125,24 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
     Route::delete('/messages/{message}/reaction', [ReactionController::class, 'destroy'])
         ->can('react', 'message');
 
-    // Voice recordings: private, so the app downloads them with the viewer's token
+    // Files for a message, sent in pieces first
+    Route::post('/uploads', [UploadController::class, 'store']);
+    Route::put('/uploads/{upload}', [UploadController::class, 'append'])->whereUlid('upload');
+    Route::delete('/uploads/{upload}', [UploadController::class, 'destroy'])->whereUlid('upload');
+
+    // Photos, videos, files and recordings: private, so the app downloads them with the viewer's token
     Route::get('/media/{media}', [MediaController::class, 'show'])
         ->whereNumber('media')
         ->can('view', 'media')
         ->name('media.show');
+    Route::get('/media/{media}/thumbnail', [MediaController::class, 'thumbnail'])
+        ->whereNumber('media')
+        ->can('view', 'media');
+    Route::get('/media/{media}/link', [MediaController::class, 'link'])
+        ->whereNumber('media')
+        ->can('view', 'media');
+    Route::get('/conversations/{conversation}/media', [MediaController::class, 'shared'])
+        ->can('view', 'conversation');
     // What's said in a voice message, as the person's own device heard it
     Route::put('/media/{media}/transcript', [TranscriptController::class, 'update'])
         ->whereNumber('media')

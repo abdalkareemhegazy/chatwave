@@ -1,14 +1,18 @@
 import { useState, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import toast from "react-hot-toast";
-import { CircleAlert, Copy, Mic, MoreHorizontal, Pencil, Reply, RotateCcw, Trash2 } from "lucide-react";
+import { CircleAlert, Copy, MoreHorizontal, Pencil, Reply, RotateCcw, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatLocale } from "../../i18n";
 import { cn, formatNumber, formatTime } from "../../lib/utils";
-import type { PendingMessage } from "../../stores/outboxStore";
+import { useOutboxStore, type PendingMessage } from "../../stores/outboxStore";
 import type { Message, MessageReaction, MessageStatus, ReplyTo } from "../../types/message";
 import { IconButton } from "../ui/IconButton";
 import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menuStyles";
+import { FileFace, FileRow } from "./media/FileRow";
+import { MediaGrid, PendingMediaGrid } from "./media/MediaGrid";
+import { visualMedia } from "./media/viewerItems";
+import { MessageSnippet } from "./MessageSnippet";
 import { MessageStatusIcon } from "./MessageStatusIcon";
 import { MessageText } from "./MessageText";
 import { ReactionPicker } from "./ReactionPicker";
@@ -35,6 +39,8 @@ interface MessageBubbleProps extends Position {
   /** Your reaction: an emoji, or null to take it back. */
   onReact: (message: Message, emoji: string | null) => void;
   onQuoteClick: (messageId: number) => void;
+  /** Opens a photo or video on the whole screen. */
+  onOpenMedia: (mediaId: number) => void;
 }
 
 const bubbleWidth = "max-w-[min(85%,40rem)] md:max-w-[min(72%,40rem)]";
@@ -53,11 +59,14 @@ export function MessageBubble({
   onDelete,
   onReact,
   onQuoteClick,
+  onOpenMedia,
 }: MessageBubbleProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const canEdit = mine && message.type === "text";
+  const canEdit = mine && message.body !== null && message.type !== "audio" && message.type !== "system";
+  const visual = visualMedia(message);
+  const files = (message.media ?? []).filter((media) => media.kind === "file");
   const voice = message.type === "audio" ? (message.media?.[0] ?? null) : null;
   // Text to copy: what was written, or what was said.
   const copyable = message.body || voice?.transcript?.text || null;
@@ -171,6 +180,8 @@ export function MessageBubble({
           onQuoteClick={onQuoteClick}
           meta={meta}
           voice={message.type === "audio" ? <VoiceMessage media={voice} message={message} mine={mine} meta={meta} /> : undefined}
+          visual={visual.length > 0 ? <MediaGrid media={visual} onOpen={onOpenMedia} /> : undefined}
+          files={files.length > 0 ? files.map((media) => <FileRow key={media.id} media={media} onColor={mine} />) : undefined}
         />
         {reactions.length > 0 && (
           <Reactions reactions={reactions} meId={meId} mine={mine} disabled={!canInteract} onToggle={(emoji) => onReact(message, emoji)} />
@@ -248,6 +259,8 @@ export function PendingBubble({
 }) {
   const { t } = useTranslation();
   const failed = pending.status === "failed";
+  const visual = pending.attachments?.filter((attachment) => attachment.kind !== "file") ?? [];
+  const files = pending.attachments?.filter((attachment) => attachment.kind === "file") ?? [];
   const meta = failed ? (
     <CircleAlert className="inline size-3.5 align-[-0.2em]" aria-label={t("status.failed")} />
   ) : (
@@ -257,7 +270,7 @@ export function PendingBubble({
   return (
     <div className={cn("flex flex-col items-end", first ? "mt-3.5" : "mt-[3px]")}>
       {/* It grows out of the corner nearest the message box. */}
-      <div className={cn("flex origin-bottom-right animate-bubble-in flex-col items-end rtl:origin-bottom-left", bubbleWidth, !failed && "opacity-80")}>
+      <div className={cn("flex origin-bottom-right animate-bubble-in flex-col items-end rtl:origin-bottom-left", bubbleWidth, !failed && !pending.attachments && "opacity-80")}>
         <Bubble
           mine
           first={first}
@@ -268,6 +281,26 @@ export function PendingBubble({
           onQuoteClick={onQuoteClick}
           meta={meta}
           voice={pending.voice ? <VoiceMessage local={pending.voice} mine meta={meta} /> : undefined}
+          visual={
+            visual.length > 0 ? (
+              <div className="relative">
+                <PendingMediaGrid attachments={visual} />
+                {!failed && <SendingFiles pending={pending} onCancel={() => onDiscard(pending)} />}
+              </div>
+            ) : undefined
+          }
+          files={
+            files.length > 0 ? (
+              <>
+                {files.map((attachment) => (
+                  <div key={attachment.id} className="flex items-center gap-3 rounded-2xl bg-white/14 p-2">
+                    <FileFace name={attachment.file.name} size={attachment.file.size} onColor />
+                    {!failed && visual.length === 0 && attachment === files[0] && <SendingFiles pending={pending} onCancel={() => onDiscard(pending)} inline />}
+                  </div>
+                ))}
+              </>
+            ) : undefined
+          }
         />
       </div>
       {failed && (
@@ -291,6 +324,41 @@ export function PendingBubble({
   );
 }
 
+/** How far the files of a message have got, and a way to stop them. */
+function SendingFiles({ pending, onCancel, inline = false }: { pending: PendingMessage; onCancel: () => void; inline?: boolean }) {
+  const { t } = useTranslation();
+  const progress = useOutboxStore((s) => s.progress[pending.clientId] ?? 0);
+  return (
+    <button
+      type="button"
+      onClick={onCancel}
+      aria-label={t("chat.media.stop")}
+      title={t("chat.media.stop")}
+      className={cn(
+        "grid size-12 shrink-0 place-items-center rounded-full bg-black/55 text-white outline-none transition-colors hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white",
+        inline ? "size-10" : "absolute inset-0 m-auto",
+      )}
+    >
+      <svg viewBox="0 0 40 40" className="col-start-1 row-start-1 size-full -rotate-90" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-label={t("chat.media.sending")}>
+        <circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" strokeWidth="2.5" className="opacity-25" />
+        <circle
+          cx="20"
+          cy="20"
+          r="17"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={`${Math.max(3, progress * 100)} 100`}
+          className="transition-[stroke-dasharray] duration-200"
+        />
+      </svg>
+      <X className="col-start-1 row-start-1 size-4" aria-hidden="true" />
+    </button>
+  );
+}
+
 function Bubble({
   mine,
   first,
@@ -300,6 +368,8 @@ function Bubble({
   meId,
   meta,
   voice,
+  visual,
+  files,
   onQuoteClick,
 }: Position & {
   body: string;
@@ -308,6 +378,9 @@ function Bubble({
   meta: ReactNode;
   /** A voice message's player, in place of text (it shows the time itself). */
   voice?: ReactNode;
+  /** Photos and videos, above the text (their caption). */
+  visual?: ReactNode;
+  files?: ReactNode;
   onQuoteClick: (messageId: number) => void;
 }) {
   const { t } = useTranslation();
@@ -316,6 +389,7 @@ function Bubble({
       className={cn(
         "min-w-0 rounded-[1.375rem] px-4 py-2.5",
         voice && "px-3",
+        (visual || files) && "p-1.5",
         mine ? "bubble-out" : "bg-bubble-in text-bubble-in-fg shadow-soft ring-1 ring-line",
         // Inside a run, the corners on the sender's side tighten; the last one gets a tail.
         mine && !first && "rounded-se-lg",
@@ -338,32 +412,39 @@ function Bubble({
           <span className={cn("block font-bold", mine ? "text-bubble-out-fg" : "text-primary")}>
             {reply.sender.id === meId ? t("chat.bubble.you") : reply.sender.name}
           </span>
-          {reply.type === "audio" ? (
-            <span className="flex items-center gap-1.5 opacity-85">
-              <Mic className="size-3.5 shrink-0" aria-hidden="true" />
-              {t("chat.voice.label")}
-            </span>
-          ) : (
-            <span dir="auto" className="line-clamp-2 opacity-85">
-              {reply.body}
-            </span>
-          )}
+          <span className="block opacity-85">
+            <MessageSnippet message={reply} className="line-clamp-2" />
+          </span>
         </button>
       )}
-      {voice ?? (
-        <p dir="auto" className="text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap">
-          <MessageText text={body} />
-          <span
-            className={cn(
-              "float-end ms-3 mt-[0.45rem] text-[0.6875rem] leading-none font-medium select-none",
-              mine ? "text-bubble-out-fg/95" : "text-fg-subtle",
-            )}
-          >
-            {/* Isolated so a time inside right-to-left text doesn't read "AM 9:11". */}
-            <span dir="auto">{meta}</span>
-          </span>
-        </p>
+      {visual && (
+        <div className="relative">
+          {visual}
+          {/* Nothing below to hold the time: it goes on the picture. */}
+          {!body && !files && (
+            <span className="pointer-events-none absolute end-2 bottom-2 rounded-full bg-black/55 px-2 py-1 text-[0.6875rem] leading-none font-medium text-white select-none">
+              <span dir="auto">{meta}</span>
+            </span>
+          )}
+        </div>
       )}
+      {files && <div className={cn("flex w-[min(18rem,68vw)] max-w-full flex-col gap-1", visual && "mt-1.5")}>{files}</div>}
+      {voice ??
+        ((body || files || !visual) && (
+          <p dir="auto" className={cn("text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap", (visual || files) && "max-w-[min(20rem,68vw)] px-2.5 pt-1.5 pb-1")}>
+            <MessageText text={body} />
+            <span
+              className={cn(
+                "float-end ms-3 mt-[0.45rem] text-[0.6875rem] leading-none font-medium select-none",
+                files && !body && "mt-0",
+                mine ? "text-bubble-out-fg/95" : "text-fg-subtle",
+              )}
+            >
+              {/* Isolated so a time inside right-to-left text doesn't read "AM 9:11". */}
+              <span dir="auto">{meta}</span>
+            </span>
+          </p>
+        ))}
     </div>
   );
 }

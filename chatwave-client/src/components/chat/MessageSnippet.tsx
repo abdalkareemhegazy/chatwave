@@ -1,0 +1,45 @@
+import { File, Image, Mic, Video, type LucideIcon } from "lucide-react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { cn } from "../../lib/utils";
+import type { Message, MessageMedia } from "../../types/message";
+
+interface Snippet {
+  type?: Message["type"];
+  body: string | null;
+  media?: MessageMedia[];
+}
+
+const ICONS: Partial<Record<Message["type"], LucideIcon>> = { audio: Mic, image: Image, video: Video, file: File };
+
+function snippetText({ type, body, media }: Snippet, t: TFunction): string {
+  if (body) return body;
+  const count = media?.length ?? 1;
+  switch (type) {
+    case "audio":
+      return t("chat.voice.label");
+    case "image":
+      if (count === 1) return t("chat.media.photo");
+      return media?.some((item) => item.kind === "video") ? t("chat.media.mixed", { count }) : t("chat.media.photos", { count });
+    case "video":
+      return count === 1 ? t("chat.media.video") : t("chat.media.videos", { count });
+    case "file":
+      return count === 1 ? (media?.[0].file_name ?? t("chat.media.file")) : t("chat.media.files", { count });
+    default:
+      return "";
+  }
+}
+
+/** A message in one or two lines: its text, or what it is ("Photo", "Voice message"). */
+export function MessageSnippet({ message, className }: { message: Snippet; className?: string }) {
+  const { t } = useTranslation();
+  const Icon = message.type && ICONS[message.type];
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
+      <span dir="auto" className={cn("min-w-0", className ?? "truncate")}>
+        {snippetText(message, t)}
+      </span>
+    </span>
+  );
+}

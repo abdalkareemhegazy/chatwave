@@ -446,6 +446,59 @@
       "personTyping": "{{name}} is typing…",
       "personRecording": "{{name}} is recording…",
       "several": "Several people are typing…"
+    },
+    "media": {
+      "photo": "Photo",
+      "video": "Video",
+      "file": "File",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos",
+      "videos_one": "{{count}} video",
+      "videos_other": "{{count}} videos",
+      "mixed_one": "{{count}} photo or video",
+      "mixed_other": "{{count}} photos and videos",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "openMore_one": "Open, {{count}} more",
+      "openMore_other": "Open, {{count}} more",
+      "openPhoto": "Open photo",
+      "openVideo": "Play video",
+      "downloadFile": "Save {{name}}",
+      "downloadFailed": "Couldn't save the file.",
+      "download": "Save to device",
+      "toSend": "Ready to send",
+      "remove": "Remove {{name}}",
+      "removeShort": "Remove",
+      "preparing": "Opening…",
+      "addMore": "Add more",
+      "attach": "Add photos or files",
+      "photosAndVideos": "Photos and videos",
+      "anyFile": "File",
+      "mediaNotAllowed": "Your role doesn't allow sending photos and videos.",
+      "filesNotAllowed": "Your role doesn't allow sending files.",
+      "captionPlaceholder": "Add a caption",
+      "dropHere": "Drop to add to this chat",
+      "empty": "“{{name}}” is empty.",
+      "tooLarge": "“{{name}}” is larger than 100 MB.",
+      "tooMany_one": "You can send {{count}} at once.",
+      "tooMany_other": "You can send up to {{count}} at once.",
+      "sending": "Sending files",
+      "stop": "Stop sending",
+      "position": "{{index}} of {{total}}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "showInChat": "Show in chat",
+      "previous": "Previous",
+      "next": "Next",
+      "loading": "Loading…",
+      "loadFailed": "Couldn't open the photo.",
+      "videoFailed": "This browser can't play the video. Save it to watch it in another app.",
+      "all": "All photos and videos",
+      "shared": "Shared in this chat",
+      "tabMedia": "Media",
+      "tabFiles": "Files",
+      "noMedia": "Photos and videos you share show up here.",
+      "noFiles": "Files you share show up here."
     }
   },
   "settings": {
@@ -920,7 +973,8 @@
       "groups": {
         "messaging": "Messaging and privacy",
         "dashboard": "Admin dashboard",
-        "voice": "Voice"
+        "voice": "Voice",
+        "files": "Photos and files"
       },
       "permissions": {
         "messages": {
@@ -983,6 +1037,18 @@
           "transcribe": {
             "label": "Voice to text",
             "description": "Can turn voice messages into text, and dictate messages instead of typing."
+          }
+        },
+        "media": {
+          "send": {
+            "label": "Send photos and videos",
+            "description": "Share photos and videos in chats."
+          }
+        },
+        "files": {
+          "send": {
+            "label": "Send files",
+            "description": "Share documents and other files, up to 100 MB each."
           }
         }
       },

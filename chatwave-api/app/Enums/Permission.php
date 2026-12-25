@@ -26,6 +26,12 @@ enum Permission: string
     /** Record and send voice messages. */
     case SendVoice = 'voice.send';
 
+    /** Send photos and videos. */
+    case SendMedia = 'media.send';
+
+    /** Send documents and other files. */
+    case SendFiles = 'files.send';
+
     /** Turn voice into text: under voice messages, and dictating into the message box. */
     case TranscribeVoice = 'voice.transcribe';
 

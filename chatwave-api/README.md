@@ -31,7 +31,14 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | GET | `/conversations/{id}` | One conversation |
 | DELETE | `/conversations/{id}` | Leave a group conversation |
 | GET | `/conversations/{id}/messages` | History, newest first; pass `cursor` for older. Also returns `receipts` (see below) |
-| POST | `/conversations/{id}/messages` | Send: `body`, optional `reply_to_id` |
+| POST | `/conversations/{id}/messages` | Send `body`, or `audio` with `duration_ms`, or `attachments` (finished uploads) with `body` as the caption. Optional `reply_to_id` |
+| POST | `/uploads` | Start sending a file: `name`, `size` |
+| PUT | `/uploads/{id}?offset=` | The next piece, as the request body (up to 4 MB). Answers how much has `received` |
+| DELETE | `/uploads/{id}` | Give up on a file |
+| GET | `/media/{id}` | A message's file |
+| GET | `/media/{id}/thumbnail` | The small picture of a photo or video |
+| GET | `/media/{id}/link` | Temporary links to play or save it without a token |
+| GET | `/conversations/{id}/media?kind=` | What's been shared: `media`, `files` or `voice` |
 | POST | `/conversations/{id}/read` | Mark as read, up to `message_id` if given (otherwise everything) |
 | PUT | `/messages/{id}` | Edit your message: `body` |
 | DELETE | `/messages/{id}` | Delete your message |

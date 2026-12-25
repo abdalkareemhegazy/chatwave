@@ -38,6 +38,7 @@ interface MessageListProps {
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
   onReact: (message: Message, emoji: string | null) => void;
+  onOpenMedia: (mediaId: number) => void;
   onRetry: (pending: PendingMessage) => void;
   onDiscard: (pending: PendingMessage) => void;
 }
@@ -88,6 +89,7 @@ export function MessageList({
   onEdit,
   onDelete,
   onReact,
+  onOpenMedia,
   onRetry,
   onDiscard,
 }: MessageListProps) {
@@ -216,6 +218,7 @@ export function MessageList({
                       onDelete={onDelete}
                       onReact={onReact}
                       onQuoteClick={(id) => void scrollToMessage(id)}
+                      onOpenMedia={onOpenMedia}
                     />
                   ))}
                 </section>

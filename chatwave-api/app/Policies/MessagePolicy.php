@@ -18,9 +18,12 @@ class MessagePolicy
         return Gate::forUser($user)->inspect('view', $message->conversation);
     }
 
+    /**
+     * Your own text, including the caption under photos and files.
+     */
     public function update(User $user, Message $message): Response
     {
-        return $this->isActiveAuthor($user, $message) && $message->type === 'text'
+        return $this->isActiveAuthor($user, $message) && ($message->type === 'text' || ($message->body !== null && in_array($message->type, ['image', 'video', 'file'], true)))
             ? Response::allow()
             : Response::deny(__('You can only edit your own messages.'));
     }

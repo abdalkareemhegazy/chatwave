@@ -6,6 +6,8 @@ import { useBlockActions } from "../../hooks/useBlocks";
 import { useNow } from "../../hooks/useNow";
 import { cn, formatMoment } from "../../lib/utils";
 import type { Conversation } from "../../types/conversation";
+import type { Message } from "../../types/message";
+import { SharedMedia } from "./media/SharedMedia";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { alertContent, dialogDescription, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
@@ -16,7 +18,15 @@ import { IconButton } from "../ui/IconButton";
  * whether they're online, their about text, and blocking.
  * Full screen on phones, a drawer over the chat on medium screens, a column beside it on wide ones.
  */
-export function ContactInfoPanel({ conversation, onClose }: { conversation: Conversation; onClose: () => void }) {
+export function ContactInfoPanel({
+  conversation,
+  onClose,
+  onOpenMedia,
+}: {
+  conversation: Conversation;
+  onClose: () => void;
+  onOpenMedia: (mediaId: number, messages: Message[]) => void;
+}) {
   const { t } = useTranslation();
   const person = conversation.participant;
   const name = conversation.name ?? person?.name ?? t("chat.info.contact");
@@ -98,6 +108,8 @@ export function ContactInfoPanel({ conversation, onClose }: { conversation: Conv
             {person?.status_text || <span className="text-fg-subtle">{t("chat.info.nothing")}</span>}
           </p>
         </section>
+
+        <SharedMedia conversationId={conversation.id} onOpenMedia={onOpenMedia} />
 
         {person && (
           <section className="card p-1.5">

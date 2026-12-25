@@ -19,6 +19,7 @@ class TranscriptTest extends TestCase
         $message = $conversation->messages()->create(['sender_id' => $sender->id, 'type' => 'audio']);
 
         return $message->media()->create([
+            'kind' => 'voice',
             'file_path' => 'voice/x.webm', 'file_name' => 'voice-message.webm', 'file_size' => 10,
             'mime_type' => 'audio/webm', 'duration_ms' => 3000, 'waveform' => [1, 2],
         ]);

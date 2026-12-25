@@ -21,11 +21,14 @@ import {
   type MessagePage,
 } from "../api/messages";
 import i18n from "../i18n";
+import { discardUploads, sendAttachments } from "../api/uploads";
+import type { Attachment } from "../lib/attachments";
 import { getErrorMessage, getStatus } from "../lib/errors";
 import { sameReceipts, statusOf } from "../lib/receipts";
 import { saveTranscript as rememberTranscript } from "../lib/speech/transcripts";
 import { uid } from "../lib/utils";
 import { useAuthStore } from "../stores/authStore";
+import { mediaKeys } from "./useMedia";
 import { useRealtimeStore } from "../stores/realtimeStore";
 import { useOutboxStore, type PendingMessage, type VoiceRecording } from "../stores/outboxStore";
 import type { Message, MessageReaction, ReplyTo, Transcript } from "../types/message";
@@ -218,6 +221,14 @@ export function toReplyTo(message: Message): ReplyTo {
   return { id: message.id, type: message.type, body: message.body, sender: message.sender };
 }
 
+/** Files on their way, by message, so they can be stopped. */
+const uploading = new Map<string, AbortController>();
+
+// Closing the page would stop them, so ask first.
+window.addEventListener("beforeunload", (event) => {
+  if (uploading.size > 0) event.preventDefault();
+});
+
 /** Sending shows the message immediately; failures stay visible with Retry. */
 export function useSendMessage(conversationId: number) {
   const queryClient = useQueryClient();
@@ -225,6 +236,16 @@ export function useSendMessage(conversationId: number) {
   const mutation = useMutation({
     mutationFn: (pending: PendingMessage) => {
       const reply_to_id = pending.replyTo?.id ?? null;
+      if (pending.attachments) {
+        const controller = new AbortController();
+        uploading.set(pending.clientId, controller);
+        return sendAttachments(
+          conversationId,
+          { body: pending.body, attachments: pending.attachments, reply_to_id },
+          (progress) => useOutboxStore.getState().setProgress(pending.clientId, progress),
+          controller.signal,
+        ).finally(() => uploading.delete(pending.clientId));
+      }
       return pending.voice
         ? sendVoiceMessage(conversationId, {
             audio: pending.voice.blob,
@@ -235,6 +256,14 @@ export function useSendMessage(conversationId: number) {
         : sendMessage(conversationId, { body: pending.body, reply_to_id });
     },
     onSuccess: (message, pending) => {
+      // This device already has the pictures: no need to fetch them back.
+      pending.attachments?.forEach((attachment, i) => {
+        const media = message.media?.[i];
+        if (!media) return;
+        if (attachment.thumbnail && media.has_thumbnail) queryClient.setQueryData(mediaKeys.thumbnail(media.id), attachment.thumbnail);
+        if (media.kind === "image") queryClient.setQueryData(mediaKeys.file(media.id), attachment.file);
+      });
+      if (pending.attachments) void queryClient.invalidateQueries({ queryKey: ["shared-media", conversationId] });
       updateHistory(queryClient, conversationId, (messages, page) =>
         page === 0 && !messages.some((m) => m.id === message.id) ? [message, ...messages] : messages,
       );
@@ -242,12 +271,13 @@ export function useSendMessage(conversationId: number) {
       bumpConversation(queryClient, message);
     },
     onError: (error, pending) => {
+      if (!useOutboxStore.getState().pending.some((m) => m.clientId === pending.clientId)) return; // cancelled
       useOutboxStore.getState().setStatus(pending.clientId, "failed");
       toast.error(getErrorMessage(error, i18n.t("chat.errors.notSent")));
     },
   });
 
-  const queue = (content: Pick<PendingMessage, "body" | "voice">, replyTo: ReplyTo | null) => {
+  const queue = (content: Pick<PendingMessage, "body" | "voice" | "attachments">, replyTo: ReplyTo | null) => {
     const pending: PendingMessage = {
       clientId: uid(),
       conversationId,
@@ -263,11 +293,17 @@ export function useSendMessage(conversationId: number) {
   return {
     send: (body: string, replyTo: ReplyTo | null) => queue({ body }, replyTo),
     sendVoice: (voice: VoiceRecording, replyTo: ReplyTo | null) => queue({ body: "", voice }, replyTo),
+    sendAttachments: (body: string, attachments: Attachment[], replyTo: ReplyTo | null) => queue({ body, attachments }, replyTo),
     retry: (pending: PendingMessage) => {
       useOutboxStore.getState().setStatus(pending.clientId, "sending");
       mutation.mutate({ ...pending, status: "sending" });
     },
-    discard: (pending: PendingMessage) => useOutboxStore.getState().remove(pending.clientId),
+    /** Gives up on a failed message, or stops one whose files are still on their way. */
+    discard: (pending: PendingMessage) => {
+      useOutboxStore.getState().remove(pending.clientId);
+      uploading.get(pending.clientId)?.abort();
+      if (pending.attachments) discardUploads(pending.attachments);
+    },
   };
 }
 

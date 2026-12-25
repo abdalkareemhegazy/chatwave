@@ -454,6 +454,83 @@
       "personTyping": "{{name}} يكتب الآن…",
       "personRecording": "{{name}} يسجّل الآن…",
       "several": "يكتب عدة أشخاص الآن…"
+    },
+    "media": {
+      "photo": "صورة",
+      "video": "فيديو",
+      "file": "ملف",
+      "photos_zero": "لا صور",
+      "photos_one": "صورة واحدة",
+      "photos_two": "صورتان",
+      "photos_few": "{{count}} صور",
+      "photos_many": "{{count}} صورة",
+      "photos_other": "{{count}} صورة",
+      "videos_zero": "لا فيديوهات",
+      "videos_one": "فيديو واحد",
+      "videos_two": "مقطعا فيديو",
+      "videos_few": "{{count}} فيديوهات",
+      "videos_many": "{{count}} فيديو",
+      "videos_other": "{{count}} فيديو",
+      "mixed_zero": "لا صور ولا فيديوهات",
+      "mixed_one": "صورة أو فيديو",
+      "mixed_two": "صورتان وفيديوهات",
+      "mixed_few": "{{count}} صور وفيديوهات",
+      "mixed_many": "{{count}} من الصور والفيديوهات",
+      "mixed_other": "{{count}} من الصور والفيديوهات",
+      "files_zero": "لا ملفات",
+      "files_one": "ملف واحد",
+      "files_two": "ملفان",
+      "files_few": "{{count}} ملفات",
+      "files_many": "{{count}} ملفًا",
+      "files_other": "{{count}} ملف",
+      "openMore_zero": "فتح",
+      "openMore_one": "فتح، وواحدة أخرى",
+      "openMore_two": "فتح، واثنتان أخريان",
+      "openMore_few": "فتح، و{{count}} أخرى",
+      "openMore_many": "فتح، و{{count}} أخرى",
+      "openMore_other": "فتح، و{{count}} أخرى",
+      "openPhoto": "فتح الصورة",
+      "openVideo": "تشغيل الفيديو",
+      "downloadFile": "حفظ {{name}}",
+      "downloadFailed": "تعذّر حفظ الملف.",
+      "download": "حفظ على الجهاز",
+      "toSend": "جاهز للإرسال",
+      "remove": "إزالة {{name}}",
+      "removeShort": "إزالة",
+      "preparing": "جارٍ الفتح…",
+      "addMore": "إضافة المزيد",
+      "attach": "إضافة صور أو ملفات",
+      "photosAndVideos": "صور وفيديوهات",
+      "anyFile": "ملف",
+      "mediaNotAllowed": "دورك لا يسمح بإرسال الصور والفيديوهات.",
+      "filesNotAllowed": "دورك لا يسمح بإرسال الملفات.",
+      "captionPlaceholder": "أضف تعليقًا",
+      "dropHere": "أفلِت الملفات لإضافتها إلى المحادثة",
+      "empty": "الملف «{{name}}» فارغ.",
+      "tooLarge": "حجم «{{name}}» أكبر من 100 ميغابايت.",
+      "tooMany_zero": "لا يمكنك إرسال المزيد.",
+      "tooMany_one": "يمكنك إرسال ملف واحد في المرة.",
+      "tooMany_two": "يمكنك إرسال ملفين كحد أقصى في المرة.",
+      "tooMany_few": "يمكنك إرسال {{count}} ملفات كحد أقصى في المرة.",
+      "tooMany_many": "يمكنك إرسال {{count}} ملفًا كحد أقصى في المرة.",
+      "tooMany_other": "يمكنك إرسال {{count}} ملف كحد أقصى في المرة.",
+      "sending": "جارٍ إرسال الملفات",
+      "stop": "إيقاف الإرسال",
+      "position": "{{index}} من {{total}}",
+      "zoomIn": "تكبير",
+      "zoomOut": "تصغير",
+      "showInChat": "عرض في المحادثة",
+      "previous": "السابق",
+      "next": "التالي",
+      "loading": "جارٍ التحميل…",
+      "loadFailed": "تعذّر فتح الصورة.",
+      "videoFailed": "لا يستطيع هذا المتصفح تشغيل الفيديو. احفظه لمشاهدته في تطبيق آخر.",
+      "all": "كل الصور والفيديوهات",
+      "shared": "ما تمت مشاركته في المحادثة",
+      "tabMedia": "الوسائط",
+      "tabFiles": "ملفات",
+      "noMedia": "تظهر هنا الصور والفيديوهات التي تتم مشاركتها.",
+      "noFiles": "تظهر هنا الملفات التي تتم مشاركتها."
     }
   },
   "settings": {
@@ -972,7 +1049,8 @@
       "groups": {
         "messaging": "المراسلة والخصوصية",
         "dashboard": "لوحة الإدارة",
-        "voice": "الصوت"
+        "voice": "الصوت",
+        "files": "الصور والملفات"
       },
       "permissions": {
         "messages": {
@@ -1035,6 +1113,18 @@
           "transcribe": {
             "label": "تحويل الصوت إلى نص",
             "description": "يمكنه تحويل الرسائل الصوتية إلى نص، وإملاء الرسائل بدلًا من كتابتها."
+          }
+        },
+        "media": {
+          "send": {
+            "label": "إرسال الصور والفيديوهات",
+            "description": "مشاركة الصور والفيديوهات في المحادثات."
+          }
+        },
+        "files": {
+          "send": {
+            "label": "إرسال الملفات",
+            "description": "مشاركة المستندات والملفات الأخرى، حتى 100 ميغابايت لكل ملف."
           }
         }
       },

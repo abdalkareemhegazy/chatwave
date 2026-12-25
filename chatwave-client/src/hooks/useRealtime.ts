@@ -59,6 +59,9 @@ function createHandlers(queryClient: QueryClient) {
         // It may be further back than the newest page, which is all a check looks at.
         void refreshMessage(queryClient, signal.conversation_id, signal.message_id, signal.change === "deleted");
       }
+      if (signal.change === "created" || signal.change === "deleted") {
+        void queryClient.invalidateQueries({ queryKey: ["shared-media", signal.conversation_id] });
+      }
       checkMessages(signal.conversation_id);
       refreshList();
     },

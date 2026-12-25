@@ -18,7 +18,7 @@ class ConversationService
     /**
      * Relations ConversationResource needs.
      */
-    public const RESOURCE_RELATIONS = ['participants', 'group', 'latestMessage.sender'];
+    public const RESOURCE_RELATIONS = ['participants', 'group', 'latestMessage.sender', 'latestMessage.media'];
 
     /**
      * The user's conversations, most recently active first, with unread counts.
