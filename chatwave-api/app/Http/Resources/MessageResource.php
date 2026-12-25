@@ -28,6 +28,9 @@ class MessageResource extends JsonResource
             'sender' => new PublicUserResource($this->whenLoaded('sender')),
             'type' => $this->type,
             'body' => $this->body,
+            // What a notice in a group (type "system") says.
+            'event' => $this->type === 'system' ? $this->data : null,
+            'mentions' => $this->whenLoaded('mentions', fn () => $this->mentions->map(fn ($mention) => ['id' => $mention->user_id, 'name' => $mention->name])),
             'reply_to' => $this->whenLoaded('replyTo', function () {
                 return [
                     'id' => $this->replyTo->id,

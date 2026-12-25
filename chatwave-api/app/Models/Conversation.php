@@ -46,6 +46,12 @@ class Conversation extends Model
         return $this->type === 'private';
     }
 
+    /** Someone's place in it: "admin" or "member" in a group, null when they aren't in it. */
+    public function roleOf(User $user): ?string
+    {
+        return $this->participants->firstWhere('id', $user->getKey())?->pivot->role;
+    }
+
     public function hasParticipant(User $user): bool
     {
         if ($this->relationLoaded('participants')) {

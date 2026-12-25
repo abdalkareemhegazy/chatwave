@@ -29,7 +29,16 @@ All under `/api`. Everything except the `auth` group's public routes needs
 | GET | `/conversations` | Your conversations, latest activity first |
 | POST | `/conversations` | Start (or reopen) a chat: `user_id` |
 | GET | `/conversations/{id}` | One conversation |
-| DELETE | `/conversations/{id}` | Leave a group conversation |
+| DELETE | `/conversations/{id}` | Leave a group. The last admin passes it on; the last person deletes it |
+| POST | `/groups` | Start a group: `name`, `user_ids`, optional `description` (`groups.create`) |
+| PATCH | `/conversations/{id}/group` | Change its `name` or `description` |
+| POST, DELETE | `/conversations/{id}/group/avatar` | Its photo (`avatar`) |
+| PATCH | `/conversations/{id}/group/settings` | `only_admins_send`, `only_admins_edit` (admins) |
+| POST, DELETE | `/conversations/{id}/group/invite` | A new invite link, or none (admins, `groups.invite`) |
+| GET, POST | `/conversations/{id}/members` | Who's in it; add `user_ids` |
+| PATCH, DELETE | `/conversations/{id}/members/{user}` | Set `role` to `admin` or `member`; remove someone (admins) |
+| GET | `/invites/{token}` | What an invite link leads to |
+| POST | `/invites/{token}/join` | Join with it |
 | GET | `/conversations/{id}/messages` | History, newest first; pass `cursor` for older. Also returns `receipts` (see below) |
 | POST | `/conversations/{id}/messages` | Send `body`, or `audio` with `duration_ms`, or `attachments` (finished uploads) with `body` as the caption. Optional `reply_to_id` |
 | POST | `/uploads` | Start sending a file: `name`, `size` |

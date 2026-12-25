@@ -14,11 +14,13 @@ export interface Conversation {
   pinned_at: string | null;
   archived_at: string | null;
   muted_until: string | null;
+  /** An unread message names you. */
+  is_mentioned: boolean;
   participant: PublicUser | null;
   group: Group | null;
   /** You blocked the other person (private chats). */
   is_blocked: boolean;
-  /** False when either person in a private chat blocked the other. */
+  /** False when either person in a private chat blocked the other, or only a group's admins may write. */
   can_message: boolean;
   created_at: string;
   updated_at: string;
@@ -29,4 +31,17 @@ export interface Group {
   name: string;
   description: string | null;
   avatar: string | null;
+  members_count: number;
+  my_role: GroupRole | null;
+  /** You may change its name and photo, and add people. */
+  can_edit: boolean;
+  only_admins_send: boolean;
+  only_admins_edit: boolean;
+}
+
+export type GroupRole = "admin" | "member";
+
+export interface GroupMember {
+  user: PublicUser;
+  role: GroupRole;
 }

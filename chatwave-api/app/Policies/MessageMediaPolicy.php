@@ -23,6 +23,8 @@ class MessageMediaPolicy
         $participates = $conversationId !== null && ConversationParticipant::query()
             ->where('conversation_id', $conversationId)
             ->where('user_id', $user->getKey())
+            // Not from before they joined.
+            ->where(fn ($query) => $query->whereNull('cleared_message_id')->orWhere('cleared_message_id', '<', $media->message_id))
             ->exists();
 
         return $participates ? Response::allow() : Response::denyAsNotFound();

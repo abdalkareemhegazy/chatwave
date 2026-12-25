@@ -28,7 +28,7 @@ class ConversationService
         $conversations = Conversation::query()
             ->whereIn('id', ConversationParticipant::select('conversation_id')->where('user_id', $user->id)->whereNull('hidden_at'))
             ->with(self::RESOURCE_RELATIONS)
-            ->withCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user)])
+            ->withCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user), 'messages as mention_count' => fn (Builder $query) => $this->unreadBy($query, $user)->whereHas('mentions', fn ($mention) => $mention->where('user_id', $user->id))])
             // Sending a message touches the conversation, so updated_at tracks activity.
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
@@ -44,7 +44,7 @@ class ConversationService
     {
         $conversation
             ->load(self::RESOURCE_RELATIONS)
-            ->loadCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user)]);
+            ->loadCount(['messages as unread_count' => fn (Builder $query) => $this->unreadBy($query, $user), 'messages as mention_count' => fn (Builder $query) => $this->unreadBy($query, $user)->whereHas('mentions', fn ($mention) => $mention->where('user_id', $user->id))]);
         $this->withLatestMessages(new Collection([$conversation]), $user);
 
         return $conversation;
@@ -75,10 +75,12 @@ class ConversationService
     public function messageSent(Message $message, User $by): void
     {
         $message->conversation->touch();
-        ConversationParticipant::query()
-            ->where('conversation_id', $message->conversation_id)
-            ->whereNotNull('hidden_at')
-            ->update(['hidden_at' => null]);
+        if ($message->type !== 'system') {
+            ConversationParticipant::query()
+                ->where('conversation_id', $message->conversation_id)
+                ->whereNotNull('hidden_at')
+                ->update(['hidden_at' => null]);
+        }
 
         $this->realtime->messageChanged($message, $by, 'created');
     }
@@ -198,10 +200,11 @@ class ConversationService
     /**
      * Messages from other people that the user hasn't read.
      */
-    private function unreadBy(Builder $query, User $user): void
+    private function unreadBy(Builder $query, User $user): Builder
     {
-        $query->visibleTo($user)
+        return $query->visibleTo($user)
             ->where('sender_id', '!=', $user->id)
+            ->where('type', '!=', 'system')
             ->where('messages.id', '>', ConversationParticipant::query()
                 ->selectRaw('COALESCE(last_read_message_id, 0)')
                 ->whereColumn('conversation_participants.conversation_id', 'messages.conversation_id')

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\ConversationSettingsController;
+use App\Http\Controllers\Api\GroupController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\MessageActionController;
 use App\Http\Controllers\Api\MessageController;
@@ -98,6 +99,27 @@ Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, RecordPresence:
         ->can('view', 'conversation');
     Route::delete('/conversations/{conversation}', [ConversationController::class, 'destroy'])
         ->can('leave', 'conversation');
+
+    // Groups
+    Route::post('/groups', [GroupController::class, 'store'])->middleware('throttle:20,1,groups');
+    Route::controller(GroupController::class)->prefix('/conversations/{conversation}')->group(function () {
+        Route::get('/members', 'members')->can('view', 'conversation');
+        Route::middleware('can:edit,conversation')->group(function () {
+            Route::patch('/group', 'update');
+            Route::post('/group/avatar', 'updateAvatar')->middleware('throttle:10,1,avatar');
+            Route::delete('/group/avatar', 'destroyAvatar');
+            Route::post('/members', 'addMembers');
+        });
+        Route::middleware('can:manage,conversation')->group(function () {
+            Route::patch('/group/settings', 'settings');
+            Route::post('/group/invite', 'storeInvite');
+            Route::delete('/group/invite', 'destroyInvite');
+            Route::patch('/members/{user}', 'updateMember');
+            Route::delete('/members/{user}', 'removeMember');
+        });
+    });
+    Route::get('/invites/{token}', [GroupController::class, 'showInvite'])->middleware('throttle:30,1,invites');
+    Route::post('/invites/{token}/join', [GroupController::class, 'join'])->middleware('throttle:30,1,invites');
 
     // Messages
     Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index'])

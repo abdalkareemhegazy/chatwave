@@ -8,6 +8,7 @@ use App\Http\Resources\ConversationResource;
 use App\Models\Conversation;
 use App\Models\User;
 use App\Services\ConversationService;
+use App\Services\GroupService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -60,9 +61,9 @@ class ConversationController extends Controller
     /**
      * Leave a group conversation.
      */
-    public function destroy(Request $request, Conversation $conversation): JsonResponse
+    public function destroy(Request $request, Conversation $conversation, GroupService $groups): JsonResponse
     {
-        $conversation->participants()->detach($request->user()->id);
+        $groups->leave($conversation, $request->user());
 
         return response()->json([
             'message' => __('Left conversation successfully.'),

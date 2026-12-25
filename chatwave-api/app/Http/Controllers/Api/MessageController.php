@@ -14,6 +14,7 @@ use App\Models\Upload;
 use App\Services\Attachments;
 use App\Services\ConversationService;
 use App\Services\Realtime;
+use App\Support\Mentions;
 use App\Support\MessageReceipts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -99,6 +100,7 @@ class MessageController extends Controller
                         'waveform' => array_map('intval', $request->validated('waveform') ?? []),
                     ]);
                 }
+                Mentions::save($message, $request->user());
 
                 return $message;
             });
@@ -147,6 +149,7 @@ class MessageController extends Controller
                 $this->attachments->attach($message, $uploads[$attachment['upload_id']], $infos[$index], $attachment, $stored);
             }
             $message->forceFill(['search_text' => $message->searchText()])->saveQuietly();
+            Mentions::save($message, $user);
 
             return $message;
         }));
@@ -172,6 +175,7 @@ class MessageController extends Controller
             'is_edited' => true,
             'edited_at' => now(),
         ]);
+        Mentions::save($message, $request->user());
 
         $this->realtime->messageChanged($message, $request->user(), 'edited');
 

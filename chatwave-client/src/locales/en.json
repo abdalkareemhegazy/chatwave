@@ -277,12 +277,11 @@
       "notFound": "Conversation not found",
       "notFoundBody": "It may have been removed, or you're not part of it.",
       "backToChats": "Back to chats",
-      "group": "Group",
       "online": "Online",
       "tapForInfo": "Tap for contact info",
       "clickForInfo": "Click for contact info",
       "conversation": "Conversation",
-      "openInfo": "Open contact info",
+      "openInfo": "Open info",
       "loading": "Loading conversation",
       "contactInfo": "Contact info",
       "close": "Close chat (Esc)",
@@ -564,6 +563,92 @@
       "delete": "Delete chat",
       "deleteTitle": "Delete your chat with {{name}}?",
       "deleteBody": "It leaves your list and its messages disappear for you. Others still have them, and a new message brings the chat back."
+    },
+    "groups": {
+      "new": "New group",
+      "newHint": "Talk with several people at once",
+      "notAllowed": "Your role doesn't allow creating groups.",
+      "name": "Group name",
+      "create": "Create group",
+      "createFailed": "The group wasn't created. Try again.",
+      "photoLater": "You can add a photo and a description afterwards.",
+      "chosen": "Chosen people",
+      "unchoose": "Remove {{name}}",
+      "info": "Group info",
+      "edit": "Edit group",
+      "description": "Description",
+      "members": "People",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "add": "Add people",
+      "addHint": "They see messages from now on.",
+      "addConfirm": "Add",
+      "admin": "Admin",
+      "memberMenu": "Options for {{name}}",
+      "message": "Message",
+      "makeAdmin": "Make admin",
+      "removeAdmin": "Remove as admin",
+      "remove": "Remove from group",
+      "link": "Invite link",
+      "makeLink": "Invite with a link",
+      "makeLinkHint": "Anyone with the link can join.",
+      "linkNotAllowed": "Your role doesn't allow invite links.",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "resetLink": "Replace with a new link",
+      "stopLink": "Turn the link off",
+      "onlyAdminsSend": "Only admins can send messages",
+      "onlyAdminsEdit": "Only admins can edit the group and add people",
+      "onlyAdminsWrite": "Only admins can send messages here.",
+      "leave": "Leave group",
+      "leaveTitle": "Leave “{{name}}”?",
+      "leaveBody": "You won't get its messages any more, and others will see that you left.",
+      "leaveLast": "You're the last one here, so the group and its messages will be deleted.",
+      "leaveConfirm": "Leave",
+      "changePhoto": "Change photo",
+      "removePhoto": "Remove photo",
+      "mention": "Mention someone",
+      "mentionNotAllowed": "Your role doesn't allow mentioning people.",
+      "mentioned": "You were mentioned"
+    },
+    "join": {
+      "join": "Join group",
+      "open": "Open chat",
+      "failed": "You can't join with this link"
+    },
+    "events": {
+      "youInList": "you",
+      "created": "{{name}} created the group",
+      "createdByYou": "You created the group",
+      "added": "{{name}} added {{people}}",
+      "addedByYou": "You added {{people}}",
+      "addedYou": "{{name}} added you",
+      "removed": "{{name}} removed {{people}}",
+      "removedByYou": "You removed {{people}}",
+      "joined": "{{name}} joined with the invite link",
+      "joinedYou": "You joined with the invite link",
+      "left": "{{name}} left",
+      "leftYou": "You left",
+      "madeAdmin": "{{name}} made {{people}} an admin",
+      "madeAdminByYou": "You made {{people}} an admin",
+      "madeAdminYou": "{{name}} made you an admin",
+      "removedAdmin": "{{people}} is no longer an admin",
+      "removedAdminByYou": "{{people}} is no longer an admin",
+      "removedAdminYou": "You're no longer an admin",
+      "becameAdmin": "{{name}} is now an admin",
+      "becameAdminYou": "You're now an admin",
+      "renamed": "{{name}} named the group “{{group}}”",
+      "renamedByYou": "You named the group “{{group}}”",
+      "description": "{{name}} changed the description",
+      "descriptionByYou": "You changed the description",
+      "photo": "{{name}} changed the group photo",
+      "photoByYou": "You changed the group photo",
+      "photoRemoved": "{{name}} removed the group photo",
+      "photoRemovedByYou": "You removed the group photo",
+      "sendAdmins": "Only admins can send messages now",
+      "sendEveryone": "Everyone can send messages now",
+      "editAdmins": "Only admins can edit the group now",
+      "editEveryone": "Everyone can edit the group now"
     }
   },
   "settings": {
@@ -1040,7 +1125,8 @@
         "dashboard": "Admin dashboard",
         "voice": "Voice",
         "files": "Photos and files",
-        "organizing": "Finding and organizing"
+        "organizing": "Finding and organizing",
+        "groups": "Groups"
       },
       "permissions": {
         "messages": {
@@ -1063,6 +1149,10 @@
           "pin": {
             "label": "Pin messages",
             "description": "Pin messages to the top of a chat, for everyone in it."
+          },
+          "mention": {
+            "label": "Mention people",
+            "description": "Name people with @ in groups, so it stands out for them."
           }
         },
         "receipts": {
@@ -1133,6 +1223,16 @@
           "organize": {
             "label": "Organize chats",
             "description": "Pin, mute, archive and clear their own chats, and delete messages just for themselves."
+          }
+        },
+        "groups": {
+          "create": {
+            "label": "Create groups",
+            "description": "Start group chats and choose who's in them."
+          },
+          "invite": {
+            "label": "Make invite links",
+            "description": "Create links that let anyone join a group they're an admin of."
           }
         }
       },

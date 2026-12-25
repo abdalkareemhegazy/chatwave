@@ -11,11 +11,19 @@ use Illuminate\Support\Facades\Gate;
 class MessagePolicy
 {
     /**
-     * Anyone in the conversation. Everyone else gets a 404, so ids can't be probed.
+     * Anyone in the conversation, from when they joined it. Everyone else gets a 404, so ids can't be probed.
      */
     public function view(User $user, Message $message): Response
     {
-        return Gate::forUser($user)->inspect('view', $message->conversation);
+        $participant = ConversationParticipant::query()
+            ->where('conversation_id', $message->conversation_id)
+            ->where('user_id', $user->getKey())
+            ->first();
+
+        // Not what they cleared, or what was said before they joined a group.
+        return $participant && $message->id > (int) $participant->cleared_message_id
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 
     /**
@@ -46,7 +54,8 @@ class MessagePolicy
             return Response::deny(__("You can't react to this message."));
         }
 
-        return Gate::forUser($user)->inspect('send', $message->conversation);
+        // Everyone in a group can react, also where only admins can write.
+        return Gate::forUser($user)->inspect($message->conversation->isPrivate() ? 'send' : 'view', $message->conversation);
     }
 
     /**

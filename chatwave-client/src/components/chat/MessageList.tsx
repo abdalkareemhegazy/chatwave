@@ -12,6 +12,7 @@ import type { Conversation } from "../../types/conversation";
 import type { Message, Receipts } from "../../types/message";
 import { Avatar } from "../ui/Avatar";
 import { Skeleton } from "../ui/Skeleton";
+import { MessageSnippet } from "./MessageSnippet";
 import { MessageBubble, PendingBubble, type MessageAction } from "./MessageBubble";
 
 /** Messages from the same person this close together are drawn as one run. */
@@ -55,6 +56,8 @@ function groupByDay(messages: Message[]) {
   const sameRun = (a?: Message, b?: Message) =>
     !!a &&
     !!b &&
+    a.type !== "system" &&
+    b.type !== "system" &&
     a.sender.id === b.sender.id &&
     dayjs(a.created_at).isSame(b.created_at, "day") &&
     Math.abs(dayjs(b.created_at).diff(a.created_at, "minute")) < RUN_GAP_MINUTES;
@@ -204,7 +207,9 @@ export function MessageList({
                       {day.label}
                     </span>
                   </div>
-                  {day.rows.map(({ message, first, last }) => (
+                  {day.rows.map(({ message, first, last }) => message.type === "system" ? (
+                    <Notice key={message.id} message={message} />
+                  ) : (
                     <MessageBubble
                       key={message.id}
                       message={message}
@@ -215,6 +220,7 @@ export function MessageList({
                       last={last}
                       showSender={showSender}
                       canInteract={canInteract}
+                      canReact={canInteract || conversation?.type === "group"}
                       onReply={onReply}
                       onEdit={onEdit}
                       onDelete={onDelete}
@@ -275,6 +281,17 @@ function ActivityBubble({ conversationId }: { conversationId: number }) {
         {[0, 1, 2].map((dot) => (
           <span key={dot} className="size-1.5 animate-typing rounded-full bg-current" style={{ animationDelay: `${dot * 160}ms` }} />
         ))}
+      </span>
+    </div>
+  );
+}
+
+/** Something that happened in the group: "Maya added Sam". */
+function Notice({ message }: { message: Message }) {
+  return (
+    <div id={`message-${message.id}`} className="my-2.5 flex justify-center rounded-3xl px-4">
+      <span className="max-w-md rounded-2xl bg-surface/75 px-3.5 py-1 text-center text-xs leading-snug font-medium text-fg-muted shadow-soft ring-1 ring-line">
+        <MessageSnippet message={message} className="text-balance" />
       </span>
     </div>
   );

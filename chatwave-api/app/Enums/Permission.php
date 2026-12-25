@@ -33,6 +33,14 @@ enum Permission: string
     /** Pin, mute, archive and clear your own chats, and delete messages just for yourself. */
     case OrganizeChats = 'chats.organize';
 
+    /** Name people with @ in groups, so they're told. */
+    case MentionPeople = 'messages.mention';
+
+    case CreateGroups = 'groups.create';
+
+    /** Make links that let people join a group. */
+    case InviteToGroups = 'groups.invite';
+
     /** Record and send voice messages. */
     case SendVoice = 'voice.send';
 

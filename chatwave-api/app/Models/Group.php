@@ -15,7 +15,19 @@ class Group extends Model
         'description',
         'avatar',
         'invite_link',
+        'only_admins_send',
+        'only_admins_edit',
     ];
+
+    protected $casts = [
+        'only_admins_send' => 'boolean',
+        'only_admins_edit' => 'boolean',
+    ];
+
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar ? route('avatars.show', ['file' => basename($this->avatar)]) : null;
+    }
 
     public function conversation()
     {

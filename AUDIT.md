@@ -217,7 +217,9 @@ These are missing features or larger design decisions rather than bugs.
    either person blocked the other, neither can send; the blocked person can't start a
    new chat and no longer sees your online status or last seen. Block from a chat's
    contact info; unblock there or in Settings › Privacy.
-6. **Groups.** Schema exists; there's no API to create or manage groups.
+6. ~~**Groups.**~~ Done after the audit. Admin rights are checked by policy, people who
+   blocked each other can't add one another, and history from before someone joined is
+   refused by the API, not just left out of the list.
 7. **Email verification** on sign-up. (Phone numbers are verified: signing up with one
    requires the code texted to it.) Until email is verified the same way, anyone can sign
    up with an address they don't own and keep its owner from registering it.

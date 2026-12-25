@@ -277,7 +277,6 @@
       "notFound": "لم يتم العثور على المحادثة",
       "notFoundBody": "ربما حُذفت، أو أنك لست مشاركًا فيها.",
       "backToChats": "العودة إلى المحادثات",
-      "group": "مجموعة",
       "online": "متصل الآن",
       "tapForInfo": "اضغط لعرض معلومات جهة الاتصال",
       "clickForInfo": "انقر لعرض معلومات جهة الاتصال",
@@ -604,6 +603,96 @@
       "delete": "حذف المحادثة",
       "deleteTitle": "حذف محادثتك مع {{name}}؟",
       "deleteBody": "تختفي من قائمتك مع رسائلها لديك فقط. تبقى لدى الآخرين، وأي رسالة جديدة تعيد المحادثة."
+    },
+    "groups": {
+      "new": "مجموعة جديدة",
+      "newHint": "تحدّث مع عدة أشخاص معًا",
+      "notAllowed": "دورك لا يسمح بإنشاء المجموعات.",
+      "name": "اسم المجموعة",
+      "create": "إنشاء المجموعة",
+      "createFailed": "لم تُنشأ المجموعة. حاول مرة أخرى.",
+      "photoLater": "يمكنك إضافة صورة ووصف لاحقًا.",
+      "chosen": "الأشخاص المختارون",
+      "unchoose": "إزالة {{name}}",
+      "info": "معلومات المجموعة",
+      "edit": "تعديل المجموعة",
+      "description": "الوصف",
+      "members": "الأعضاء",
+      "people_zero": "لا أعضاء",
+      "people_one": "عضو واحد",
+      "people_two": "عضوان",
+      "people_few": "{{count}} أعضاء",
+      "people_many": "{{count}} عضوًا",
+      "people_other": "{{count}} عضو",
+      "add": "إضافة أشخاص",
+      "addHint": "يرون الرسائل من الآن فصاعدًا.",
+      "addConfirm": "إضافة",
+      "admin": "مشرف",
+      "memberMenu": "خيارات {{name}}",
+      "message": "مراسلة",
+      "makeAdmin": "تعيين مشرفًا",
+      "removeAdmin": "إزالة من الإشراف",
+      "remove": "إخراج من المجموعة",
+      "link": "رابط الدعوة",
+      "makeLink": "الدعوة برابط",
+      "makeLinkHint": "يمكن لأي شخص لديه الرابط الانضمام.",
+      "linkNotAllowed": "دورك لا يسمح بروابط الدعوة.",
+      "copyLink": "نسخ الرابط",
+      "linkCopied": "تم نسخ الرابط",
+      "resetLink": "استبداله برابط جديد",
+      "stopLink": "إيقاف الرابط",
+      "onlyAdminsSend": "المشرفون فقط يرسلون الرسائل",
+      "onlyAdminsEdit": "المشرفون فقط يعدّلون المجموعة ويضيفون الأشخاص",
+      "onlyAdminsWrite": "المشرفون فقط يمكنهم الكتابة هنا.",
+      "leave": "مغادرة المجموعة",
+      "leaveTitle": "مغادرة «{{name}}»؟",
+      "leaveBody": "لن تصلك رسائلها بعد الآن، وسيرى الآخرون أنك غادرت.",
+      "leaveLast": "أنت آخر من فيها، لذا ستُحذف المجموعة ورسائلها.",
+      "leaveConfirm": "مغادرة",
+      "changePhoto": "تغيير الصورة",
+      "removePhoto": "إزالة الصورة",
+      "mention": "الإشارة إلى شخص",
+      "mentionNotAllowed": "دورك لا يسمح بالإشارة إلى الأشخاص.",
+      "mentioned": "أُشير إليك"
+    },
+    "join": {
+      "join": "الانضمام إلى المجموعة",
+      "open": "فتح المحادثة",
+      "failed": "لا يمكنك الانضمام بهذا الرابط"
+    },
+    "events": {
+      "youInList": "أنت",
+      "created": "أنشأ {{name}} المجموعة",
+      "createdByYou": "أنشأتَ المجموعة",
+      "added": "أضاف {{name}} {{people}}",
+      "addedByYou": "أضفتَ {{people}}",
+      "addedYou": "أضافك {{name}}",
+      "removed": "أخرج {{name}} {{people}}",
+      "removedByYou": "أخرجتَ {{people}}",
+      "joined": "انضم {{name}} برابط الدعوة",
+      "joinedYou": "انضممتَ برابط الدعوة",
+      "left": "غادر {{name}}",
+      "leftYou": "غادرتَ",
+      "madeAdmin": "عيّن {{name}} {{people}} مشرفًا",
+      "madeAdminByYou": "عيّنتَ {{people}} مشرفًا",
+      "madeAdminYou": "عيّنك {{name}} مشرفًا",
+      "removedAdmin": "لم يعد {{people}} مشرفًا",
+      "removedAdminByYou": "لم يعد {{people}} مشرفًا",
+      "removedAdminYou": "لم تعد مشرفًا",
+      "becameAdmin": "أصبح {{name}} مشرفًا",
+      "becameAdminYou": "أصبحتَ مشرفًا",
+      "renamed": "سمّى {{name}} المجموعة «{{group}}»",
+      "renamedByYou": "سمّيتَ المجموعة «{{group}}»",
+      "description": "غيّر {{name}} الوصف",
+      "descriptionByYou": "غيّرتَ الوصف",
+      "photo": "غيّر {{name}} صورة المجموعة",
+      "photoByYou": "غيّرتَ صورة المجموعة",
+      "photoRemoved": "أزال {{name}} صورة المجموعة",
+      "photoRemovedByYou": "أزلتَ صورة المجموعة",
+      "sendAdmins": "أصبح الإرسال للمشرفين فقط",
+      "sendEveryone": "أصبح بإمكان الجميع إرسال الرسائل",
+      "editAdmins": "أصبح تعديل المجموعة للمشرفين فقط",
+      "editEveryone": "أصبح بإمكان الجميع تعديل المجموعة"
     }
   },
   "settings": {
@@ -1124,7 +1213,8 @@
         "dashboard": "لوحة الإدارة",
         "voice": "الصوت",
         "files": "الصور والملفات",
-        "organizing": "البحث والتنظيم"
+        "organizing": "البحث والتنظيم",
+        "groups": "المجموعات"
       },
       "permissions": {
         "messages": {
@@ -1147,6 +1237,10 @@
           "pin": {
             "label": "تثبيت الرسائل",
             "description": "تثبيت رسائل في أعلى المحادثة لكل من فيها."
+          },
+          "mention": {
+            "label": "الإشارة إلى الأشخاص",
+            "description": "ذكر الأشخاص بعلامة @ في المجموعات ليلاحظوا الرسالة."
           }
         },
         "receipts": {
@@ -1217,6 +1311,16 @@
           "organize": {
             "label": "تنظيم المحادثات",
             "description": "تثبيت محادثاتهم وكتمها وأرشفتها ومسحها، وحذف الرسائل لديهم فقط."
+          }
+        },
+        "groups": {
+          "create": {
+            "label": "إنشاء المجموعات",
+            "description": "بدء محادثات جماعية واختيار من فيها."
+          },
+          "invite": {
+            "label": "إنشاء روابط الدعوة",
+            "description": "روابط يستطيع أي شخص الانضمام بها إلى مجموعة هم مشرفوها."
           }
         }
       },

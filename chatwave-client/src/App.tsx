@@ -11,6 +11,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 // The chat UI and the admin dashboard load only when needed.
 const ChatPage = lazy(() => import("./pages/ChatPage"));
+const JoinPage = lazy(() => import("./pages/JoinPage"));
 const AdminApp = lazy(() => import("./pages/admin/AdminApp"));
 
 function RequireAuth() {
@@ -38,7 +39,7 @@ function GuestOnly() {
 
   if (isAuthenticated) {
     const from = (location.state as { from?: string } | null)?.from;
-    const safe = from && ["/chat", "/settings", "/admin"].some((prefix) => from.startsWith(prefix));
+    const safe = from && ["/chat", "/settings", "/admin", "/join"].some((prefix) => from.startsWith(prefix));
     return <Navigate to={safe ? from : "/chat"} replace />;
   }
   return <Outlet />;
@@ -66,6 +67,7 @@ export default function App() {
                 <Route path="/chat/:conversationId/info" element={null} />
                 <Route path="/settings/:section?" element={null} />
               </Route>
+              <Route path="/join/:token" element={<JoinPage />} />
               <Route path="/admin/*" element={<RequireAdmin />} />
             </Route>
             <Route path="*" element={<Navigate to="/chat" replace />} />

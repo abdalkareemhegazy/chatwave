@@ -39,7 +39,34 @@ class ConversationPolicy
             }
         }
 
+        if (! $conversation->isPrivate() && $conversation->group?->only_admins_send && $conversation->roleOf($user) !== 'admin') {
+            return Response::deny(__('Only admins can send messages in this group.'));
+        }
+
         return Response::allow();
+    }
+
+    /** Changing a group's name, photo and description, and adding people. */
+    public function edit(User $user, Conversation $conversation): Response
+    {
+        return $this->inGroup($user, $conversation, adminOnly: (bool) $conversation->group?->only_admins_edit);
+    }
+
+    /** Admins, invite links and what members may do. */
+    public function manage(User $user, Conversation $conversation): Response
+    {
+        return $this->inGroup($user, $conversation, adminOnly: true);
+    }
+
+    private function inGroup(User $user, Conversation $conversation, bool $adminOnly): Response
+    {
+        $role = $conversation->roleOf($user);
+
+        return match (true) {
+            $role === null || $conversation->isPrivate() => Response::denyAsNotFound(),
+            $adminOnly && $role !== 'admin' => Response::deny(__('Only admins of the group can do this.')),
+            default => Response::allow(),
+        };
     }
 
     /**

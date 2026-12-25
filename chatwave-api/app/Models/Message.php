@@ -15,7 +15,7 @@ class Message extends Model
     /**
      * Relations MessageResource needs; load these wherever messages are returned.
      */
-    public const RESOURCE_RELATIONS = ['sender', 'media.transcripts', 'reactions.user', 'replyTo.sender', 'stars'];
+    public const RESOURCE_RELATIONS = ['sender', 'media.transcripts', 'reactions.user', 'replyTo.sender', 'stars', 'mentions'];
 
     protected $fillable = [
         'conversation_id',
@@ -23,6 +23,7 @@ class Message extends Model
         'type',
         'body',
         'reply_to_id',
+        'data',
         'is_edited',
         'is_forwarded',
         'edited_at',
@@ -32,6 +33,7 @@ class Message extends Model
 
     protected $casts = [
         'is_edited' => 'boolean',
+        'data' => 'array',
         'is_forwarded' => 'boolean',
         'edited_at' => 'datetime',
         'pinned_at' => 'datetime',
@@ -79,6 +81,11 @@ class Message extends Model
     public function stars()
     {
         return $this->hasMany(MessageStar::class);
+    }
+
+    public function mentions()
+    {
+        return $this->hasMany(MessageMention::class);
     }
 
     /**

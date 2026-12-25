@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowLeft, Ban, FileUp, Info, MessageCircleOff, PanelLeftOpen, X } from "lucide-react";
+import { ArrowLeft, Ban, FileUp, Info, Megaphone, MessageCircleOff, PanelLeftOpen, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAttachments } from "../../hooks/useAttachments";
 import { useBlockActions } from "../../hooks/useBlocks";
@@ -16,6 +16,7 @@ import {
   useReactToMessage,
   useSendMessage,
 } from "../../hooks/useMessages";
+import { useMembers } from "../../hooks/useGroup";
 import { useMessageActions } from "../../hooks/useMessageActions";
 import { getDraft, setDraft } from "../../lib/drafts";
 import { cn, formatMoment, isTouchDevice } from "../../lib/utils";
@@ -37,6 +38,7 @@ import { ContactInfoPanel } from "./ContactInfoPanel";
 import { DeleteMessageDialog } from "./DeleteMessageDialog";
 import { ForwardDialog } from "./ForwardDialog";
 import type { MessageAction } from "./MessageBubble";
+import { GroupInfoPanel } from "./GroupInfoPanel";
 import { MessageInfoDialog } from "./MessageInfoDialog";
 import { PinnedBar } from "./PinnedBar";
 import { MediaViewer } from "./media/MediaViewer";
@@ -76,6 +78,8 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
     else actions[action].mutate(message);
   };
   const goTo = (messageId: number) => navigate(location.pathname, { replace: true, state: { ...(location.state as object | null), messageId } });
+  const { data: group } = useMembers(conversationId, conversation?.type === "group");
+  const others = useMemo(() => group?.members.map((member) => member.user).filter((user) => user.id !== meId), [group, meId]);
   const [deleting, setDeleting] = useState<Message | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -214,9 +218,8 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
     );
   }
 
-  const firstName = conversation?.name?.split(" ")[0];
-
-  const showInfo = infoOpen && conversation?.type === "private";
+  const isGroup = conversation?.type === "group";
+  const firstName = isGroup ? conversation.name : conversation?.name?.split(" ")[0];
 
   return (
     <div className="relative flex min-h-0 flex-1 animate-fade-in">
@@ -272,11 +275,15 @@ export function ConversationView({ conversationId, infoOpen }: { conversationId:
             meId={meId}
             placeholder={firstName ? t("chat.thread.messagePlaceholder", { name: firstName }) : t("chat.thread.writePlaceholder")}
             textareaRef={textareaRef}
+            members={others}
           />
         )}
       </div>
 
-      {showInfo && conversation && <ContactInfoPanel conversation={conversation} onClose={closeInfo} onOpenMedia={(mediaId, messages) => setViewing({ mediaId, messages })} />}
+      {infoOpen && conversation?.group && (
+        <GroupInfoPanel conversation={conversation} group={conversation.group} onClose={closeInfo} onOpenMedia={(mediaId, messages) => setViewing({ mediaId, messages })} />
+      )}
+      {infoOpen && conversation?.type === "private" && <ContactInfoPanel conversation={conversation} onClose={closeInfo} onOpenMedia={(mediaId, messages) => setViewing({ mediaId, messages })} />}
 
       <MediaViewer
         messages={viewing?.messages ?? history.messages}
@@ -333,7 +340,7 @@ function ThreadHeader({
   if (activity) {
     subtitle = activity;
   } else if (conversation?.type === "group") {
-    subtitle = conversation.group?.description ?? t("chat.thread.group");
+    subtitle = t("chat.groups.people", { count: conversation.group?.members_count ?? 0 });
   } else if (online) {
     subtitle = t("chat.thread.online");
   } else if (conversation?.last_seen_at) {
@@ -364,8 +371,7 @@ function ThreadHeader({
         <button
           type="button"
           onClick={onOpenInfo}
-          disabled={!isPrivate}
-          className="flex min-w-0 items-center gap-3 rounded-full py-1.5 ps-1.5 pe-5 text-start transition-colors outline-none hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+          className="flex min-w-0 items-center gap-3 rounded-full py-1.5 ps-1.5 pe-5 text-start transition-colors outline-none hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Avatar name={conversation.name} src={conversation.avatar} online={conversation.is_online} size="lg" />
           <span className="min-w-0">
@@ -380,7 +386,7 @@ function ThreadHeader({
                 {subtitle}
               </span>
             )}
-            {isPrivate && <span className="sr-only">. {t("chat.thread.openInfo")}</span>}
+            <span className="sr-only">. {t("chat.thread.openInfo")}</span>
           </span>
         </button>
       ) : (
@@ -394,14 +400,14 @@ function ThreadHeader({
       )}
 
       <div className="ms-auto flex shrink-0 items-center">
-        {isPrivate && <IconButton icon={Info} label={t("chat.thread.contactInfo")} onClick={onOpenInfo} />}
+        {conversation && <IconButton icon={Info} label={t(isPrivate ? "chat.thread.contactInfo" : "chat.groups.info")} onClick={onOpenInfo} />}
         <IconButton icon={X} label={t("chat.thread.close")} className="hidden md:inline-grid" onClick={onClose} />
       </div>
     </header>
   );
 }
 
-/** Replaces the message box when either person in a private chat blocked the other. */
+/** Replaces the message box when you can't write: a block, or a group where only admins do. */
 function BlockedNotice({ conversation }: { conversation: Conversation }) {
   const { t } = useTranslation();
   const { unblock } = useBlockActions();
@@ -412,8 +418,10 @@ function BlockedNotice({ conversation }: { conversation: Conversation }) {
   return (
     <div className="shrink-0 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-5 md:pb-4 lg:px-7">
       <div className="flex min-h-14 flex-wrap items-center gap-3 rounded-[1.75rem] bg-surface px-5 py-2.5 text-sm font-medium text-fg-muted shadow-pop ring-1 ring-line">
-        <Ban className="size-4 shrink-0 text-danger" aria-hidden="true" />
-        {conversation.is_blocked ? (
+        {conversation.group ? <Megaphone className="size-4 shrink-0" aria-hidden="true" /> : <Ban className="size-4 shrink-0 text-danger" aria-hidden="true" />}
+        {conversation.group ? (
+          <span>{t("chat.groups.onlyAdminsWrite")}</span>
+        ) : conversation.is_blocked ? (
           <>
             <span className="min-w-0 flex-1">{t("chat.blocked.youBlocked", { name: firstName })}</span>
             {person && (

@@ -10,6 +10,10 @@ export interface Message {
    */
   type: "text" | "image" | "video" | "file" | "audio" | "system";
   body: string | null;
+  /** What a "system" message says: something that happened in a group. */
+  event?: GroupEvent | null;
+  /** People named with @, as written in the text. */
+  mentions?: { id: number; name: string }[];
   reply_to?: ReplyTo | null;
   media?: MessageMedia[];
   reactions?: MessageReaction[];
@@ -26,9 +30,33 @@ export interface Message {
   deleted_at: string | null;
 }
 
+export interface GroupEvent {
+  type:
+    | "created"
+    | "added"
+    | "removed"
+    | "joined"
+    | "left"
+    | "made_admin"
+    | "removed_admin"
+    | "became_admin"
+    | "renamed"
+    | "description"
+    | "photo"
+    | "photo_removed"
+    | "only_admins_send"
+    | "only_admins_edit";
+  /** Who it's about, by the names they had. */
+  people: { id: number; name: string }[];
+  /** The group's name, when it was created or renamed. */
+  name?: string;
+  /** For a setting: turned on or off. */
+  on?: boolean;
+}
+
 export type MessageStatus = "sent" | "delivered" | "seen";
 
-/** How far the other person in a private chat has got (null parts are hidden from you). */
+/** How far the others have got: in a group, everyone (null parts are hidden from you). */
 export interface Receipts {
   delivered_up_to: number | null;
   read_up_to: number | null;

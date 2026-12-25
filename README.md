@@ -35,6 +35,10 @@ Messaging for teams: a Laravel 13 API (`chatwave-api`) and a React 19 + Vite cli
   the chat can open them.
 - Search every chat at once, including what was said in voice messages and file names. Arabic is matched
   with or without tashkeel and hamza. A result opens the chat at that message.
+- Groups of up to 256 people: photo, name and description, admins, invite links, @mentions
+  that stand out for whoever is named, ticks once everyone has got or seen a message (and
+  who exactly, under Message info), and groups where only admins write. New people don't
+  see what was said before they joined.
 - Forward a message to several chats, star it for yourself, pin it for everyone, see who
   it reached, and delete it for everyone or just for you. React with any emoji.
 - Arrange your own chats: pin, mute, archive, clear or delete (right-click a chat, or hold
@@ -119,6 +123,9 @@ Everyone has exactly one role, and a role is a list of permissions:
 | Hide online status | Settings › Privacy › Show when I'm online |
 | See who's typing | "typing…" and "recording…" |
 | Search messages | Searching inside messages, not only chat names |
+| Create groups | Starting group chats |
+| Make invite links | Links that let anyone join a group they're an admin of |
+| Mention people | Naming people with @ in groups |
 | Forward messages | Sending a message on to other chats |
 | Star messages | A private list of starred messages |
 | Pin messages | Pinning messages to the top of a chat for everyone |

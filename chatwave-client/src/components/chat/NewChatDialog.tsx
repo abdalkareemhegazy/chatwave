@@ -3,7 +3,7 @@ import { Dialog } from "radix-ui";
 import { useNavigate } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { ArrowRight, Loader2, UserRoundSearch, X } from "lucide-react";
+import { ArrowRight, Loader2, UserRoundSearch, Users, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { createConversation } from "../../api/conversations";
 import { searchUsers } from "../../api/users";
@@ -11,6 +11,8 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { upsertConversation } from "../../hooks/useConversations";
 import { getErrorMessage } from "../../lib/errors";
 import type { PublicUser } from "../../types/user";
+import { selectCan, useAuthStore } from "../../stores/authStore";
+import { NewGroupForm } from "./NewGroupForm";
 import { Avatar } from "../ui/Avatar";
 import { dialogContent, dialogDescription, dialogOverlay, dialogTitle } from "../ui/dialogStyles";
 import { IconButton } from "../ui/IconButton";
@@ -27,6 +29,8 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [group, setGroup] = useState(false);
+  const canCreateGroup = useAuthStore(selectCan("groups.create"));
   const term = useDebouncedValue(search.trim(), 250);
   const ready = term.length >= 2;
 
@@ -41,6 +45,7 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
   const close = () => {
     onOpenChange(false);
     setSearch("");
+    setGroup(false);
   };
 
   const start = useMutation({
@@ -59,7 +64,17 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
     <Dialog.Root open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <Dialog.Portal>
         <Dialog.Overlay className={dialogOverlay} />
-        <Dialog.Content className={`${dialogContent} top-[10vh] max-h-[80vh] max-w-md`}>
+        <Dialog.Content aria-describedby={undefined} className={`${dialogContent} top-[10vh] max-h-[80vh] max-w-md`}>
+          {group ? (
+            <NewGroupForm
+              onBack={() => setGroup(false)}
+              onCreated={(conversation) => {
+                close();
+                navigate(`/chat/${conversation.id}`);
+              }}
+            />
+          ) : (
+            <>
           <div className="flex items-start justify-between gap-4 px-6 pt-6">
             <div>
               <Dialog.Title className={dialogTitle}>{t("chat.newChat.title")}</Dialog.Title>
@@ -72,6 +87,20 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
 
           <div className="px-6 pt-5 pb-4">
             <SearchInput value={search} onChange={setSearch} label={t("chat.newChat.search")} autoFocus />
+            <button
+              type="button"
+              disabled={!canCreateGroup}
+              onClick={() => setGroup(true)}
+              className="mt-3 flex w-full items-center gap-3 rounded-[1.125rem] px-3 py-2 text-start outline-none transition-colors hover:bg-fg/5 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-70"
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-primary-soft-fg">
+                <Users className="size-5" aria-hidden="true" />
+              </span>
+              <span>
+                <span className="block text-[0.9375rem] font-semibold">{t("chat.groups.new")}</span>
+                <span className="block text-xs text-fg-subtle">{t(canCreateGroup ? "chat.groups.newHint" : "chat.groups.notAllowed")}</span>
+              </span>
+            </button>
           </div>
 
           <div className="scrollbar-thin min-h-44 overflow-y-auto border-t border-line/70 p-2.5" aria-live="polite">
@@ -122,6 +151,8 @@ export function NewChatDialog({ open, onOpenChange }: NewChatDialogProps) {
               </Hint>
             )}
           </div>
+            </>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

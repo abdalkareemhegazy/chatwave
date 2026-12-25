@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BellOff, Pin } from "lucide-react";
+import { AtSign, BellOff, Pin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isMuted } from "../../lib/chatList";
 import { selectCan, useAuthStore } from "../../stores/authStore";
@@ -66,7 +66,9 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
               ) : last ? (
                 <>
                   {/* Your own last message: its ticks, or "You:" where status isn't shown. */}
-                  {mine && (last.status ? <MessageStatusIcon status={last.status} /> : <span className="shrink-0 text-fg-subtle">{t("chat.item.you")}</span>)}
+                  {mine && last.type !== "system" && (last.status ? <MessageStatusIcon status={last.status} /> : <span className="shrink-0 text-fg-subtle">{t("chat.item.you")}</span>)}
+                  {/* Who said it, in a group. */}
+                  {!mine && conversation.type === "group" && last.type !== "system" && <bdi className="shrink-0 text-fg-subtle">{last.sender.name.split(" ")[0]}:</bdi>}
                   <MessageSnippet message={last} />
                 </>
               ) : (
@@ -76,6 +78,11 @@ export function ConversationItem({ conversation, active }: { conversation: Conve
             <span className="flex shrink-0 items-center gap-1.5 text-fg-subtle transition-[padding] [@media(hover:hover)]:group-hover/chat:pe-8">
               {muted && <BellOff className="size-3.5" aria-label={t("chat.organize.muted")} />}
               {conversation.pinned_at && <Pin className="size-3.5" aria-label={t("chat.organize.pinned")} />}
+              {unread > 0 && conversation.is_mentioned && (
+                <span className="bg-action grid size-[1.375rem] place-items-center rounded-full text-white">
+                  <AtSign className="size-3.5" aria-label={t("chat.groups.mentioned")} />
+                </span>
+              )}
               {unread > 0 && (
                 <span
                   className={cn(

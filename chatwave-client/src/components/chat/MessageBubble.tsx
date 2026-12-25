@@ -9,6 +9,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../../stores/authStore";
 import { useOutboxStore, type PendingMessage } from "../../stores/outboxStore";
 import type { Message, MessageReaction, MessageStatus, ReplyTo } from "../../types/message";
+import { Avatar } from "../ui/Avatar";
 import { IconButton } from "../ui/IconButton";
 import { menuContent, menuItem, menuItemDanger, menuSeparator } from "../ui/menuStyles";
 import { FileFace, FileRow } from "./media/FileRow";
@@ -35,6 +36,8 @@ interface MessageBubbleProps extends Position {
   showSender: boolean;
   /** False when messages can't be sent here (a block): no replying or reacting either. */
   canInteract: boolean;
+  /** In a group you can react even where only admins write. */
+  canReact: boolean;
   onReply: (message: Message) => void;
   onEdit: (message: Message) => void;
   onDelete: (message: Message) => void;
@@ -60,6 +63,7 @@ export function MessageBubble({
   last,
   showSender,
   canInteract,
+  canReact,
   onReply,
   onEdit,
   onDelete,
@@ -121,16 +125,11 @@ export function MessageBubble({
         mine && "flex-row-reverse",
       )}
     >
+      {canReact && (
+        <ReactionPicker current={myReaction} onPick={(emoji) => onReact(message, emoji)} onOpenChange={setPickerOpen} align={mine ? "end" : "start"} />
+      )}
       {canInteract && (
-        <>
-          <ReactionPicker
-            current={myReaction}
-            onPick={(emoji) => onReact(message, emoji)}
-            onOpenChange={setPickerOpen}
-            align={mine ? "end" : "start"}
-          />
-          <IconButton icon={Reply} label={t("chat.bubble.reply")} size="sm" className="rtl:[&_svg]:-scale-x-100" onClick={() => onReply(message)} />
-        </>
+        <IconButton icon={Reply} label={t("chat.bubble.reply")} size="sm" className="rtl:[&_svg]:-scale-x-100" onClick={() => onReply(message)} />
       )}
       <DropdownMenu.Root onOpenChange={setMenuOpen}>
         <DropdownMenu.Trigger asChild>
@@ -178,7 +177,7 @@ export function MessageBubble({
   );
 
   // A received voice message from someone else, with a block in place, has nothing to offer.
-  const hasActions = canInteract || canDelete || Boolean(copyable) || actionItems.length > 0;
+  const hasActions = canReact || canInteract || canDelete || Boolean(copyable) || actionItems.length > 0;
 
   return (
     // tabIndex lets a tap on touch screens reveal the actions (via focus-within).
@@ -191,8 +190,13 @@ export function MessageBubble({
         first ? "mt-3.5" : "mt-[3px]",
       )}
     >
+      {showSender && !mine && (
+        <span className="w-8 shrink-0" aria-hidden="true">
+          {last && <Avatar name={message.sender.name} src={message.sender.avatar} size="sm" />}
+        </span>
+      )}
       <div className={cn("flex min-w-0 flex-col", bubbleWidth, mine ? "items-end" : "items-start")}>
-        {showSender && first && (
+        {showSender && first && !mine && (
           <span dir="auto" className="mb-1 px-3.5 text-xs font-semibold text-fg-subtle">
             {message.sender.name}
           </span>
@@ -203,6 +207,7 @@ export function MessageBubble({
           last={last}
           body={message.body ?? ""}
           forwarded={message.is_forwarded}
+          mentions={message.mentions?.map((mention) => mention.name)}
           reply={message.reply_to ?? null}
           meId={meId}
           onQuoteClick={onQuoteClick}
@@ -212,7 +217,7 @@ export function MessageBubble({
           files={files.length > 0 ? files.map((media) => <FileRow key={media.id} media={media} onColor={mine} />) : undefined}
         />
         {reactions.length > 0 && (
-          <Reactions reactions={reactions} meId={meId} mine={mine} disabled={!canInteract} onToggle={(emoji) => onReact(message, emoji)} />
+          <Reactions reactions={reactions} meId={meId} mine={mine} disabled={!canReact} onToggle={(emoji) => onReact(message, emoji)} />
         )}
       </div>
       {hasActions && actions}
@@ -393,6 +398,7 @@ function Bubble({
   last,
   body,
   forwarded = false,
+  mentions,
   reply,
   meId,
   meta,
@@ -403,6 +409,8 @@ function Bubble({
 }: Position & {
   body: string;
   forwarded?: boolean;
+  /** Names marked in the text. */
+  mentions?: string[];
   reply: ReplyTo | null;
   meId?: number;
   meta: ReactNode;
@@ -468,7 +476,7 @@ function Bubble({
       {voice ??
         ((body || files || !visual) && (
           <p dir="auto" className={cn("text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap", (visual || files) && "max-w-[min(20rem,68vw)] px-2.5 pt-1.5 pb-1")}>
-            <MessageText text={body} />
+            <MessageText text={body} mentions={mentions} />
             <span
               className={cn(
                 "float-end ms-3 mt-[0.45rem] text-[0.6875rem] leading-none font-medium select-none",
